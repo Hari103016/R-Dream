@@ -26,29 +26,40 @@ import { searchCustomers } from "../services/searchService";
 
 import "./Topbar.css";
 
+
 function Topbar() {
   const navigate = useNavigate();
   const location = useLocation();
 
-  /* ============================
-        PAGE TITLE
-  ============================ */
+
+  /* =========================================================
+     PAGE TITLE
+     ========================================================= */
 
   function getPageTitle(pathname) {
     const path = pathname.replace(/\/+$/, "") || "/";
 
+    /* Dashboard */
     if (path === "/" || path === "/dashboard") {
       return "Dashboard";
     }
 
+    /* Customers */
     if (path === "/customers") {
       return "Customers";
     }
 
+    /* Customer Details */
+    if (path.startsWith("/customer/")) {
+      return "Customer Details";
+    }
+
+    /* Plots */
     if (path === "/plots") {
       return "Plots";
     }
 
+    /* Layout Map */
     if (
       path === "/layout-map" ||
       path === "/layoutmap" ||
@@ -57,18 +68,57 @@ function Topbar() {
       return "Layout Map";
     }
 
+    /* Bookings */
     if (path === "/bookings") {
       return "Bookings";
     }
 
+    /* Book Plot */
+    if (path.startsWith("/book/")) {
+      return "Book Plot";
+    }
+
+    /* Payments */
     if (path === "/payments") {
       return "Payments";
     }
 
+    /* Add Payment */
+    if (path.startsWith("/add-payment/")) {
+      return "Add Payment";
+    }
+
+    /* Receipt */
+    if (path === "/receipt") {
+      return "Receipt";
+    }
+
+    /* Site Visits */
+    if (path === "/site-visits") {
+      return "Site Visits";
+    }
+
+    /* Follow-ups */
+    if (path === "/follow-ups") {
+      return "Follow-ups";
+    }
+
+    /* Documents */
+    if (path === "/documents") {
+      return "Documents";
+    }
+
+    /* Backup & Export */
+    if (path === "/backup-export") {
+      return "Backup & Export";
+    }
+
+    /* Reports */
     if (path === "/reports") {
       return "Reports";
     }
 
+    /* Admin Profile */
     if (
       path === "/admin-profile" ||
       path === "/profile"
@@ -76,31 +126,21 @@ function Topbar() {
       return "Admin Profile";
     }
 
+    /* Settings */
     if (path === "/settings") {
       return "Settings";
-    }
-
-    /*
-     * Customer details route.
-     * Example:
-     * /customer/72
-     */
-    if (
-      path.startsWith("/customer/")
-    ) {
-      return "Customer Details";
     }
 
     return "Dashboard";
   }
 
-  const pageTitle = getPageTitle(
-    location.pathname
-  );
 
-  /* ============================
-        ADMIN PROFILE
-  ============================ */
+  const pageTitle = getPageTitle(location.pathname);
+
+
+  /* =========================================================
+     ADMIN PROFILE
+     ========================================================= */
 
   const [admin, setAdmin] = useState({
     full_name: "",
@@ -108,43 +148,40 @@ function Topbar() {
     avatar_url: "",
   });
 
-  const [showProfile, setShowProfile] =
-    useState(false);
+  const [showProfile, setShowProfile] = useState(false);
 
-  /* ============================
-        NOTIFICATIONS
-  ============================ */
 
-  const [notifications, setNotifications] =
-    useState([]);
+  /* =========================================================
+     NOTIFICATIONS
+     ========================================================= */
 
-  const [unreadCount, setUnreadCount] =
-    useState(0);
+  const [notifications, setNotifications] = useState([]);
+  const [unreadCount, setUnreadCount] = useState(0);
+  const [showDropdown, setShowDropdown] = useState(false);
 
-  const [showDropdown, setShowDropdown] =
-    useState(false);
 
-  /* ============================
-        SEARCH
-  ============================ */
+  /* =========================================================
+     GLOBAL SEARCH
+     ========================================================= */
 
-  const [search, setSearch] =
-    useState("");
+  const [search, setSearch] = useState("");
+  const [results, setResults] = useState([]);
+  const [showSearch, setShowSearch] = useState(false);
 
-  const [results, setResults] =
-    useState([]);
 
-  const [showSearch, setShowSearch] =
-    useState(false);
+  /* =========================================================
+     INITIAL LOAD
+     ========================================================= */
 
   useEffect(() => {
     loadNotifications();
     loadAdmin();
   }, []);
 
-  /* ============================
-        LOAD ADMIN
-  ============================ */
+
+  /* =========================================================
+     LOAD ADMIN
+     ========================================================= */
 
   async function loadAdmin() {
     try {
@@ -158,6 +195,7 @@ function Topbar() {
           "Admin Auth Error:",
           userError
         );
+
         return;
       }
 
@@ -165,18 +203,21 @@ function Topbar() {
         return;
       }
 
-      const { data, error } =
-        await supabase
-          .from("admin_profiles")
-          .select("*")
-          .eq("id", user.id)
-          .single();
+      const {
+        data,
+        error,
+      } = await supabase
+        .from("admin_profiles")
+        .select("*")
+        .eq("id", user.id)
+        .single();
 
       if (error) {
         console.error(
           "Admin Profile Error:",
           error
         );
+
         return;
       }
 
@@ -191,9 +232,10 @@ function Topbar() {
     }
   }
 
-  /* ============================
-        LOGOUT
-  ============================ */
+
+  /* =========================================================
+     LOGOUT
+     ========================================================= */
 
   async function logout() {
     try {
@@ -210,36 +252,39 @@ function Topbar() {
     }
   }
 
-  /* ============================
-      NOTIFICATIONS
-  ============================ */
+
+  /* =========================================================
+     NOTIFICATIONS
+     ========================================================= */
 
   async function loadNotifications() {
     try {
-      const data =
-        await getNotifications();
+      const data = await getNotifications();
 
-      const count =
-        await getUnreadCount();
+      const count = await getUnreadCount();
 
-      setNotifications(
-        data || []
-      );
+      setNotifications(data || []);
 
       setUnreadCount(
         Number(count || 0)
       );
-    } catch (err) {
+    } catch (error) {
       console.error(
         "Notifications Error:",
-        err
+        error
       );
     }
   }
 
+
+  /* =========================================================
+     MARK ONE NOTIFICATION AS READ
+     ========================================================= */
+
   async function handleMarkRead(id) {
     try {
       await markAsRead(id);
+
       await loadNotifications();
     } catch (error) {
       console.error(
@@ -249,9 +294,15 @@ function Topbar() {
     }
   }
 
+
+  /* =========================================================
+     MARK ALL NOTIFICATIONS AS READ
+     ========================================================= */
+
   async function handleMarkAllRead() {
     try {
       await markAllRead();
+
       await loadNotifications();
     } catch (error) {
       console.error(
@@ -260,6 +311,11 @@ function Topbar() {
       );
     }
   }
+
+
+  /* =========================================================
+     CLEAR ALL NOTIFICATIONS
+     ========================================================= */
 
   async function handleClearAll() {
     if (
@@ -272,6 +328,7 @@ function Topbar() {
 
     try {
       await clearNotifications();
+
       await loadNotifications();
     } catch (error) {
       console.error(
@@ -281,9 +338,10 @@ function Topbar() {
     }
   }
 
-  /* ============================
-        SEARCH
-  ============================ */
+
+  /* =========================================================
+     GLOBAL SEARCH
+     ========================================================= */
 
   async function handleSearch(value) {
     setSearch(value);
@@ -295,64 +353,151 @@ function Topbar() {
     }
 
     try {
-      const data =
-        await searchCustomers(value);
+      const data = await searchCustomers(
+        value
+      );
 
       setResults(data || []);
 
-      if (
-        !data ||
-        data.length === 0
-      ) {
-        setShowSearch(false);
-        return;
-      }
-
-      if (data.length === 1) {
-        navigate(
-          `/customer/${data[0].id}`
-        );
-
-        setSearch("");
-        setResults([]);
-        setShowSearch(false);
-
-        return;
-      }
+      /*
+       * Keep the dropdown open even when
+       * there are no results.
+       */
 
       setShowSearch(true);
-    } catch (err) {
+    } catch (error) {
       console.error(
-        "Customer Search Error:",
-        err
+        "Global Search Error:",
+        error
       );
+
+      setResults([]);
+      setShowSearch(true);
     }
   }
 
-  function openCustomer(customer) {
+
+  /* =========================================================
+     OPEN SEARCH RESULT
+     ========================================================= */
+
+  function openSearchResult(item) {
     setSearch("");
     setResults([]);
     setShowSearch(false);
 
-    navigate(
-      `/customer/${customer.id}`
-    );
+    if (!item) {
+      return;
+    }
+
+
+    /* CUSTOMER */
+
+    if (item.result_type === "customer") {
+      navigate(
+        `/customer/${item.id}`
+      );
+
+      return;
+    }
+
+
+    /* PLOT */
+
+    if (item.result_type === "plot") {
+      navigate("/plots", {
+        state: {
+          searchPlot: item.plot_no,
+        },
+      });
+
+      return;
+    }
+
+
+    /* PAYMENT */
+
+    if (item.result_type === "payment") {
+      if (item.customer_id) {
+        navigate(
+          `/customer/${item.customer_id}`
+        );
+      } else {
+        navigate("/payments");
+      }
+
+      return;
+    }
+
+
+    /* VENTURE */
+
+    if (item.result_type === "venture") {
+      navigate("/dashboard", {
+        state: {
+          ventureId: item.id,
+        },
+      });
+
+      return;
+    }
+
+
+    navigate("/dashboard");
   }
+
+
+  /* =========================================================
+     RESULT TYPE LABEL
+     ========================================================= */
+
+  function getResultTypeLabel(type) {
+    if (type === "customer") {
+      return "Customer";
+    }
+
+    if (type === "plot") {
+      return "Plot";
+    }
+
+    if (type === "payment") {
+      return "Payment";
+    }
+
+    if (type === "venture") {
+      return "Venture";
+    }
+
+    return "Result";
+  }
+
+
+  /* =========================================================
+     RENDER
+     ========================================================= */
 
   return (
     <div className="topbar">
 
-      {/* LEFT */}
+      {/* =====================================================
+          LEFT
+          ===================================================== */}
 
       <div className="topbar-left">
         <h2>{pageTitle}</h2>
       </div>
 
-      {/* RIGHT */}
+
+      {/* =====================================================
+          RIGHT
+          ===================================================== */}
 
       <div className="topbar-right">
 
-        {/* SEARCH */}
+
+        {/* ===================================================
+            GLOBAL SEARCH
+            =================================================== */}
 
         <div className="search-box">
 
@@ -360,63 +505,216 @@ function Topbar() {
 
           <input
             type="text"
-            placeholder="Search Plot No, Name, Phone..."
+            placeholder="Search customers, plots, payments, ventures..."
             value={search}
             autoComplete="off"
-            onChange={(e) =>
+            onChange={(event) =>
               handleSearch(
-                e.target.value
+                event.target.value
               )
             }
+            onFocus={() => {
+              if (
+                search.trim() !== ""
+              ) {
+                setShowSearch(true);
+              }
+            }}
           />
+
+
+          {/* SEARCH DROPDOWN */}
 
           {showSearch && (
             <div className="search-dropdown">
 
               {results.length === 0 ? (
+
                 <div className="search-empty">
                   No Results Found
                 </div>
+
               ) : (
+
                 results.map(
-                  (customer) => (
-                    <div
-                      key={customer.id}
-                      className="search-item"
-                      onClick={() =>
-                        openCustomer(
-                          customer
-                        )
-                      }
-                    >
+                  (item, index) => {
 
-                      <div className="search-name">
-                        {customer.name}
+                    const type =
+                      item.result_type;
+
+                    return (
+                      <div
+                        key={`${type}-${item.id}-${index}`}
+                        className="search-item"
+                        onClick={() =>
+                          openSearchResult(
+                            item
+                          )
+                        }
+                      >
+
+                        {/* =================================
+                            CUSTOMER RESULT
+                            ================================= */}
+
+                        {type === "customer" && (
+                          <>
+                            <div className="search-name">
+                              {item.name ||
+                                "Unknown Customer"}
+                            </div>
+
+                            <div className="search-info">
+
+                              <span>
+                                🏡 Plot :{" "}
+                                <strong>
+                                  {item.plot_no ||
+                                    "-"}
+                                </strong>
+                              </span>
+
+                              <span>
+                                📞{" "}
+                                {item.mobile ||
+                                  "-"}
+                              </span>
+
+                            </div>
+
+                            <div className="search-status">
+                              {getResultTypeLabel(
+                                type
+                              )}
+
+                              {item.status
+                                ? ` • ${item.status}`
+                                : ""}
+                            </div>
+                          </>
+                        )}
+
+
+                        {/* =================================
+                            PLOT RESULT
+                            ================================= */}
+
+                        {type === "plot" && (
+                          <>
+                            <div className="search-name">
+                              Plot{" "}
+                              {item.plot_no ||
+                                "-"}
+                            </div>
+
+                            <div className="search-info">
+
+                              <span>
+                                📐{" "}
+                                {item.plot_size
+                                  ? `${item.plot_size} Sq.Yds`
+                                  : "Size -"}
+                              </span>
+
+                              <span>
+                                🧭{" "}
+                                {item.facing ||
+                                  "-"}
+                              </span>
+
+                            </div>
+
+                            <div className="search-status">
+                              {getResultTypeLabel(
+                                type
+                              )}
+
+                              {item.status
+                                ? ` • ${item.status}`
+                                : ""}
+                            </div>
+                          </>
+                        )}
+
+
+                        {/* =================================
+                            PAYMENT RESULT
+                            ================================= */}
+
+                        {type === "payment" && (
+                          <>
+                            <div className="search-name">
+                              Payment
+                            </div>
+
+                            <div className="search-info">
+
+                              <span>
+                                💰 ₹
+                                {Number(
+                                  item.amount ||
+                                    0
+                                ).toLocaleString(
+                                  "en-IN"
+                                )}
+                              </span>
+
+                              <span>
+                                📅{" "}
+                                {item.payment_date
+                                  ? new Date(
+                                      item.payment_date
+                                    ).toLocaleDateString(
+                                      "en-IN"
+                                    )
+                                  : "-"}
+                              </span>
+
+                            </div>
+
+                            <div className="search-status">
+                              Payment
+                            </div>
+                          </>
+                        )}
+
+
+                        {/* =================================
+                            VENTURE RESULT
+                            ================================= */}
+
+                        {type === "venture" && (
+                          <>
+                            <div className="search-name">
+                              {item.venture_name ||
+                                "Venture"}
+                            </div>
+
+                            <div className="search-info">
+
+                              <span>
+                                📍{" "}
+                                {item.village ||
+                                  "-"}
+                              </span>
+
+                              <span>
+                                Phase:{" "}
+                                {item.phase_name ||
+                                  "-"}
+                              </span>
+
+                            </div>
+
+                            <div className="search-status">
+                              Venture
+                            </div>
+                          </>
+                        )}
+
                       </div>
-
-                      <div className="search-info">
-
-                        <span>
-                          🏡 Plot :
-                          <strong>
-                            {" "}
-                            {customer.plot_no}
-                          </strong>
-                        </span>
-
-                        <span>
-                          📞{" "}
-                          {customer.mobile}
-                        </span>
-
-                      </div>
-
-                      <div className="search-status">
-                        {customer.status}
-                      </div>
-
-                    </div>
-                  )
+                    );
+                  }
                 )
               )}
 
@@ -425,7 +723,10 @@ function Topbar() {
 
         </div>
 
-        {/* NOTIFICATIONS */}
+
+        {/* ===================================================
+            NOTIFICATIONS
+            =================================================== */}
 
         <div className="notification-wrapper">
 
@@ -449,6 +750,9 @@ function Topbar() {
             )}
 
           </button>
+
+
+          {/* NOTIFICATION DROPDOWN */}
 
           {showDropdown && (
             <div className="notification-dropdown">
@@ -489,6 +793,7 @@ function Topbar() {
 
               </div>
 
+
               <div className="notification-list">
 
                 {notifications.length === 0 ? (
@@ -501,6 +806,7 @@ function Topbar() {
 
                   notifications.map(
                     (item) => (
+
                       <div
                         key={item.id}
                         className={`notification-item ${
@@ -534,9 +840,9 @@ function Topbar() {
                         </small>
 
                       </div>
+
                     )
                   )
-
                 )}
 
               </div>
@@ -546,7 +852,10 @@ function Topbar() {
 
         </div>
 
-        {/* ADMIN PROFILE */}
+
+        {/* ===================================================
+            ADMIN PROFILE
+            =================================================== */}
 
         <div className="admin-wrapper">
 
@@ -586,6 +895,9 @@ function Topbar() {
 
           </div>
 
+
+          {/* ADMIN DROPDOWN */}
+
           {showProfile && (
             <div className="admin-dropdown">
 
@@ -601,12 +913,10 @@ function Topbar() {
                   );
                 }}
               >
-
                 <User size={18} />
-
                 My Profile
-
               </div>
+
 
               <div
                 className="dropdown-item"
@@ -620,24 +930,19 @@ function Topbar() {
                   );
                 }}
               >
-
                 <Settings
                   size={18}
                 />
-
                 Settings
-
               </div>
+
 
               <div
                 className="dropdown-item logout-item"
                 onClick={logout}
               >
-
                 <LogOut size={18} />
-
                 Logout
-
               </div>
 
             </div>
@@ -650,5 +955,6 @@ function Topbar() {
     </div>
   );
 }
+
 
 export default Topbar;

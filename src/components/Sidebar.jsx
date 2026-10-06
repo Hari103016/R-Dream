@@ -21,8 +21,12 @@ import {
   Settings,
   LogOut,
   X,
+  Download,
   CheckCircle2,
+  Trash2,
+  Target,
 } from "lucide-react";
+
 
 // ==========================================
 // SIDEBAR MENU
@@ -33,6 +37,16 @@ const menuItems = [
     name: "Dashboard",
     icon: LayoutDashboard,
     path: "/dashboard",
+  },
+
+  // ==========================================
+  // LEAD MANAGEMENT
+  // ==========================================
+
+  {
+    name: "Leads",
+    icon: Target,
+    path: "/leads",
   },
 
   {
@@ -66,7 +80,7 @@ const menuItems = [
   },
 
   // ==========================================
-  // NEW - REGISTRATION COMPLETED
+  // REGISTRATION COMPLETED
   // ==========================================
 
   {
@@ -75,11 +89,19 @@ const menuItems = [
     path: "/registration-completed",
   },
 
+  // ==========================================
+  // SITE VISITS
+  // ==========================================
+
   {
     name: "Site Visits",
     icon: MapPin,
     path: "/site-visits",
   },
+
+  // ==========================================
+  // FOLLOW-UPS
+  // ==========================================
 
   {
     name: "Follow-ups",
@@ -87,17 +109,49 @@ const menuItems = [
     path: "/follow-ups",
   },
 
+  // ==========================================
+  // BACKUP & EXPORT
+  // ==========================================
+
+  {
+    name: "Backup & Export",
+    icon: Download,
+    path: "/backup-export",
+  },
+
+  // ==========================================
+  // RECYCLE BIN
+  // ==========================================
+
+  {
+    name: "Recycle Bin",
+    icon: Trash2,
+    path: "/recycle-bin",
+  },
+
+  // ==========================================
+  // DOCUMENTS
+  // ==========================================
+
   {
     name: "Documents",
     icon: FolderOpen,
     path: "/documents",
   },
 
+  // ==========================================
+  // ADMIN PROFILE
+  // ==========================================
+
   {
     name: "Admin Profile",
     icon: UserCircle,
     path: "/admin-profile",
   },
+
+  // ==========================================
+  // SETTINGS
+  // ==========================================
 
   {
     name: "Settings",
@@ -106,6 +160,11 @@ const menuItems = [
   },
 ];
 
+
+// ==========================================
+// SIDEBAR COMPONENT
+// ==========================================
+
 export default function Sidebar({
   isOpen,
   setIsOpen,
@@ -113,15 +172,26 @@ export default function Sidebar({
   const location = useLocation();
   const navigate = useNavigate();
 
+
   // ==========================================
   // LOGOUT
   // ==========================================
 
   const handleLogout = async () => {
-    await supabase.auth.signOut();
+    try {
+      await supabase.auth.signOut();
 
-    navigate("/");
+      navigate("/");
+    } catch (error) {
+      console.error(
+        "Logout error:",
+        error
+      );
+
+      navigate("/");
+    }
   };
+
 
   // ==========================================
   // CLOSE MOBILE MENU
@@ -135,6 +205,11 @@ export default function Sidebar({
       setIsOpen(false);
     }
   };
+
+
+  // ==========================================
+  // RENDER
+  // ==========================================
 
   return (
     <>
@@ -152,6 +227,7 @@ export default function Sidebar({
         />
       )}
 
+
       {/* ======================================
           SIDEBAR
       ====================================== */}
@@ -163,11 +239,13 @@ export default function Sidebar({
             : ""
         }`}
       >
+
         {/* ======================================
             BRAND
         ====================================== */}
 
         <div className="sidebar-brand">
+
           <div className="sidebar-brand-name">
             R Dream
           </div>
@@ -175,7 +253,9 @@ export default function Sidebar({
           <div className="sidebar-brand-subtitle">
             Infra Developers
           </div>
+
         </div>
+
 
         {/* ======================================
             MOBILE CLOSE BUTTON
@@ -192,22 +272,30 @@ export default function Sidebar({
           <X size={20} />
         </button>
 
+
         {/* ======================================
             NAVIGATION
         ====================================== */}
 
-        <nav className="sidebar-nav">
+        <nav
+          className="sidebar-nav"
+          aria-label="Main navigation"
+        >
+
           {menuItems.map((item) => {
+
             const Icon = item.icon;
 
             const isActive =
               location.pathname ===
                 item.path ||
-              (item.path !==
-                "/dashboard" &&
+              (
+                item.path !==
+                  "/dashboard" &&
                 location.pathname.startsWith(
                   `${item.path}/`
-                ));
+                )
+              );
 
             return (
               <Link
@@ -222,6 +310,7 @@ export default function Sidebar({
                     : ""
                 }`}
               >
+
                 <Icon
                   size={19}
                   strokeWidth={2}
@@ -230,10 +319,13 @@ export default function Sidebar({
                 <span>
                   {item.name}
                 </span>
+
               </Link>
             );
           })}
+
         </nav>
+
 
         {/* ======================================
             LOGOUT
@@ -244,6 +336,7 @@ export default function Sidebar({
           className="sidebar-logout"
           onClick={handleLogout}
         >
+
           <LogOut
             size={19}
             strokeWidth={2}
@@ -252,7 +345,9 @@ export default function Sidebar({
           <span>
             Logout
           </span>
+
         </button>
+
       </aside>
     </>
   );

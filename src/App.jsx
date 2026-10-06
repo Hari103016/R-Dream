@@ -16,19 +16,14 @@ import Bookings from "./pages/Bookings";
 import Payments from "./pages/Payments";
 import SiteVisits from "./pages/SiteVisits";
 import FollowUps from "./pages/FollowUps";
+import BackupExport from "./pages/BackupExport";
 import Documents from "./pages/Documents";
 import Settings from "./pages/Settings";
 import AdminProfile from "./pages/AdminProfile";
-
-// ==========================================
-// REGISTRATION COMPLETED
-// ==========================================
+import RecycleBin from "./pages/RecycleBin";
 import RegistrationCompleted from "./pages/RegistrationCompleted";
-
-// ==========================================
-// LAYOUT MAP
-// ==========================================
 import LayoutMap from "./pages/LayoutMap";
+import LeadManagement from "./pages/LeadManagement";
 
 function App() {
   const [loading, setLoading] = useState(true);
@@ -115,6 +110,24 @@ function App() {
         element={
           session ? (
             <Dashboard />
+          ) : (
+            <Navigate
+              to="/"
+              replace
+            />
+          )
+        }
+      />
+
+      {/* ==========================================
+          LEAD MANAGEMENT
+      ========================================== */}
+
+      <Route
+        path="/leads"
+        element={
+          session ? (
+            <LeadManagement />
           ) : (
             <Navigate
               to="/"
@@ -413,6 +426,42 @@ function App() {
       />
 
       {/* ==========================================
+          BACKUP & EXPORT
+      ========================================== */}
+
+      <Route
+        path="/backup-export"
+        element={
+          session ? (
+            <BackupExport />
+          ) : (
+            <Navigate
+              to="/"
+              replace
+            />
+          )
+        }
+      />
+
+      {/* ==========================================
+          RECYCLE BIN
+      ========================================== */}
+
+      <Route
+        path="/recycle-bin"
+        element={
+          session ? (
+            <RecycleBin />
+          ) : (
+            <Navigate
+              to="/"
+              replace
+            />
+          )
+        }
+      />
+
+      {/* ==========================================
           UNKNOWN ROUTE
       ========================================== */}
 
@@ -420,11 +469,7 @@ function App() {
         path="*"
         element={
           <Navigate
-            to={
-              session
-                ? "/dashboard"
-                : "/"
-            }
+            to={session ? "/dashboard" : "/"}
             replace
           />
         }

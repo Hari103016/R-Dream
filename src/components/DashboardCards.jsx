@@ -1,4 +1,10 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
+
 import {
   Map as MapIcon,
   CheckCircle2,
@@ -15,13 +21,42 @@ import {
 } from "lucide-react";
 
 import { supabase } from "../services/supabase";
+
 import "./DashboardCards.css";
 
+/* ==========================================================
+   CONSTANTS
+========================================================== */
+
+const SELECTED_VENTURE_STORAGE_KEY =
+  "r-dream-selected-venture-id";
+
+/* ==========================================================
+   HELPERS
+========================================================== */
+
+/*
+ * IMPORTANT:
+ * Payment completion does NOT mean:
+ *
+ * Paid in full = Sold
+ * Paid in full = Registration Completed
+ *
+ * These are separate business states.
+ *
+ * This helper only calculates:
+ * - amount_paid
+ * - balance
+ *
+ * Existing status and registration_status are preserved.
+ */
 function getCanonicalCustomerFinancials(
   customer,
   totalPaidOverride
 ) {
-  const total = Number(customer?.total_amount || 0);
+  const total = Number(
+    customer?.total_amount || 0
+  );
 
   const paid = Number(
     totalPaidOverride ??
@@ -34,56 +69,57 @@ function getCanonicalCustomerFinancials(
     0
   );
 
-  if (total > 0) {
-    const completed = paid >= total;
-
-    return {
-      ...customer,
-      amount_paid: paid,
-      balance,
-      status: completed
-        ? "Sold"
-        : "Booked",
-      registration_status:
-        completed
-          ? "Completed"
-          : "Pending",
-    };
-  }
-
   return {
     ...customer,
+
     amount_paid: paid,
+
     balance,
+
     status:
       customer?.status ||
       "Booked",
+
     registration_status:
       customer?.registration_status ||
       "Pending",
   };
 }
 
+/*
+ * Build total payments per customer.
+ *
+ * Customer IDs are converted to strings so that:
+ *
+ * 123
+ * "123"
+ *
+ * are treated as the same customer.
+ */
 function buildPaidMap(payments) {
-  const paidByCustomer =
-    new Map();
+  const paidByCustomer = new Map();
 
   (payments || []).forEach(
     (payment) => {
       const customerId =
-        payment.customer_id;
+        payment?.customer_id;
 
       if (customerId == null) {
         return;
       }
 
+      const key = String(
+        customerId
+      );
+
+      const previous =
+        paidByCustomer.get(key) || 0;
+
       paidByCustomer.set(
-        customerId,
-        (paidByCustomer.get(
-          customerId
-        ) || 0) +
+        key,
+        previous +
           Number(
-            payment.amount || 0
+            payment?.amount || 0
           )
       );
     }
@@ -92,46 +128,70 @@ function buildPaidMap(payments) {
   return paidByCustomer;
 }
 
-const SELECTED_VENTURE_STORAGE_KEY = "r-dream-selected-venture-id";
+/*
+ * Normalize plot status.
+ */
+function normalizePlotStatus(status) {
+  const value = String(
+    status || ""
+  )
+    .trim()
+    .toLowerCase();
+
+  if (
+    value === "sold" ||
+    value === "sale completed"
+  ) {
+    return "sold";
+  }
+
+  if (
+    value === "booked" ||
+    value === "reserved"
+  ) {
+    return "booked";
+  }
+
+  if (
+    value === "available" ||
+    value === "vacant" ||
+    value === ""
+  ) {
+    return "available";
+  }
+
+  return value;
+}
+
+/* ==========================================================
+   MAIN COMPONENT
+========================================================== */
 
 function DashboardCards() {
+  /* ========================================================
+     DASHBOARD STATS
+  ======================================================== */
+
   const [stats, setStats] =
     useState({
       totalPlots: 0,
       available: 0,
       booked: 0,
       sold: 0,
+
       totalCustomers: 0,
+
       revenue: 0,
       collected: 0,
       pending: 0,
     });
 
+  /* ========================================================
+     UI STATE
+  ======================================================== */
+
   const [loading, setLoading] =
     useState(true);
-
-  // Added venture selector; existing dashboard cards remain unchanged.
-  const [ventures, setVentures] = useState([]);
-
-  // Persist the selected venture so navigation does not reset it.
-  // The venture ID is stored, never the display name.
-  const [selectedVentureId, setSelectedVentureId] = useState(() => {
-    try {
-      return (
-        localStorage.getItem(
-          SELECTED_VENTURE_STORAGE_KEY
-        ) || "all"
-      );
-    } catch (error) {
-      console.warn(
-        "Unable to read selected venture from localStorage:",
-        error
-      );
-      return "all";
-    }
-  });
-
-  const [venturesLoading, setVenturesLoading] = useState(true);
 
   const [errorMessage, setErrorMessage] =
     useState("");
@@ -141,6 +201,55 @@ function DashboardCards() {
 
   const [retrying, setRetrying] =
     useState(false);
+
+  /* ========================================================
+     VENTURES
+  ======================================================== */
+
+  const [ventures, setVentures] =
+    useState([]);
+
+  const [
+    venturesLoading,
+    setVenturesLoading,
+  ] = useState(true);
+
+  /*
+   * Keep selected venture in localStorage.
+   *
+   * This means:
+   *
+   * Dashboard
+   *   ↓
+   * Customers
+   *   ↓
+   * Dashboard
+   *
+   * will continue using the same venture.
+   */
+  const [
+    selectedVentureId,
+    setSelectedVentureId,
+  ] = useState(() => {
+    try {
+      return (
+        localStorage.getItem(
+          SELECTED_VENTURE_STORAGE_KEY
+        ) || "all"
+      );
+    } catch (error) {
+      console.warn(
+        "Unable to read selected venture:",
+        error
+      );
+
+      return "all";
+    }
+  });
+
+  /* ========================================================
+     FETCH DASHBOARD DATA
+  ======================================================== */
 
   const fetchDashboardStats =
     useCallback(
@@ -157,126 +266,325 @@ function DashboardCards() {
 
           setErrorMessage("");
 
-          /*
-           * IMPORTANT:
-           * A venture is identified by venture_id, never by its name.
-           * For a selected venture we first load its plots, then use the
-           * customer_id values attached to those plots. This prevents a
-           * customer/payment row with an old or missing venture_id from
-           * making a booked plot disappear from the selected venture's
-           * financial totals.
-           */
+          /* ==================================================
+             1. LOAD PLOTS
+          ================================================== */
+
           let plotQuery = supabase
             .from("plots")
             .select(
               "plot_no, customer_id, status, venture_id"
             );
 
-          if (ventureId && ventureId !== "all") {
-            plotQuery = plotQuery.eq(
-              "venture_id",
-              ventureId
-            );
+          if (
+            ventureId &&
+            ventureId !== "all"
+          ) {
+            plotQuery =
+              plotQuery.eq(
+                "venture_id",
+                ventureId
+              );
           }
 
-          const { data: plotDataRaw, error: plotError } =
-            await plotQuery;
+          const {
+            data: plotDataRaw,
+            error: plotError,
+          } = await plotQuery;
 
           if (plotError) {
             console.error(
               "Dashboard plots error:",
               plotError
             );
+
             throw new Error(
               `Plots: ${plotError.message}`
             );
           }
 
-          const plotData = plotDataRaw || [];
+          const plotData =
+            Array.isArray(
+              plotDataRaw
+            )
+              ? plotDataRaw
+              : [];
+
+          /* ==================================================
+             2. GET CUSTOMER IDs LINKED TO PLOTS
+          ================================================== */
 
           const linkedCustomerIds = [
             ...new Set(
               plotData
-                .map((plot) => plot.customer_id)
-                .filter((id) => id != null)
-                .map((id) => String(id))
+                .map(
+                  (plot) =>
+                    plot?.customer_id
+                )
+                .filter(
+                  (id) => id != null
+                )
+                .map((id) =>
+                  String(id)
+                )
             ),
           ];
 
-          /*
-           * Load customers by the IDs actually linked to the selected
-           * venture's plots. This is deliberately NOT filtered by the
-           * customer venture_id when a specific venture is selected.
-           */
+          /* ==================================================
+             3. LOAD CUSTOMERS
+          ================================================== */
+
           let customerData = [];
 
-          if (linkedCustomerIds.length > 0) {
-            const { data, error } = await supabase
+          if (
+            ventureId &&
+            ventureId !== "all"
+          ) {
+            /*
+             * For a selected venture we load:
+             *
+             * A. Customers belonging to the venture
+             *
+             * AND
+             *
+             * B. Customers directly linked to the
+             *    venture's plots
+             *
+             * This protects older records where
+             * customers.venture_id may be missing/wrong.
+             */
+
+            const [
+              ventureCustomerResult,
+              linkedCustomerResult,
+            ] = await Promise.all([
+              supabase
+                .from("customers")
+                .select(
+                  "id, total_amount, amount_paid, balance, status, registration_status, venture_id"
+                )
+                .eq(
+                  "venture_id",
+                  ventureId
+                ),
+
+              linkedCustomerIds.length >
+              0
+                ? supabase
+                    .from(
+                      "customers"
+                    )
+                    .select(
+                      "id, total_amount, amount_paid, balance, status, registration_status, venture_id"
+                    )
+                    .in(
+                      "id",
+                      linkedCustomerIds
+                    )
+                : Promise.resolve({
+                    data: [],
+                    error: null,
+                  }),
+            ]);
+
+            if (
+              ventureCustomerResult.error
+            ) {
+              console.error(
+                "Dashboard venture customers error:",
+                ventureCustomerResult.error
+              );
+
+              throw new Error(
+                `Customers: ${ventureCustomerResult.error.message}`
+              );
+            }
+
+            if (
+              linkedCustomerResult.error
+            ) {
+              console.error(
+                "Dashboard linked customers error:",
+                linkedCustomerResult.error
+              );
+
+              throw new Error(
+                `Linked Customers: ${linkedCustomerResult.error.message}`
+              );
+            }
+
+            /*
+             * Merge and remove duplicate customers.
+             */
+            const customerMap =
+              new Map();
+
+            (
+              ventureCustomerResult.data ||
+              []
+            ).forEach(
+              (customer) => {
+                customerMap.set(
+                  String(
+                    customer.id
+                  ),
+                  customer
+                );
+              }
+            );
+
+            (
+              linkedCustomerResult.data ||
+              []
+            ).forEach(
+              (customer) => {
+                customerMap.set(
+                  String(
+                    customer.id
+                  ),
+                  customer
+                );
+              }
+            );
+
+            customerData = [
+              ...customerMap.values(),
+            ];
+          } else {
+            /*
+             * All Ventures
+             */
+            const {
+              data,
+              error,
+            } = await supabase
               .from("customers")
               .select(
                 "id, total_amount, amount_paid, balance, status, registration_status, venture_id"
-              )
-              .in("id", linkedCustomerIds);
+              );
 
             if (error) {
               console.error(
                 "Dashboard customers error:",
                 error
               );
+
               throw new Error(
                 `Customers: ${error.message}`
               );
             }
 
-            customerData = data || [];
-          } else if (ventureId === "all") {
-            const { data, error } = await supabase
-              .from("customers")
-              .select(
-                "id, total_amount, amount_paid, balance, status, registration_status, venture_id"
-              );
-
-            if (error) {
-              console.error(
-                "Dashboard customers error:",
-                error
-              );
-              throw new Error(
-                `Customers: ${error.message}`
-              );
-            }
-
-            customerData = data || [];
+            customerData =
+              data || [];
           }
 
-          /*
-           * Payments are also tied back to the selected venture through
-           * customer_id. We do not require payments.venture_id to be filled
-           * because older payment records may not contain it.
-           */
+          /* ==================================================
+             4. LOAD PAYMENTS
+          ================================================== */
+
           let paymentData = [];
 
-          if (linkedCustomerIds.length > 0) {
-            const { data, error } = await supabase
+          if (
+            linkedCustomerIds.length >
+              0 &&
+            ventureId !== "all"
+          ) {
+            /*
+             * Selected venture:
+             * payments are connected through customer_id.
+             *
+             * We intentionally do not depend on
+             * payments.venture_id because older payment
+             * records may not have it.
+             */
+
+            const {
+              data,
+              error,
+            } = await supabase
               .from("payments")
               .select(
                 "customer_id, amount, venture_id"
               )
-              .in("customer_id", linkedCustomerIds);
+              .in(
+                "customer_id",
+                linkedCustomerIds
+              );
 
             if (error) {
               console.error(
                 "Dashboard payments error:",
                 error
               );
+
               throw new Error(
                 `Payments: ${error.message}`
               );
             }
 
-            paymentData = data || [];
-          } else if (ventureId === "all") {
-            const { data, error } = await supabase
+            paymentData =
+              data || [];
+          } else if (
+            ventureId !== "all"
+          ) {
+            /*
+             * Selected venture but no plot has
+             * a customer_id yet.
+             *
+             * Use customers belonging to the venture.
+             */
+            const customerIds =
+              customerData
+                .map(
+                  (customer) =>
+                    customer?.id
+                )
+                .filter(
+                  (id) => id != null
+                )
+                .map((id) =>
+                  String(id)
+                );
+
+            if (
+              customerIds.length >
+              0
+            ) {
+              const {
+                data,
+                error,
+              } = await supabase
+                .from("payments")
+                .select(
+                  "customer_id, amount, venture_id"
+                )
+                .in(
+                  "customer_id",
+                  customerIds
+                );
+
+              if (error) {
+                console.error(
+                  "Dashboard payments error:",
+                  error
+                );
+
+                throw new Error(
+                  `Payments: ${error.message}`
+                );
+              }
+
+              paymentData =
+                data || [];
+            }
+          } else {
+            /*
+             * All Ventures
+             */
+            const {
+              data,
+              error,
+            } = await supabase
               .from("payments")
               .select(
                 "customer_id, amount, venture_id"
@@ -287,113 +595,249 @@ function DashboardCards() {
                 "Dashboard payments error:",
                 error
               );
+
               throw new Error(
                 `Payments: ${error.message}`
               );
             }
 
-            paymentData = data || [];
+            paymentData =
+              data || [];
           }
 
+          /* ==================================================
+             5. CALCULATE REAL PAYMENT TOTALS
+          ================================================== */
+
           const paidByCustomer =
-            buildPaidMap(paymentData);
+            buildPaidMap(
+              paymentData
+            );
 
-          const customers = customerData.map(
-            (customer) =>
-              getCanonicalCustomerFinancials(
-                customer,
-                paidByCustomer.get(customer.id)
+          /* ==================================================
+             6. NORMALIZE CUSTOMERS
+          ================================================== */
+
+          const customers =
+            customerData.map(
+              (customer) => {
+                const paid =
+                  paidByCustomer.get(
+                    String(
+                      customer.id
+                    )
+                  );
+
+                return getCanonicalCustomerFinancials(
+                  customer,
+                  paid
+                );
+              }
+            );
+
+          /* ==================================================
+             7. PLOT STATUS
+          ==================================================
+
+             IMPORTANT:
+
+             Plot status is NOT calculated from payment.
+
+             A customer paying 100% does NOT automatically
+             turn the plot into Sold.
+
+             We use the actual plots.status value first.
+
+             If an old plot has no status, only then do we
+             use the linked customer's explicit status.
+          ================================================== */
+
+          const customerStatusMap =
+            new Map(
+              customers.map(
+                (customer) => [
+                  String(
+                    customer.id
+                  ),
+                  customer.status,
+                ]
               )
-          );
-
-          const customerStatusMap = new Map(
-            customers.map((customer) => [
-              String(customer.id),
-              customer.status,
-            ])
-          );
+            );
 
           let available = 0;
           let booked = 0;
           let sold = 0;
 
-          plotData.forEach((plot) => {
-            const linkedCustomerStatus =
-              plot.customer_id == null
-                ? null
-                : customerStatusMap.get(
-                    String(plot.customer_id)
-                  );
+          plotData.forEach(
+            (plot) => {
+              let status =
+                plot?.status;
 
-            let status =
-              plot.status || "Available";
+              /*
+               * Only use customer.status as a fallback
+               * when plot.status is actually missing.
+               */
+              if (
+                status == null ||
+                String(
+                  status
+                ).trim() === ""
+              ) {
+                const customerStatus =
+                  plot?.customer_id ==
+                  null
+                    ? null
+                    : customerStatusMap.get(
+                        String(
+                          plot.customer_id
+                        )
+                      );
 
-            if (linkedCustomerStatus === "Sold") {
-              status = "Sold";
-            } else if (linkedCustomerStatus === "Booked") {
-              status = "Booked";
+                status =
+                  customerStatus ||
+                  "Available";
+              }
+
+              const normalizedStatus =
+                normalizePlotStatus(
+                  status
+                );
+
+              if (
+                normalizedStatus ===
+                "sold"
+              ) {
+                sold += 1;
+              } else if (
+                normalizedStatus ===
+                "booked"
+              ) {
+                booked += 1;
+              } else {
+                available += 1;
+              }
             }
-
-            const normalizedStatus = String(status)
-              .trim()
-              .toLowerCase();
-
-            if (normalizedStatus === "sold") {
-              sold += 1;
-            } else if (normalizedStatus === "booked") {
-              booked += 1;
-            } else {
-              available += 1;
-            }
-          });
-
-          const revenue = customers.reduce(
-            (sum, customer) =>
-              sum + Number(customer.total_amount || 0),
-            0
           );
 
-          const collected = customers.reduce(
-            (sum, customer) =>
-              sum + Number(customer.amount_paid || 0),
-            0
-          );
+          /* ==================================================
+             8. FINANCIAL TOTALS
+          ================================================== */
 
-          const pending = customers.reduce(
-            (sum, customer) =>
-              sum + Number(customer.balance || 0),
-            0
-          );
+          /*
+           * Revenue = total value of customer bookings.
+           */
+          const revenue =
+            customers.reduce(
+              (
+                sum,
+                customer
+              ) =>
+                sum +
+                Number(
+                  customer?.total_amount ||
+                    0
+                ),
+              0
+            );
+
+          /*
+           * Collected = actual payments table total.
+           *
+           * Because amount_paid was calculated from
+           * payments above, this does not depend on a
+           * stale customers.amount_paid value.
+           */
+          const collected =
+            customers.reduce(
+              (
+                sum,
+                customer
+              ) =>
+                sum +
+                Number(
+                  customer?.amount_paid ||
+                    0
+                ),
+              0
+            );
+
+          /*
+           * Pending = Revenue - Collected.
+           */
+          const pending =
+            Math.max(
+              revenue -
+                collected,
+              0
+            );
+
+          /* ==================================================
+             9. SAVE DASHBOARD STATS
+          ================================================== */
 
           setStats({
-            totalPlots: plotData.length,
+            totalPlots:
+              plotData.length,
+
             available,
+
             booked,
+
             sold,
-            totalCustomers: customers.length,
+
+            totalCustomers:
+              customers.length,
+
             revenue,
+
             collected,
+
             pending,
           });
 
-          setLastUpdated(new Date());
+          setLastUpdated(
+            new Date()
+          );
+
           setErrorMessage("");
 
-          console.log("Dashboard loaded:", {
-            ventureId,
-            plots: plotData.length,
-            customers: customers.length,
-            payments: paymentData.length,
-            available,
-            booked,
-            sold,
-            revenue,
-            collected,
-            pending,
-          });
-        } catch (error) {
-          console.error("Dashboard Error:", error);
+          console.log(
+            "Dashboard loaded:",
+            {
+              ventureId,
 
+              plots:
+                plotData.length,
+
+              customers:
+                customers.length,
+
+              payments:
+                paymentData.length,
+
+              available,
+
+              booked,
+
+              sold,
+
+              revenue,
+
+              collected,
+
+              pending,
+            }
+          );
+        } catch (error) {
+          console.error(
+            "Dashboard Error:",
+            error
+          );
+
+          /*
+           * Keep previous values visible if
+           * a refresh fails.
+           */
           setErrorMessage(
             error?.message ||
               "Unable to load dashboard data."
@@ -406,55 +850,106 @@ function DashboardCards() {
       []
     );
 
-  /*
-   * ---------------------------------------------------------
-   * LOAD VENTURES
-   * ---------------------------------------------------------
-   */
+  /* ========================================================
+     LOAD VENTURES
+  ======================================================== */
+
   useEffect(() => {
     let mounted = true;
 
-    const loadVentures = async () => {
-      setVenturesLoading(true);
-
-      const { data, error } = await supabase
-        .from("ventures")
-        .select("*")
-        .order("id", { ascending: true });
-
-      if (!mounted) return;
-
-      if (error) {
-        console.error("Ventures load error:", error);
-        setVentures([]);
-        setErrorMessage(
-          `Ventures: ${error.message}`
+    const loadVentures =
+      async () => {
+        setVenturesLoading(
+          true
         );
-      } else {
-        setVentures(data || []);
-      }
 
-      setVenturesLoading(false);
-    };
+        const {
+          data,
+          error,
+        } = await supabase
+          .from("ventures")
+          .select("*")
+          .order("id", {
+            ascending: true,
+          });
+
+        if (!mounted) {
+          return;
+        }
+
+        if (error) {
+          console.error(
+            "Ventures load error:",
+            error
+          );
+
+          setVentures([]);
+
+          setErrorMessage(
+            `Ventures: ${error.message}`
+          );
+        } else {
+          const list =
+            data || [];
+
+          setVentures(list);
+
+          /*
+           * Check whether the stored venture still exists.
+           *
+           * If it does not exist, safely fall back to All Ventures.
+           */
+          if (
+            selectedVentureId !==
+              "all" &&
+            !list.some(
+              (venture) =>
+                String(
+                  venture.id
+                ) ===
+                String(
+                  selectedVentureId
+                )
+            )
+          ) {
+            setSelectedVentureId(
+              "all"
+            );
+
+            try {
+              localStorage.setItem(
+                SELECTED_VENTURE_STORAGE_KEY,
+                "all"
+              );
+            } catch {
+              // Ignore localStorage errors.
+            }
+          }
+        }
+
+        setVenturesLoading(
+          false
+        );
+      };
 
     loadVentures();
 
     return () => {
       mounted = false;
     };
-  }, []);
+  }, [selectedVentureId]);
 
-  /*
-   * ---------------------------------------------------------
-   * INITIAL LOAD + REALTIME FOR SELECTED VENTURE
-   * ---------------------------------------------------------
-   */
+  /* ========================================================
+     INITIAL LOAD + REALTIME
+  ======================================================== */
+
   useEffect(() => {
     let mounted = true;
 
     fetchDashboardStats({
       isInitialLoad: true,
-      ventureId: selectedVentureId,
+      ventureId:
+        selectedVentureId,
     });
 
     const channel =
@@ -462,6 +957,8 @@ function DashboardCards() {
         .channel(
           `dashboard-cards-live-${selectedVentureId}`
         )
+
+        /* PAYMENT CHANGES */
         .on(
           "postgres_changes",
           {
@@ -472,11 +969,14 @@ function DashboardCards() {
           () => {
             if (mounted) {
               fetchDashboardStats({
-                ventureId: selectedVentureId,
+                ventureId:
+                  selectedVentureId,
               });
             }
           }
         )
+
+        /* CUSTOMER CHANGES */
         .on(
           "postgres_changes",
           {
@@ -487,11 +987,14 @@ function DashboardCards() {
           () => {
             if (mounted) {
               fetchDashboardStats({
-                ventureId: selectedVentureId,
+                ventureId:
+                  selectedVentureId,
               });
             }
           }
         )
+
+        /* PLOT CHANGES */
         .on(
           "postgres_changes",
           {
@@ -502,24 +1005,29 @@ function DashboardCards() {
           () => {
             if (mounted) {
               fetchDashboardStats({
-                ventureId: selectedVentureId,
+                ventureId:
+                  selectedVentureId,
               });
             }
           }
         )
-        .subscribe((status) => {
-          if (
-            status ===
-            "CHANNEL_ERROR"
-          ) {
-            console.warn(
-              "Dashboard realtime connection failed. Manual refresh remains available."
-            );
+
+        .subscribe(
+          (status) => {
+            if (
+              status ===
+              "CHANNEL_ERROR"
+            ) {
+              console.warn(
+                "Dashboard realtime connection failed. Manual refresh remains available."
+              );
+            }
           }
-        });
+        );
 
     return () => {
       mounted = false;
+
       supabase.removeChannel(
         channel
       );
@@ -529,177 +1037,290 @@ function DashboardCards() {
     selectedVentureId,
   ]);
 
-  /*
-   * ---------------------------------------------------------
-   * CARDS
-   * ---------------------------------------------------------
-   */
+  /* ========================================================
+     CARD DATA
+  ======================================================== */
+
   const cards = useMemo(
     () => [
       {
-        title: "Total Revenue",
+        title:
+          "Total Revenue",
+
         value: `₹${stats.revenue.toLocaleString(
           "en-IN"
         )}`,
+
         subtitle:
           "Overall Sales Value",
+
         icon: (
           <IndianRupee
             size={28}
           />
         ),
+
         color: "purple",
-        badge: "+ Revenue",
+
+        badge:
+          "+ Revenue",
       },
+
       {
-        title: "Amount Collected",
+        title:
+          "Amount Collected",
+
         value: `₹${stats.collected.toLocaleString(
           "en-IN"
         )}`,
+
         subtitle:
           "Payments Received",
+
         icon: (
-          <Wallet size={28} />
+          <Wallet
+            size={28}
+          />
         ),
+
         color: "blue",
-        badge: "+ Collected",
+
+        badge:
+          "+ Collected",
       },
+
       {
-        title: "Pending Amount",
+        title:
+          "Pending Amount",
+
         value: `₹${stats.pending.toLocaleString(
           "en-IN"
         )}`,
+
         subtitle:
           "Outstanding Balance",
+
         icon: (
           <CreditCard
             size={28}
           />
         ),
+
         color: "orange",
-        badge: "Pending",
+
+        badge:
+          "Pending",
       },
+
       {
-        title: "Customers",
-        value: stats.totalCustomers,
+        title:
+          "Customers",
+
+        value:
+          stats.totalCustomers,
+
         subtitle:
-          "Registered Customers",
+          "Total Customers",
+
         icon: (
-          <Users size={28} />
+          <Users
+            size={28}
+          />
         ),
+
         color: "green",
+
         badge: `${stats.totalCustomers} Total`,
       },
+
       {
-        title: "Total Plots",
-        value: stats.totalPlots,
+        title:
+          "Total Plots",
+
+        value:
+          stats.totalPlots,
+
         subtitle:
           "Plots in Venture",
+
         icon: (
-          <MapIcon size={28} />
+          <MapIcon
+            size={28}
+          />
         ),
+
         color: "indigo",
-        badge: "Inventory",
+
+        badge:
+          "Inventory",
       },
+
       {
-        title: "Available",
-        value: stats.available,
+        title:
+          "Available",
+
+        value:
+          stats.available,
+
         subtitle:
           "Ready for Booking",
+
         icon: (
           <CheckCircle2
             size={28}
           />
         ),
-        color: "emerald",
-        badge: "Available",
+
+        color:
+          "emerald",
+
+        badge:
+          "Available",
       },
+
       {
-        title: "Booked",
-        value: stats.booked,
+        title:
+          "Booked",
+
+        value:
+          stats.booked,
+
         subtitle:
-          "Payment Pending",
+          "Reserved Plots",
+
         icon: (
           <Bookmark
             size={28}
           />
         ),
-        color: "yellow",
-        badge: "Reserved",
+
+        color:
+          "yellow",
+
+        badge:
+          "Reserved",
       },
+
       {
-        title: "Sold",
-        value: stats.sold,
+        title:
+          "Sold",
+
+        value:
+          stats.sold,
+
         subtitle:
-          "Registration Completed",
+          "Plots Marked Sold",
+
         icon: (
-          <Home size={28} />
+          <Home
+            size={28}
+          />
         ),
+
         color: "red",
-        badge: "Completed",
+
+        badge:
+          "Sold",
       },
     ],
     [stats]
   );
 
-  /*
-   * ---------------------------------------------------------
-   * INITIAL LOADING
-   * ---------------------------------------------------------
-   */
+  /* ========================================================
+     LOADING
+  ======================================================== */
+
   if (loading) {
     return (
       <div className="dashboard-cards">
         {Array.from({
           length: 8,
-        }).map((_, index) => (
-          <div
-            key={index}
-            className="luxury-card loading-card"
-          >
-            <div className="loading-shimmer"></div>
-          </div>
-        ))}
+        }).map(
+          (_, index) => (
+            <div
+              key={index}
+              className="luxury-card loading-card"
+            >
+              <div className="loading-shimmer" />
+            </div>
+          )
+        )}
       </div>
     );
   }
 
-  const getVentureLabel = (venture) => {
-    if (!venture) return "Unknown Venture";
+  /* ========================================================
+     VENTURE LABEL
+  ======================================================== */
 
-    // The venture ID is the permanent identity.
-    // The text below is only the display label.
-    const village = String(venture?.village || "").trim();
-    const phase = String(
-      venture?.phase_name || venture?.phase || ""
-    ).trim();
+  const getVentureLabel =
+    (venture) => {
+      if (!venture) {
+        return "Unknown Venture";
+      }
 
-    if (village && phase) {
-      return `${village} — ${phase}`;
-    }
+      const village =
+        String(
+          venture?.village ||
+            ""
+        ).trim();
 
-    if (village) return village;
-    if (phase) return phase;
+      const phase =
+        String(
+          venture?.phase_name ||
+            venture?.phase ||
+            ""
+        ).trim();
 
-    return `Venture ${venture.id}`;
-  };
+      if (
+        village &&
+        phase
+      ) {
+        return `${village} — ${phase}`;
+      }
+
+      if (village) {
+        return village;
+      }
+
+      if (phase) {
+        return phase;
+      }
+
+      return `Venture ${venture.id}`;
+    };
+
+  /* ========================================================
+     RETURN
+  ======================================================== */
 
   return (
     <>
-      {/* =====================================================
-          VENTURE SELECTOR — ONLY NEW CONTROL
-      ====================================================== */}
+      {/* ====================================================
+          VENTURE SELECTOR
+      ==================================================== */}
+
       <div className="dashboard-venture-selector">
         <div className="dashboard-venture-selector-label">
-          <span>VENTURE</span>
+          <span>
+            VENTURE
+          </span>
+
           <strong>
-            {selectedVentureId === "all"
+            {selectedVentureId ===
+            "all"
               ? "All Ventures"
               : getVentureLabel(
                   ventures.find(
-                    (venture) =>
-                      String(venture.id) ===
-                      String(selectedVentureId)
+                    (
+                      venture
+                    ) =>
+                      String(
+                        venture.id
+                      ) ===
+                      String(
+                        selectedVentureId
+                      )
                   )
                 )}
           </strong>
@@ -708,40 +1329,60 @@ function DashboardCards() {
         <div className="dashboard-venture-select-wrap">
           <select
             className="dashboard-venture-select"
-            value={selectedVentureId}
-            onChange={(event) => {
-              const ventureId = event.target.value;
+            value={
+              selectedVentureId
+            }
+            onChange={(
+              event
+            ) => {
+              const ventureId =
+                event.target
+                  .value;
 
-              // Store only the permanent venture ID.
-              // This survives Dashboard -> Customers -> Dashboard.
-              setSelectedVentureId(ventureId);
+              setSelectedVentureId(
+                ventureId
+              );
 
               try {
                 localStorage.setItem(
                   SELECTED_VENTURE_STORAGE_KEY,
                   ventureId
                 );
-              } catch (error) {
+              } catch (
+                error
+              ) {
                 console.warn(
                   "Unable to save selected venture:",
                   error
                 );
               }
             }}
-            disabled={venturesLoading}
+            disabled={
+              venturesLoading
+            }
           >
             <option value="all">
               All Ventures
             </option>
 
-            {ventures.map((venture) => (
-              <option
-                key={venture.id}
-                value={venture.id}
-              >
-                {getVentureLabel(venture)}
-              </option>
-            ))}
+            {ventures.map(
+              (
+                venture
+              ) => (
+                <option
+                  key={
+                    venture.id
+                  }
+                  value={
+                    venture.id
+                  }
+                >
+                  {getVentureLabel(
+                    venture
+                  )}
+                </option>
+              )
+            )}
           </select>
 
           <ChevronDown
@@ -751,125 +1392,162 @@ function DashboardCards() {
         </div>
       </div>
 
+      {/* ====================================================
+          DASHBOARD CARDS
+      ==================================================== */}
+
       <div className="dashboard-cards">
 
-      {/* =====================================================
-          REFRESH ERROR
-      ====================================================== */}
+        {/* ==================================================
+            ERROR
+        ================================================== */}
 
-      {errorMessage && (
-        <div className="dashboard-cards-alert">
-          <div className="dashboard-cards-alert-icon">
-            <AlertCircle
-              size={19}
-            />
+        {errorMessage && (
+          <div className="dashboard-cards-alert">
+
+            <div className="dashboard-cards-alert-icon">
+              <AlertCircle
+                size={19}
+              />
+            </div>
+
+            <div className="dashboard-cards-alert-content">
+
+              <strong>
+                Dashboard refresh failed
+              </strong>
+
+              <span>
+                {errorMessage}
+              </span>
+
+            </div>
+
+            <button
+              type="button"
+              className="dashboard-cards-retry"
+              onClick={() =>
+                fetchDashboardStats({
+                  ventureId:
+                    selectedVentureId,
+                })
+              }
+              disabled={
+                retrying
+              }
+            >
+              <RefreshCw
+                size={15}
+                className={
+                  retrying
+                    ? "dashboard-retry-spin"
+                    : ""
+                }
+              />
+
+              {retrying
+                ? "Retrying..."
+                : "Retry"}
+            </button>
+
           </div>
+        )}
 
-          <div className="dashboard-cards-alert-content">
-            <strong>
-              Dashboard refresh failed
-            </strong>
+        {/* ==================================================
+            CARDS
+        ================================================== */}
+
+        {cards.map(
+          (
+            card,
+            index
+          ) => (
+            <div
+              key={index}
+              className={`luxury-card ${card.color}`}
+            >
+
+              <div className="card-top">
+
+                <div className="icon-box">
+                  {card.icon}
+                </div>
+
+                <div className="card-badge">
+
+                  <TrendingUp
+                    size={14}
+                  />
+
+                  <span>
+                    {card.badge}
+                  </span>
+
+                </div>
+
+              </div>
+
+              <div className="card-content">
+
+                <h4>
+                  {card.title}
+                </h4>
+
+                <h2>
+                  {card.value}
+                </h2>
+
+                <p>
+                  {card.subtitle}
+                </p>
+
+              </div>
+
+              <div className="card-glow" />
+
+            </div>
+          )
+        )}
+
+        {/* ==================================================
+            LAST UPDATED
+        ================================================== */}
+
+        {lastUpdated && (
+          <div className="dashboard-cards-status">
 
             <span>
-              {errorMessage}
+              Data updated{" "}
+              {lastUpdated.toLocaleTimeString(
+                "en-IN",
+                {
+                  hour:
+                    "2-digit",
+                  minute:
+                    "2-digit",
+                  second:
+                    "2-digit",
+                }
+              )}
             </span>
-          </div>
 
-          <button
-            type="button"
-            className="dashboard-cards-retry"
-            onClick={() =>
-              fetchDashboardStats({
-                ventureId: selectedVentureId,
-              })
-            }
-            disabled={retrying}
-          >
-            <RefreshCw
-              size={15}
-              className={
-                retrying
-                  ? "dashboard-retry-spin"
-                  : ""
-              }
-            />
-            {retrying
-              ? "Retrying..."
-              : "Retry"}
-          </button>
-        </div>
-      )}
+            {retrying && (
+              <span className="dashboard-refreshing">
 
-      {cards.map(
-        (card, index) => (
-          <div
-            key={index}
-            className={`luxury-card ${card.color}`}
-          >
-            <div className="card-top">
-              <div className="icon-box">
-                {card.icon}
-              </div>
-
-              <div className="card-badge">
-                <TrendingUp
-                  size={14}
+                <RefreshCw
+                  size={12}
+                  className="dashboard-retry-spin"
                 />
-                <span>
-                  {card.badge}
-                </span>
-              </div>
-            </div>
 
-            <div className="card-content">
-              <h4>
-                {card.title}
-              </h4>
+                Refreshing...
 
-              <h2>
-                {card.value}
-              </h2>
-
-              <p>
-                {card.subtitle}
-              </p>
-            </div>
-
-            <div className="card-glow"></div>
-          </div>
-        )
-      )}
-
-      {/* =====================================================
-          LAST UPDATED
-      ====================================================== */}
-
-      {lastUpdated && (
-        <div className="dashboard-cards-status">
-          <span>
-            Data updated{" "}
-            {lastUpdated.toLocaleTimeString(
-              "en-IN",
-              {
-                hour: "2-digit",
-                minute: "2-digit",
-                second: "2-digit",
-              }
+              </span>
             )}
-          </span>
 
-          {retrying && (
-            <span className="dashboard-refreshing">
-              <RefreshCw
-                size={12}
-                className="dashboard-retry-spin"
-              />
-              Refreshing...
-            </span>
-          )}
-        </div>
-      )}
-    </div>
+          </div>
+        )}
+
+      </div>
     </>
   );
 }

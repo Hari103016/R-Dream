@@ -424,157 +424,207 @@ function Customers() {
 
 
   /* ==========================================================
-     DELETE CUSTOMER
+    DELETE CUSTOMER → MOVE TO RECYCLE BIN
   ========================================================== */
 
-  async function deleteCustomer(
-    customer
-  ) {
+  async function deleteCustomer(customer) {
+    const result = await Swal.fire({
+      title: "Delete Customer?",
+      text: `Move ${customer.name} to Recycle Bin?`,
+      icon: "warning",
 
-    const result =
-      await Swal.fire({
+      showCancelButton: true,
 
-        title:
-          "Delete Customer?",
+      confirmButtonColor: "#ef4444",
+      cancelButtonColor: "#2563eb",
 
-        text:
-          `Delete ${customer.name}?`,
+      confirmButtonText: "Move to Recycle Bin",
+      cancelButtonText: "Cancel",
+    });
 
-        icon:
-          "warning",
-
-        showCancelButton:
-          true,
-
-        confirmButtonText:
-          "Delete",
-
-        cancelButtonText:
-          "Cancel",
-
-        buttonsStyling:
-          false,
-
-        customClass: {
-          popup:
-            "rd-customer-delete-popup",
-
-          icon:
-            "rd-customer-delete-icon",
-
-          title:
-            "rd-customer-delete-title",
-
-          htmlContainer:
-            "rd-customer-delete-text",
-
-          actions:
-            "rd-customer-delete-actions",
-
-          confirmButton:
-            "rd-customer-delete-confirm",
-
-          cancelButton:
-            "rd-customer-delete-cancel",
-        },
-
-      });
-
-
-    if (
-      !result.isConfirmed
-    ) {
+    if (!result.isConfirmed) {
       return;
     }
 
-
     try {
-
-      /* Delete payments */
+      /* ======================================================
+        1. GET PAYMENTS BEFORE DELETING
+      ====================================================== */
 
       const {
-        error: paymentError,
+        data: payments,
+        error: paymentFetchError,
+      } = await supabase
+        .from("payments")
+        .select("*")
+        .eq("customer_id", customer.id);
+
+      if (paymentFetchError) {
+        throw paymentFetchError;
+      }
+
+      /* ======================================================
+       2. GET ASSIGNED PLOT BEFORE RELEASING IT
+      ====================================================== */
+
+      const {
+        data: plots,
+        error: plotFetchError,
+      } = await supabase
+        .from("plots")
+        .select("*")
+        .eq("plot_no", customer.plot_no);
+
+      if (plotFetchError) {
+        throw plotFetchError;
+      }
+
+      /* ======================================================
+        3. GET SITE VISITS
+      ====================================================== */
+
+      const {
+        data: siteVisits,
+        error: siteVisitFetchError,
+      } = await supabase
+        .from("site_visits")
+        .select("*")
+        .eq("customer_id", customer.id);
+
+      if (siteVisitFetchError) {
+        throw siteVisitFetchError;
+      }
+
+      /* ======================================================
+       4. GET FOLLOW-UPS
+       ====================================================== */
+
+      const {
+        data: followUps,
+        error: followUpFetchError,
+      } = await supabase
+        .from("follow_ups")
+        .select("*")
+        .eq("customer_id", customer.id);
+
+      if (followUpFetchError) {
+        throw followUpFetchError;
+      }
+
+      /* ======================================================
+       5. SAVE EVERYTHING INTO RECYCLE BIN
+       ====================================================== */
+
+      const {
+        data: {
+          user,
+        },
+      } = await supabase.auth.getUser();
+
+      const {
+        error: recycleError,
+      } = await supabase
+        .from("recycle_bin")
+        .insert({
+          entity_type: "customer",
+
+          original_id: String(customer.id),
+
+          record_data: customer,
+
+          related_data: {
+            payments: payments || [],
+            plots: plots || [],
+            site_visits: siteVisits || [],
+            follow_ups: followUps || [],
+          },
+
+          deleted_by: user?.id || null,
+        });
+
+      if (recycleError) {
+        throw recycleError;
+      }
+
+      /* ======================================================
+       6. DELETE PAYMENTS
+       ====================================================== */
+
+      const {
+        error: paymentDeleteError,
       } = await supabase
         .from("payments")
         .delete()
-        .eq(
-          "customer_id",
-          customer.id
-        );
+        .eq("customer_id", customer.id);
 
-
-      if (paymentError) {
-
-        console.error(
-          paymentError
-        );
-
+      if (paymentDeleteError) {
+        throw paymentDeleteError;
       }
 
-
-      /* Make plot available again */
+      /* ======================================================
+       7. RELEASE THE CUSTOMER'S PLOT
+       ====================================================== */
 
       const {
-        error: plotError,
+        error: plotUpdateError,
       } = await supabase
         .from("plots")
         .update({
-          status:
-            "Available",
-
-          customer_id:
-            null,
+          status: "Available",
+          customer_id: null,
         })
-        .eq(
-          "plot_no",
-          customer.plot_no
-        );
+        .eq("plot_no", customer.plot_no);
 
-
-      if (plotError) {
-
-        console.error(
-          plotError
-        );
-
+      if (plotUpdateError) {
+        throw plotUpdateError;
       }
 
-
-      /* Delete customer */
+      /* ======================================================
+       8. DELETE CUSTOMER
+       ====================================================== */
 
       const {
-        error,
+        error: customerDeleteError,
       } = await supabase
         .from("customers")
         .delete()
-        .eq(
-          "id",
-          customer.id
-        );
+        .eq("id", customer.id);
 
-
-      if (error) {
-        throw error;
+      if (customerDeleteError) {
+        throw customerDeleteError;
       }
 
+      /* ======================================================
+       9. SUCCESS
+       ====================================================== */
 
-      toast.success(
-        "Customer deleted successfully"
-      );
+      await Swal.fire({
+        title: "Moved to Recycle Bin",
+        text: `${customer.name} has been moved to the Recycle Bin.`,
+        icon: "success",
+        timer: 1800,
+        showConfirmButton: false,
+      });
 
+      /* ======================================================
+       10. REFRESH CUSTOMER LIST
+       ====================================================== */
 
       fetchCustomers();
 
     } catch (error) {
-
       console.error(
+        "Recycle Bin Delete Error:",
         error
       );
 
-      toast.error(
-        "Delete failed"
-      );
-
+      await Swal.fire({
+        title: "Delete Failed",
+        text:
+          error?.message ||
+          "The customer could not be moved to the Recycle Bin.",
+        icon: "error",
+      });
     }
   }
 

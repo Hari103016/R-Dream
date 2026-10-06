@@ -1,4 +1,10 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
+
 import {
   CheckCircle2,
   Clock3,
@@ -11,9 +17,13 @@ import {
   FileCheck2,
   AlertCircle,
 } from "lucide-react";
+
 import * as XLSX from "xlsx";
+import Swal from "sweetalert2";
+
 import Sidebar from "../components/Sidebar";
 import { supabase } from "../services/supabase";
+
 import "./RegistrationCompleted.css";
 
 /* =========================================================
@@ -34,33 +44,51 @@ const money = (value) =>
 
 const dateFormat = (value) => {
   if (!value) return "-";
+
   const d = new Date(value);
-  return Number.isNaN(d.getTime())
-    ? String(value)
-    : d.toLocaleDateString("en-IN", {
-        day: "2-digit",
-        month: "short",
-        year: "numeric",
-      });
+
+  if (Number.isNaN(d.getTime())) {
+    return String(value);
+  }
+
+  return d.toLocaleDateString("en-IN", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+  });
 };
 
 const getName = (row) =>
-  row?.name || row?.customer_name || row?.full_name || "-";
+  row?.name ||
+  row?.customer_name ||
+  row?.full_name ||
+  "-";
 
 const getMobile = (row) =>
-  row?.mobile || row?.phone || row?.mobile_number || "-";
+  row?.mobile ||
+  row?.phone ||
+  row?.mobile_number ||
+  "-";
 
 const getPlotNo = (row) =>
-  row?.plot_no || row?.plot_number || row?.plot || "-";
+  row?.plot_no ||
+  row?.plot_number ||
+  row?.plot ||
+  "-";
 
 const getPlotSize = (row) =>
-  row?.plot_size || row?.size || "-";
+  row?.plot_size ||
+  row?.size ||
+  "-";
 
 const getFacing = (row) =>
   row?.facing || "-";
 
 const getRoad = (row) =>
-  row?.road_width || row?.road || row?.roadwidth || "-";
+  row?.road_width ||
+  row?.road ||
+  row?.roadwidth ||
+  "-";
 
 const getTotalAmount = (row) =>
   Number(
@@ -84,11 +112,15 @@ const getBalance = (row) => {
     row?.balance !== undefined &&
     row?.balance !== ""
   ) {
-    return Math.max(Number(row.balance || 0), 0);
+    return Math.max(
+      Number(row.balance || 0),
+      0
+    );
   }
 
   return Math.max(
-    getTotalAmount(row) - getAmountPaid(row),
+    getTotalAmount(row) -
+      getAmountPaid(row),
     0
   );
 };
@@ -102,28 +134,31 @@ const getVentureName = (venture) =>
   "Unknown Venture";
 
 const getVentureVillage = (venture) =>
-  venture?.village || venture?.location || "-";
+  venture?.village ||
+  venture?.location ||
+  "-";
 
 const getVenturePhase = (venture) =>
-  venture?.phase_name || venture?.phase || "-";
+  venture?.phase_name ||
+  venture?.phase ||
+  "-";
 
 /* =========================================================
-   IMPORTANT REGISTRATION LOGIC
+   REGISTRATION LOGIC
 
-   Your Customers / Plots code already treats a customer as
-   completed when:
-   1. registration_status says completed/registered, OR
-   2. total amount has been completely paid, OR
-   3. the linked plot is Sold/Registered.
+   IMPORTANT:
 
-   RegistrationCompleted now uses the SAME logic.
+   Payment completion DOES NOT mean registration completion.
 
-   This fixes the situation where Customers/Plots show the
-   registration as completed but this page only saw
-   registration_status = Pending in Supabase.
+   Registration is completed ONLY when:
+   - customers.registration_status is explicitly completed,
+   - or an explicit registration flag is true,
+   - or the linked plot has an explicit registration status/flag.
    ========================================================= */
 
-const explicitCompletedRegistration = (customer) => {
+const explicitCompletedRegistration = (
+  customer
+) => {
   const registration = normalize(
     customer?.registration_status
   );
@@ -142,63 +177,105 @@ const explicitCompletedRegistration = (customer) => {
   ].includes(registration);
 };
 
-const explicitCompletedStatus = (customer, linkedPlot) => {
-  const customerStatus = normalize(customer?.status);
-  const plotStatus = normalize(linkedPlot?.status);
+const isRegistrationCompleted = (
+  customer,
+  linkedPlot
+) => {
+  if (!customer) {
+    return false;
+  }
 
-  const completedValues = [
-    "sold",
-    "registered",
-    "registration completed",
-    "registration complete",
-    "registration done",
-    "completed",
-    "complete",
-  ];
+  /* Customer registration_status */
 
-  return (
-    completedValues.includes(customerStatus) ||
-    completedValues.includes(plotStatus)
+  if (
+    explicitCompletedRegistration(
+      customer
+    )
+  ) {
+    return true;
+  }
+
+  /* Linked plot registration_status */
+
+  const plotRegistration = normalize(
+    linkedPlot?.registration_status
   );
-};
 
-const isRegistrationCompleted = (customer, linkedPlot) => {
-  if (!customer) return false;
-
-  if (explicitCompletedRegistration(customer)) {
+  if (
+    [
+      "completed",
+      "complete",
+      "registered",
+      "registration completed",
+      "registration complete",
+      "registration done",
+      "registered successfully",
+      "done",
+      "yes",
+      "true",
+    ].includes(plotRegistration)
+  ) {
     return true;
   }
 
-  if (explicitCompletedStatus(customer, linkedPlot)) {
-    return true;
-  }
+  /* Explicit boolean registration fields */
 
-  const total = getTotalAmount(customer);
-  const paid = getAmountPaid(customer);
-
-  /*
-    IMPORTANT:
-    This matches the financial logic already used by your
-    Customers and Plots pages.
-  */
-  if (total > 0 && paid >= total) {
+  if (
+    customer?.registration_completed ===
+      true ||
+    customer?.is_registered === true ||
+    linkedPlot?.registration_completed ===
+      true ||
+    linkedPlot?.is_registered === true
+  ) {
     return true;
   }
 
   return false;
 };
 
-const isBookedNotRegistered = (customer, linkedPlot) => {
-  if (!customer) return false;
+/*
+  Customer belongs to pending registration when:
 
-  if (isRegistrationCompleted(customer, linkedPlot)) {
+  - registration is NOT completed
+  - and booking/registration indicates the customer
+    has a booking.
+*/
+
+const isBookedNotRegistered = (
+  customer,
+  linkedPlot
+) => {
+  if (!customer) {
     return false;
   }
 
-  const status = normalize(customer?.status);
+  if (
+    isRegistrationCompleted(
+      customer,
+      linkedPlot
+    )
+  ) {
+    return false;
+  }
+
+  const status = normalize(
+    customer?.status
+  );
+
   const registration = normalize(
     customer?.registration_status
   );
+
+  if (
+    [
+      "cancelled",
+      "canceled",
+      "cancel",
+    ].includes(status)
+  ) {
+    return false;
+  }
 
   return (
     [
@@ -207,8 +284,10 @@ const isBookedNotRegistered = (customer, linkedPlot) => {
       "reserved",
       "reserve",
       "pending",
+      "sold",
     ].includes(status) ||
     [
+      "",
       "pending",
       "not registered",
       "notregistered",
@@ -218,9 +297,15 @@ const isBookedNotRegistered = (customer, linkedPlot) => {
   );
 };
 
-/* Natural plot ordering: 1, 2, 3, 10, 11... */
+/* =========================================================
+   SORTING
+   ========================================================= */
+
 const plotSortValue = (value) => {
-  const match = String(value ?? "").match(/\d+/);
+  const match = String(
+    value ?? ""
+  ).match(/\d+/);
+
   return match
     ? Number(match[0])
     : Number.MAX_SAFE_INTEGER;
@@ -229,10 +314,16 @@ const plotSortValue = (value) => {
 const sortCustomers = (rows) =>
   [...rows].sort((a, b) => {
     const plotCompare =
-      plotSortValue(a.plot_no) -
-      plotSortValue(b.plot_no);
+      plotSortValue(
+        a?.plot_no
+      ) -
+      plotSortValue(
+        b?.plot_no
+      );
 
-    if (plotCompare !== 0) return plotCompare;
+    if (plotCompare !== 0) {
+      return plotCompare;
+    }
 
     return getName(a).localeCompare(
       getName(b),
@@ -267,28 +358,67 @@ const EXCEL_COLUMNS = [
   "Phase",
 ];
 
-const makeExcelRows = (rows, venture) =>
-  sortCustomers(rows).map((customer, index) => ({
-    "S.No": index + 1,
-    "Customer Name": getName(customer),
-    Mobile: getMobile(customer),
-    "Plot No": getPlotNo(customer),
-    "Plot Size": getPlotSize(customer),
-    Facing: getFacing(customer),
-    "Road Width": getRoad(customer),
-    Status: customer?.status || "-",
-    "Registration Status":
-      customer?.registration_status || "-",
-    "Total Amount": getTotalAmount(customer),
-    "Amount Paid": getAmountPaid(customer),
-    Balance: getBalance(customer),
-    "Booking Date": customer?.booking_date || "",
-    Venture: getVentureName(venture),
-    Village: getVentureVillage(venture),
-    Phase: getVenturePhase(venture),
-  }));
+const makeExcelRows = (
+  rows,
+  venture
+) =>
+  sortCustomers(rows).map(
+    (customer, index) => ({
+      "S.No": index + 1,
 
-const styleExcelSheet = (sheet) => {
+      "Customer Name":
+        getName(customer),
+
+      Mobile:
+        getMobile(customer),
+
+      "Plot No":
+        getPlotNo(customer),
+
+      "Plot Size":
+        getPlotSize(customer),
+
+      Facing:
+        getFacing(customer),
+
+      "Road Width":
+        getRoad(customer),
+
+      Status:
+        customer?.status ||
+        "-",
+
+      "Registration Status":
+        customer?.registration_status ||
+        "-",
+
+      "Total Amount":
+        getTotalAmount(customer),
+
+      "Amount Paid":
+        getAmountPaid(customer),
+
+      Balance:
+        getBalance(customer),
+
+      "Booking Date":
+        customer?.booking_date ||
+        "",
+
+      Venture:
+        getVentureName(venture),
+
+      Village:
+        getVentureVillage(venture),
+
+      Phase:
+        getVenturePhase(venture),
+    })
+  );
+
+const styleExcelSheet = (
+  sheet
+) => {
   sheet["!cols"] = [
     { wch: 7 },
     { wch: 28 },
@@ -325,67 +455,97 @@ const styleExcelSheet = (sheet) => {
    ========================================================= */
 
 export default function RegistrationCompleted() {
-  const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [loading, setLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
+  const [sidebarOpen, setSidebarOpen] =
+    useState(false);
 
-  const [error, setError] = useState("");
+  const [loading, setLoading] =
+    useState(true);
 
-  const [customers, setCustomers] = useState([]);
-  const [ventures, setVentures] = useState([]);
-  const [plots, setPlots] = useState([]);
+  const [refreshing, setRefreshing] =
+    useState(false);
 
-  const [selectedVentureId, setSelectedVentureId] =
+  const [error, setError] =
     useState("");
 
-  const [search, setSearch] = useState("");
+  const [customers, setCustomers] =
+    useState([]);
+
+  const [ventures, setVentures] =
+    useState([]);
+
+  const [plots, setPlots] =
+    useState([]);
+
+  const [
+    selectedVentureId,
+    setSelectedVentureId,
+  ] = useState("");
+
+  const [search, setSearch] =
+    useState("");
+
+  const [
+    updatingRegistrationId,
+    setUpdatingRegistrationId,
+  ] = useState(null);
 
   /* =======================================================
-     STORED VENTURE
+     GET STORED VENTURE
      ======================================================= */
 
-  const getStoredVentureId = useCallback(() => {
-    const keys = [
-      "selectedVentureId",
-      "selected_venture_id",
-      "ventureId",
-      "currentVentureId",
-    ];
+  const getStoredVentureId =
+    useCallback(() => {
+      const keys = [
+        "selectedVentureId",
+        "selected_venture_id",
+        "ventureId",
+        "currentVentureId",
+      ];
 
-    for (const key of keys) {
-      const value = localStorage.getItem(key);
+      for (const key of keys) {
+        const value =
+          localStorage.getItem(key);
 
-      if (!value) continue;
-
-      try {
-        const parsed = JSON.parse(value);
-
-        if (
-          parsed &&
-          typeof parsed === "object"
-        ) {
-          const id =
-            parsed.id ||
-            parsed.venture_id ||
-            parsed.value;
-
-          if (id) return String(id);
+        if (!value) {
+          continue;
         }
-      } catch {
-        return String(value);
-      }
-    }
 
-    return "";
-  }, []);
+        try {
+          const parsed =
+            JSON.parse(value);
+
+          if (
+            parsed &&
+            typeof parsed ===
+              "object"
+          ) {
+            const id =
+              parsed.id ||
+              parsed.venture_id ||
+              parsed.value;
+
+            if (id) {
+              return String(id);
+            }
+          }
+        } catch {
+          return String(value);
+        }
+      }
+
+      return "";
+    }, []);
 
   /* =======================================================
      LOAD VENTURES
      ======================================================= */
 
-  const fetchVentures = useCallback(async () => {
-    const { data, error: ventureError } =
-      await supabase
+  const fetchVentures =
+    useCallback(async () => {
+      const {
+        data,
+        error: ventureError,
+      } = await supabase
         .from("ventures")
         .select(
           "id, venture_name, village, phase_name, total_plots"
@@ -397,265 +557,495 @@ export default function RegistrationCompleted() {
           ascending: true,
         });
 
-    if (ventureError) {
-      throw ventureError;
-    }
+      if (ventureError) {
+        throw ventureError;
+      }
 
-    const list = Array.isArray(data)
-      ? data
-      : [];
+      const list =
+        Array.isArray(data)
+          ? data
+          : [];
 
-    setVentures(list);
+      setVentures(list);
 
-    const storedId =
-      getStoredVentureId();
+      const storedId =
+        getStoredVentureId();
 
-    if (
-      storedId &&
-      list.some(
-        (v) =>
-          String(v.id) ===
+      if (
+        storedId &&
+        list.some(
+          (v) =>
+            String(v.id) ===
+            String(storedId)
+        )
+      ) {
+        setSelectedVentureId(
           String(storedId)
-      )
-    ) {
-      setSelectedVentureId(
-        String(storedId)
-      );
-      return;
-    }
+        );
 
-    if (list.length > 0) {
-      const firstId = String(
-        list[0].id
-      );
-
-      setSelectedVentureId(
-        firstId
-      );
-
-      localStorage.setItem(
-        "selectedVentureId",
-        firstId
-      );
-
-      localStorage.setItem(
-        "selected_venture_id",
-        firstId
-      );
-
-      localStorage.setItem(
-        "ventureId",
-        firstId
-      );
-    }
-  }, [getStoredVentureId]);
-
-  /* =======================================================
-     LOAD CUSTOMERS + PLOTS + PAYMENTS
-
-     Payments are used to calculate the real amount paid.
-     Plots are used to catch a Sold/Registered plot even
-     when customers.registration_status was not updated.
-     ======================================================= */
-
-  const fetchCustomers = useCallback(
-    async (ventureId) => {
-      if (!ventureId) {
-        setCustomers([]);
-        setPlots([]);
         return;
       }
 
-      // Load plots first. A customer can be linked to the venture
-      // through plots.customer_id even if customers.venture_id is wrong/missing.
-      const { data: rawPlots, error: plotError } = await supabase
-        .from("plots")
-        .select("*")
-        .eq("venture_id", ventureId);
+      if (list.length > 0) {
+        const firstId =
+          String(list[0].id);
 
-      if (plotError) throw plotError;
-
-      const plots = Array.isArray(rawPlots) ? rawPlots : [];
-
-      const plotCustomerIds = [
-        ...new Set(
-          plots
-            .map((plot) => plot?.customer_id)
-            .filter((id) => id !== null && id !== undefined && id !== "")
-            .map((id) => String(id))
-        ),
-      ];
-
-      // Load normal venture customers.
-      const { data: ventureCustomers, error: ventureCustomerError } =
-        await supabase
-          .from("customers")
-          .select("*")
-          .eq("venture_id", ventureId)
-          .order("id", { ascending: true });
-
-      if (ventureCustomerError) throw ventureCustomerError;
-
-      // Also load customers linked from the venture's plots.
-      let linkedCustomers = [];
-      if (plotCustomerIds.length > 0) {
-        const { data, error } = await supabase
-          .from("customers")
-          .select("*")
-          .in("id", plotCustomerIds);
-
-        if (error) throw error;
-        linkedCustomers = Array.isArray(data) ? data : [];
-      }
-
-      // Merge without duplicates.
-      const customerMap = new Map();
-      [
-        ...(Array.isArray(ventureCustomers) ? ventureCustomers : []),
-        ...linkedCustomers,
-      ].forEach((customer) => {
-        if (customer?.id !== null && customer?.id !== undefined) {
-          customerMap.set(String(customer.id), customer);
-        }
-      });
-
-      const rawCustomers = [...customerMap.values()];
-
-      // Load payments by customer ID, not only payments.venture_id.
-      let payments = [];
-      const customerIds = rawCustomers
-        .map((customer) => customer?.id)
-        .filter((id) => id !== null && id !== undefined && id !== "");
-
-      if (customerIds.length > 0) {
-        const { data, error } = await supabase
-          .from("payments")
-          .select("customer_id, amount, venture_id")
-          .in("customer_id", customerIds);
-
-        if (error) throw error;
-        payments = Array.isArray(data) ? data : [];
-      }
-
-      const paidByCustomer = new Map();
-      rawCustomers.forEach((customer) => {
-        paidByCustomer.set(String(customer.id), 0);
-      });
-
-      payments.forEach((payment) => {
-        if (payment?.customer_id === null || payment?.customer_id === undefined) return;
-        const key = String(payment.customer_id);
-        paidByCustomer.set(
-          key,
-          (paidByCustomer.get(key) || 0) + Number(payment.amount || 0)
+        setSelectedVentureId(
+          firstId
         );
-      });
 
-      const plotByCustomer = new Map();
-      const plotByNumber = new Map();
+        localStorage.setItem(
+          "selectedVentureId",
+          firstId
+        );
 
-      plots.forEach((plot) => {
-        if (plot?.customer_id !== null && plot?.customer_id !== undefined) {
-          plotByCustomer.set(String(plot.customer_id), plot);
+        localStorage.setItem(
+          "selected_venture_id",
+          firstId
+        );
+
+        localStorage.setItem(
+          "ventureId",
+          firstId
+        );
+      }
+    }, [getStoredVentureId]);
+
+  /* =======================================================
+     LOAD CUSTOMERS + PLOTS + PAYMENTS
+     ======================================================= */
+
+  const fetchCustomers =
+    useCallback(
+      async (ventureId) => {
+        if (!ventureId) {
+          setCustomers([]);
+          setPlots([]);
+
+          return;
         }
-        if (plot?.plot_no !== null && plot?.plot_no !== undefined) {
-          plotByNumber.set(normalize(plot.plot_no), plot);
+
+        /* -----------------------------------------------
+           LOAD PLOTS
+           ----------------------------------------------- */
+
+        const {
+          data: rawPlots,
+          error: plotError,
+        } = await supabase
+          .from("plots")
+          .select("*")
+          .eq(
+            "venture_id",
+            ventureId
+          );
+
+        if (plotError) {
+          throw plotError;
         }
-      });
 
-      const normalizedCustomers = rawCustomers.map((customer) => {
-        const linkedPlot =
-          plotByCustomer.get(String(customer.id)) ||
-          plotByNumber.get(normalize(customer.plot_no));
+        const venturePlots =
+          Array.isArray(rawPlots)
+            ? rawPlots
+            : [];
 
-        const paid =
-          paidByCustomer.get(String(customer.id)) ??
-          Number(customer.amount_paid || 0);
+        /* -----------------------------------------------
+           CUSTOMER IDS FROM PLOTS
+           ----------------------------------------------- */
 
-        const total = getTotalAmount(customer);
+        const plotCustomerIds = [
+          ...new Set(
+            venturePlots
+              .map(
+                (plot) =>
+                  plot?.customer_id
+              )
+              .filter(
+                (id) =>
+                  id !== null &&
+                  id !== undefined &&
+                  id !== ""
+              )
+              .map((id) =>
+                String(id)
+              )
+          ),
+        ];
 
-        const customerRegistration = normalize(customer?.registration_status);
-        const customerStatus = normalize(customer?.status);
-        const plotRegistration = normalize(linkedPlot?.registration_status);
-        const plotStatus = normalize(linkedPlot?.status);
+        /* -----------------------------------------------
+           LOAD CUSTOMERS BY VENTURE
+           ----------------------------------------------- */
 
-        const completed =
-          explicitCompletedRegistration(customer) ||
-          explicitCompletedStatus(customer, linkedPlot) ||
-          [
-            "completed", "complete", "registered",
-            "registration completed", "registration complete",
-            "registration done", "done", "yes", "true",
-          ].includes(customerRegistration) ||
-          [
-            "sold", "registered", "registration completed",
-            "registration complete", "registration done",
-            "completed", "complete",
-          ].includes(customerStatus) ||
-          [
-            "sold", "registered", "registration completed",
-            "registration complete", "registration done",
-            "completed", "complete",
-          ].includes(plotStatus) ||
-          [
-            "completed", "complete", "registered",
-            "registration completed", "registration complete",
-            "registration done", "done", "yes", "true",
-          ].includes(plotRegistration) ||
-          customer?.registration_completed === true ||
-          customer?.is_registered === true ||
-          linkedPlot?.registration_completed === true ||
-          linkedPlot?.is_registered === true ||
-          (total > 0 && paid >= total);
+        const {
+          data: ventureCustomers,
+          error:
+            ventureCustomerError,
+        } = await supabase
+          .from("customers")
+          .select("*")
+          .eq(
+            "venture_id",
+            ventureId
+          )
+          .order("id", {
+            ascending: true,
+          });
 
-        return {
-          ...customer,
-          plot_no:
-            customer?.plot_no ??
-            customer?.plot_number ??
-            linkedPlot?.plot_no ??
-            "",
-          plot_size:
-            customer?.plot_size ??
-            customer?.size ??
-            linkedPlot?.plot_size ??
-            linkedPlot?.size ??
-            "",
-          facing:
-            customer?.facing ??
-            linkedPlot?.facing ??
-            "",
-          road_width:
-            customer?.road_width ??
-            customer?.road ??
-            linkedPlot?.road_width ??
-            linkedPlot?.road ??
-            "",
-          amount_paid: paid,
-          balance: Math.max(total - paid, 0),
-          status: completed ? "Sold" : customer?.status || "Booked",
-          registration_status:
-            completed ? "Completed" : customer?.registration_status || "Pending",
-          __linkedPlot: linkedPlot || null,
-          __registrationCompleted: completed,
-        };
-      });
+        if (ventureCustomerError) {
+          throw ventureCustomerError;
+        }
 
-      setCustomers(normalizedCustomers);
-      setPlots(plots);
+        /* -----------------------------------------------
+           LOAD CUSTOMERS LINKED TO PLOTS
+           ----------------------------------------------- */
 
-      console.log("Registration page data:", {
-        ventureId,
-        plots: plots.length,
-        customers: normalizedCustomers.length,
-        completed: normalizedCustomers.filter((c) => c.__registrationCompleted).length,
-        pending: normalizedCustomers.filter(
-          (c) => !c.__registrationCompleted && isBookedNotRegistered(c, c.__linkedPlot)
-        ).length,
-      });
-    },
-    []
-  );
+        let linkedCustomers = [];
+
+        if (
+          plotCustomerIds.length > 0
+        ) {
+          const {
+            data,
+            error,
+          } = await supabase
+            .from("customers")
+            .select("*")
+            .in(
+              "id",
+              plotCustomerIds
+            );
+
+          if (error) {
+            throw error;
+          }
+
+          linkedCustomers =
+            Array.isArray(data)
+              ? data
+              : [];
+        }
+
+        /* -----------------------------------------------
+           MERGE CUSTOMERS
+           ----------------------------------------------- */
+
+        const customerMap =
+          new Map();
+
+        [
+          ...(Array.isArray(
+            ventureCustomers
+          )
+            ? ventureCustomers
+            : []),
+          ...linkedCustomers,
+        ].forEach(
+          (customer) => {
+            if (
+              customer?.id !==
+                null &&
+              customer?.id !==
+                undefined
+            ) {
+              customerMap.set(
+                String(customer.id),
+                customer
+              );
+            }
+          }
+        );
+
+        const rawCustomers = [
+          ...customerMap.values(),
+        ];
+
+        /* -----------------------------------------------
+           LOAD PAYMENTS
+           ----------------------------------------------- */
+
+        let payments = [];
+
+        const customerIds =
+          rawCustomers
+            .map(
+              (customer) =>
+                customer?.id
+            )
+            .filter(
+              (id) =>
+                id !== null &&
+                id !== undefined &&
+                id !== ""
+            );
+
+        if (
+          customerIds.length > 0
+        ) {
+          const {
+            data,
+            error,
+          } = await supabase
+            .from("payments")
+            .select(
+              "customer_id, amount, venture_id"
+            )
+            .in(
+              "customer_id",
+              customerIds
+            );
+
+          if (error) {
+            throw error;
+          }
+
+          payments =
+            Array.isArray(data)
+              ? data
+              : [];
+        }
+
+        /* -----------------------------------------------
+           PAYMENT TOTAL BY CUSTOMER
+           ----------------------------------------------- */
+
+        const paidByCustomer =
+          new Map();
+
+        rawCustomers.forEach(
+          (customer) => {
+            paidByCustomer.set(
+              String(customer.id),
+              0
+            );
+          }
+        );
+
+        payments.forEach(
+          (payment) => {
+            if (
+              payment?.customer_id ===
+                null ||
+              payment?.customer_id ===
+                undefined
+            ) {
+              return;
+            }
+
+            const key = String(
+              payment.customer_id
+            );
+
+            paidByCustomer.set(
+              key,
+              (paidByCustomer.get(
+                key
+              ) || 0) +
+                Number(
+                  payment.amount || 0
+                )
+            );
+          }
+        );
+
+        /* -----------------------------------------------
+           PLOT MAPS
+           ----------------------------------------------- */
+
+        const plotByCustomer =
+          new Map();
+
+        const plotByNumber =
+          new Map();
+
+        venturePlots.forEach(
+          (plot) => {
+            if (
+              plot?.customer_id !==
+                null &&
+              plot?.customer_id !==
+                undefined
+            ) {
+              plotByCustomer.set(
+                String(
+                  plot.customer_id
+                ),
+                plot
+              );
+            }
+
+            if (
+              plot?.plot_no !==
+                null &&
+              plot?.plot_no !==
+                undefined
+            ) {
+              plotByNumber.set(
+                normalize(
+                  plot.plot_no
+                ),
+                plot
+              );
+            }
+          }
+        );
+
+        /* -----------------------------------------------
+           NORMALIZE CUSTOMERS
+           ----------------------------------------------- */
+
+        const normalizedCustomers =
+          rawCustomers.map(
+            (customer) => {
+              const linkedPlot =
+                plotByCustomer.get(
+                  String(customer.id)
+                ) ||
+                plotByNumber.get(
+                  normalize(
+                    customer.plot_no
+                  )
+                );
+
+              const hasPaymentRows =
+                payments.some(
+                  (payment) =>
+                    String(
+                      payment?.customer_id
+                    ) ===
+                    String(
+                      customer.id
+                    )
+                );
+
+              const paid =
+                hasPaymentRows
+                  ? paidByCustomer.get(
+                      String(
+                        customer.id
+                      )
+                    ) || 0
+                  : Number(
+                      customer.amount_paid ||
+                        0
+                    );
+
+              const total =
+                getTotalAmount(
+                  customer
+                );
+
+              const completed =
+                isRegistrationCompleted(
+                  customer,
+                  linkedPlot
+                );
+
+              return {
+                ...customer,
+
+                plot_no:
+                  customer?.plot_no ??
+                  customer?.plot_number ??
+                  linkedPlot?.plot_no ??
+                  "",
+
+                plot_size:
+                  customer?.plot_size ??
+                  customer?.size ??
+                  linkedPlot?.plot_size ??
+                  linkedPlot?.size ??
+                  "",
+
+                facing:
+                  customer?.facing ??
+                  linkedPlot?.facing ??
+                  "",
+
+                road_width:
+                  customer?.road_width ??
+                  customer?.road ??
+                  linkedPlot?.road_width ??
+                  linkedPlot?.road ??
+                  "",
+
+                amount_paid:
+                  paid,
+
+                balance:
+                  Math.max(
+                    total - paid,
+                    0
+                  ),
+
+                /*
+                  IMPORTANT:
+                  Status remains booking/property status.
+                */
+
+                status:
+                  customer?.status ||
+                  "Booked",
+
+                /*
+                  IMPORTANT:
+                  Registration remains independent.
+                */
+
+                registration_status:
+                  completed
+                    ? "Completed"
+                    : customer?.registration_status ||
+                      "Pending",
+
+                __linkedPlot:
+                  linkedPlot ||
+                  null,
+
+                __registrationCompleted:
+                  completed,
+              };
+            }
+          );
+
+        setCustomers(
+          normalizedCustomers
+        );
+
+        setPlots(
+          venturePlots
+        );
+
+        console.log(
+          "Registration page data:",
+          {
+            ventureId,
+
+            plots:
+              venturePlots.length,
+
+            customers:
+              normalizedCustomers.length,
+
+            completed:
+              normalizedCustomers.filter(
+                (c) =>
+                  c.__registrationCompleted
+              ).length,
+
+            pending:
+              normalizedCustomers.filter(
+                (c) =>
+                  !c.__registrationCompleted &&
+                  isBookedNotRegistered(
+                    c,
+                    c.__linkedPlot
+                  )
+              ).length,
+          }
+        );
+      },
+      []
+    );
 
   /* =======================================================
      INITIAL LOAD
@@ -671,7 +1061,9 @@ export default function RegistrationCompleted() {
 
         await fetchVentures();
 
-        if (cancelled) return;
+        if (cancelled) {
+          return;
+        }
       } catch (err) {
         console.error(
           "Registration venture error:",
@@ -706,6 +1098,7 @@ export default function RegistrationCompleted() {
     if (!selectedVentureId) {
       setCustomers([]);
       setPlots([]);
+
       return;
     }
 
@@ -757,6 +1150,7 @@ export default function RegistrationCompleted() {
               selectedVentureId
             )
         ) || null,
+
       [
         ventures,
         selectedVentureId,
@@ -772,53 +1166,57 @@ export default function RegistrationCompleted() {
      CHANGE VENTURE
      ======================================================= */
 
-  const handleVentureChange =
-    (event) => {
-      const id =
-        event.target.value;
+  const handleVentureChange = (
+    event
+  ) => {
+    const id =
+      event.target.value;
 
-      setSelectedVentureId(id);
-      setSearch("");
+    setSelectedVentureId(id);
+    setSearch("");
 
-      localStorage.setItem(
-        "selectedVentureId",
-        id
+    localStorage.setItem(
+      "selectedVentureId",
+      id
+    );
+
+    localStorage.setItem(
+      "selected_venture_id",
+      id
+    );
+
+    localStorage.setItem(
+      "ventureId",
+      id
+    );
+
+    const venture =
+      ventures.find(
+        (item) =>
+          String(item.id) ===
+          String(id)
       );
 
+    if (venture) {
       localStorage.setItem(
-        "selected_venture_id",
-        id
+        "selectedVenture",
+        JSON.stringify({
+          id: venture.id,
+
+          name:
+            getVentureName(
+              venture
+            ),
+
+          village:
+            venture.village,
+
+          phase_name:
+            venture.phase_name,
+        })
       );
-
-      localStorage.setItem(
-        "ventureId",
-        id
-      );
-
-      const venture =
-        ventures.find(
-          (item) =>
-            String(item.id) ===
-            String(id)
-        );
-
-      if (venture) {
-        localStorage.setItem(
-          "selectedVenture",
-          JSON.stringify({
-            id: venture.id,
-            name:
-              getVentureName(
-                venture
-              ),
-            village:
-              venture.village,
-            phase_name:
-              venture.phase_name,
-          })
-        );
-      }
-    };
+    }
+  };
 
   /* =======================================================
      REFRESH
@@ -849,6 +1247,172 @@ export default function RegistrationCompleted() {
         );
       } finally {
         setRefreshing(false);
+      }
+    };
+
+  /* =======================================================
+     MARK REGISTRATION COMPLETED
+     ======================================================= */
+
+  const markAsRegistered =
+    async (customer) => {
+      if (!customer?.id) {
+        return;
+      }
+
+      const result =
+        await Swal.fire({
+          title:
+            "Complete Registration?",
+
+          html: `
+            <div style="
+              text-align:left;
+              line-height:1.7;
+            ">
+              <strong>
+                ${getName(customer)}
+              </strong>
+
+              <br />
+
+              Plot No:
+
+              <strong>
+                ${getPlotNo(customer)}
+              </strong>
+
+              <br /><br />
+
+              <span style="
+                color:#64748b;
+                font-size:13px;
+              ">
+                This will change only the
+                registration status to
+                <strong>Completed</strong>.
+              </span>
+
+              <br />
+
+              <span style="
+                color:#64748b;
+                font-size:13px;
+              ">
+                Payment amount, balance and
+                booking status will NOT change.
+              </span>
+            </div>
+          `,
+
+          icon: "question",
+
+          showCancelButton: true,
+
+          confirmButtonText:
+            "Yes, Complete Registration",
+
+          cancelButtonText:
+            "Cancel",
+
+          confirmButtonColor:
+            "#10b981",
+
+          cancelButtonColor:
+            "#64748b",
+        });
+
+      if (!result.isConfirmed) {
+        return;
+      }
+
+      try {
+        setUpdatingRegistrationId(
+          String(customer.id)
+        );
+
+        setError("");
+
+        /*
+          ONLY registration_status is updated.
+
+          We do NOT update:
+          - amount_paid
+          - balance
+          - total_amount
+          - status
+          - plot status
+        */
+
+        const {
+          error: updateError,
+        } = await supabase
+          .from("customers")
+          .update({
+            registration_status:
+              "Completed",
+          })
+          .eq(
+            "id",
+            customer.id
+          );
+
+        if (updateError) {
+          throw updateError;
+        }
+
+        await Swal.fire({
+          title:
+            "Registration Completed",
+
+          text:
+            `${getName(
+              customer
+            )} is now marked as registered.`,
+
+          icon: "success",
+
+          timer: 1700,
+
+          showConfirmButton:
+            false,
+        });
+
+        /*
+          Reload the page data.
+
+          The customer will automatically move from:
+
+          Registration Pending
+
+          to:
+
+          Registration Completed
+        */
+
+        await fetchCustomers(
+          selectedVentureId
+        );
+      } catch (err) {
+        console.error(
+          "Registration update error:",
+          err
+        );
+
+        await Swal.fire({
+          title:
+            "Unable to Complete Registration",
+
+          text:
+            err?.message ||
+            "Something went wrong while updating registration.",
+
+          icon: "error",
+        });
+      } finally {
+        setUpdatingRegistrationId(
+          null
+        );
       }
     };
 
@@ -942,39 +1506,31 @@ export default function RegistrationCompleted() {
 
   /* =======================================================
      EXCEL DOWNLOAD
-
-     SHEET 1 = Registration Completed
-     SHEET 2 = Not Registered
-
-     Excel uses ALL records, not search-filtered records.
      ======================================================= */
 
   const downloadExcel =
     async () => {
       try {
         if (!selectedVenture) {
-          alert(
-            "Please select a venture first."
-          );
+          await Swal.fire({
+            title:
+              "Select Venture",
+
+            text:
+              "Please select a venture first.",
+
+            icon: "warning",
+          });
+
           return;
         }
-
-        /*
-         * ONE XLSX FILE
-         *
-         * Sheet 1 = Registration Completed
-         * Sheet 2 = Not Registered
-         *
-         * The data is taken from the complete page lists,
-         * not from the search-filtered lists.
-         */
 
         const workbook =
           XLSX.utils.book_new();
 
-        // =====================================================
-        // SHEET 1 — REGISTRATION COMPLETED
-        // =====================================================
+        /* -----------------------------------------------
+           SHEET 1
+           ----------------------------------------------- */
 
         const completedRows =
           makeExcelRows(
@@ -1001,9 +1557,9 @@ export default function RegistrationCompleted() {
           "Registration Completed"
         );
 
-        // =====================================================
-        // SHEET 2 — NOT REGISTERED
-        // =====================================================
+        /* -----------------------------------------------
+           SHEET 2
+           ----------------------------------------------- */
 
         const pendingRows =
           makeExcelRows(
@@ -1027,15 +1583,12 @@ export default function RegistrationCompleted() {
         XLSX.utils.book_append_sheet(
           workbook,
           pendingSheet,
-          "Not Registered"
+          "Registration Pending"
         );
 
-        // =====================================================
-        // CREATE A REAL XLSX BINARY
-        //
-        // Using XLSX.write + Blob is more reliable than
-        // XLSX.writeFile with WPS Office.
-        // =====================================================
+        /* -----------------------------------------------
+           CREATE XLSX BINARY
+           ----------------------------------------------- */
 
         const excelArray =
           XLSX.write(
@@ -1056,9 +1609,9 @@ export default function RegistrationCompleted() {
             }
           );
 
-        // =====================================================
-        // SAFE FILE NAME
-        // =====================================================
+        /* -----------------------------------------------
+           FILE NAME
+           ----------------------------------------------- */
 
         const safeName =
           getVentureName(
@@ -1075,12 +1628,13 @@ export default function RegistrationCompleted() {
 
         const fileName =
           `Registration-Report-${
-            safeName || "Venture"
+            safeName ||
+            "Venture"
           }.xlsx`;
 
-        // =====================================================
-        // DOWNLOAD
-        // =====================================================
+        /* -----------------------------------------------
+           DOWNLOAD
+           ----------------------------------------------- */
 
         const downloadUrl =
           window.URL.createObjectURL(
@@ -1116,83 +1670,66 @@ export default function RegistrationCompleted() {
             downloadUrl
           );
         }, 1000);
-
-        console.log(
-          "========================================"
-        );
-
-        console.log(
-          "REGISTRATION EXCEL CREATED"
-        );
-
-        console.log(
-          "Venture:",
-          getVentureName(
-            selectedVenture
-          )
-        );
-
-        console.log(
-          "Registration Completed:",
-          completedRows.length
-        );
-
-        console.log(
-          "Not Registered:",
-          pendingRows.length
-        );
-
-        console.log(
-          "Excel Sheets:",
-          [
-            "Registration Completed",
-            "Not Registered",
-          ]
-        );
-
-        console.log(
-          "========================================"
-        );
-
       } catch (err) {
         console.error(
           "Excel download error:",
           err
         );
 
-        alert(
-          `Excel download failed:\n${
+        await Swal.fire({
+          title:
+            "Excel Download Failed",
+
+          text:
             err?.message ||
-            "Unknown error"
-          }`
-        );
+            "Unable to create Excel file.",
+
+          icon: "error",
+        });
       }
     };
 
   /* =======================================================
-     CUSTOMER CARD
+     CUSTOMER CARD — LUXURY DESIGN
      ======================================================= */
 
-  const CustomerCard =
-    ({
-      customer,
-      completed,
-    }) => (
-      <div className="registration-customer-card">
-        <div className="registration-card-top">
-          <div className="registration-customer-info">
-            <div className="registration-avatar">
-              <User size={20} />
+  const CustomerCard = ({
+    customer,
+    completed,
+  }) => {
+    const updating =
+      updatingRegistrationId ===
+      String(customer.id);
+
+    return (
+      <div
+        className={`registration-customer-card luxury-registration-card ${
+          completed
+            ? "completed-card"
+            : "pending-card"
+        }`}
+      >
+        <div className="luxury-card-glow" />
+
+        {/* HEADER */}
+
+        <div className="registration-card-top luxury-card-header">
+          <div className="registration-customer-info luxury-customer-info">
+            <div className="registration-avatar luxury-avatar">
+              <User size={21} />
             </div>
 
-            <div>
+            <div className="luxury-customer-text">
               <h3>
                 {getName(customer)}
               </h3>
 
-              <div className="registration-mobile">
+              <div className="registration-mobile luxury-mobile">
                 <Phone size={14} />
-                {getMobile(customer)}
+
+                <span>
+                  {getMobile(customer)}
+                </span>
               </div>
             </div>
           </div>
@@ -1200,150 +1737,267 @@ export default function RegistrationCompleted() {
           <div
             className={
               completed
-                ? "registration-status completed"
-                : "registration-status pending"
+                ? "registration-status completed luxury-registration-status completed"
+                : "registration-status pending luxury-registration-status pending"
             }
           >
             {completed ? (
               <>
-                <CheckCircle2
-                  size={15}
-                />
-                Completed
+                <CheckCircle2 size={16} />
+
+                Registration Completed
               </>
             ) : (
               <>
-                <Clock3 size={15} />
-                Not Registered
+                <Clock3 size={16} />
+
+                Registration Pending
               </>
             )}
           </div>
         </div>
 
-        <div className="registration-details-grid">
-          <div className="registration-detail">
-            <span>Plot No</span>
-            <strong>
-              {getPlotNo(customer)}
-            </strong>
+        <div className="luxury-card-divider" />
+
+        {/* DETAILS */}
+
+        <div className="registration-details-grid luxury-details-grid">
+
+          <div className="registration-detail luxury-detail">
+            <div className="luxury-detail-icon">
+              <span>#</span>
+            </div>
+
+            <div>
+              <span>Plot No</span>
+
+              <strong>
+                {getPlotNo(customer)}
+              </strong>
+            </div>
           </div>
 
-          <div className="registration-detail">
-            <span>Plot Size</span>
-            <strong>
-              {getPlotSize(customer)}
-            </strong>
+          <div className="registration-detail luxury-detail">
+            <div className="luxury-detail-icon">
+              <span>□</span>
+            </div>
+
+            <div>
+              <span>Plot Size</span>
+
+              <strong>
+                {getPlotSize(customer)}
+              </strong>
+            </div>
           </div>
 
-          <div className="registration-detail">
-            <span>Facing</span>
-            <strong>
-              {getFacing(customer)}
-            </strong>
+          <div className="registration-detail luxury-detail">
+            <div className="luxury-detail-icon">
+              <span>◈</span>
+            </div>
+
+            <div>
+              <span>Facing</span>
+
+              <strong>
+                {getFacing(customer)}
+              </strong>
+            </div>
           </div>
 
-          <div className="registration-detail">
-            <span>Road</span>
-            <strong>
-              {getRoad(customer)}
-            </strong>
+          <div className="registration-detail luxury-detail">
+            <div className="luxury-detail-icon">
+              <span>↔</span>
+            </div>
+
+            <div>
+              <span>Road</span>
+
+              <strong>
+                {getRoad(customer)}
+              </strong>
+            </div>
           </div>
 
-          <div className="registration-detail">
-            <span>Status</span>
-            <strong>
-              {customer?.status ||
-                "-"}
-            </strong>
+          <div className="registration-detail luxury-detail">
+            <div className="luxury-detail-icon">
+              <span>✓</span>
+            </div>
+
+            <div>
+              <span>Status</span>
+
+              <strong>
+                {customer?.status ||
+                  "-"}
+              </strong>
+            </div>
           </div>
 
-          <div className="registration-detail">
-            <span>Registration</span>
-            <strong>
-              {customer?.registration_status ||
-                "-"}
-            </strong>
+          <div className="registration-detail luxury-detail">
+            <div className="luxury-detail-icon">
+              <span>◷</span>
+            </div>
+
+            <div>
+              <span>Registration</span>
+
+              <strong>
+                {customer?.registration_status ||
+                  "Pending"}
+              </strong>
+            </div>
           </div>
 
-          <div className="registration-detail money">
-            <span>Total Amount</span>
-            <strong>
-              {money(
-                getTotalAmount(
-                  customer
-                )
-              )}
-            </strong>
+          <div className="registration-detail money luxury-detail">
+            <div className="luxury-detail-icon money-icon">
+              <span>₹</span>
+            </div>
+
+            <div>
+              <span>Total Amount</span>
+
+              <strong>
+                {money(
+                  getTotalAmount(
+                    customer
+                  )
+                )}
+              </strong>
+            </div>
           </div>
 
-          <div className="registration-detail money">
-            <span>Amount Paid</span>
-            <strong>
-              {money(
-                getAmountPaid(
-                  customer
-                )
-              )}
-            </strong>
+          <div className="registration-detail money luxury-detail">
+            <div className="luxury-detail-icon money-icon">
+              <span>₹</span>
+            </div>
+
+            <div>
+              <span>Amount Paid</span>
+
+              <strong>
+                {money(
+                  getAmountPaid(
+                    customer
+                  )
+                )}
+              </strong>
+            </div>
           </div>
 
-          <div className="registration-detail money balance">
-            <span>Balance</span>
-            <strong>
-              {money(
-                getBalance(customer)
-              )}
-            </strong>
+          <div className="registration-detail money balance luxury-detail luxury-balance">
+            <div className="luxury-detail-icon balance-icon">
+              <span>₹</span>
+            </div>
+
+            <div>
+              <span>Balance</span>
+
+              <strong>
+                {money(
+                  getBalance(
+                    customer
+                  )
+                )}
+              </strong>
+            </div>
           </div>
 
-          <div className="registration-detail">
-            <span>Booking Date</span>
-            <strong>
-              {dateFormat(
-                customer?.booking_date
-              )}
-            </strong>
+          <div className="registration-detail luxury-detail">
+            <div className="luxury-detail-icon">
+              <span>▣</span>
+            </div>
+
+            <div>
+              <span>Booking Date</span>
+
+              <strong>
+                {dateFormat(
+                  customer?.booking_date
+                )}
+              </strong>
+            </div>
           </div>
+
         </div>
+
+        {/* MARK AS REGISTERED */}
+
+        {!completed && (
+          <button
+            type="button"
+            className="registration-mark-button luxury-register-button"
+            onClick={() =>
+              markAsRegistered(
+                customer
+              )
+            }
+            disabled={updating}
+          >
+            {updating ? (
+              <>
+                <RefreshCw
+                  size={17}
+                  className="registration-spin"
+                />
+
+                Completing...
+              </>
+            ) : (
+              <>
+                <CheckCircle2
+                  size={18}
+                />
+
+                Mark as Registered
+              </>
+            )}
+          </button>
+        )}
+
       </div>
     );
+  };
 
   /* =======================================================
      EMPTY STATE
      ======================================================= */
 
-  const EmptyState =
-    ({ completed }) => (
-      <div className="registration-empty">
-        <div
-          className={
-            completed
-              ? "registration-empty-icon completed"
-              : "registration-empty-icon pending"
-          }
-        >
-          {completed ? (
-            <CheckCircle2
-              size={32}
-            />
-          ) : (
-            <Clock3 size={32} />
-          )}
-        </div>
+  const EmptyState = ({
+    completed,
+  }) => (
+    <div className="registration-empty">
 
-        <h3>
-          {completed
-            ? "No Completed Registrations"
-            : "No Booked Customers Pending Registration"}
-        </h3>
-
-        <p>
-          {completed
-            ? "No customers have completed registration for this venture."
-            : "No booked customers are waiting for registration for this venture."}
-        </p>
+      <div
+        className={
+          completed
+            ? "registration-empty-icon completed"
+            : "registration-empty-icon pending"
+        }
+      >
+        {completed ? (
+          <CheckCircle2
+            size={32}
+          />
+        ) : (
+          <Clock3 size={32} />
+        )}
       </div>
-    );
+
+      <h3>
+        {completed
+          ? "No Completed Registrations"
+          : "No Booked Customers Pending Registration"}
+      </h3>
+
+      <p>
+        {completed
+          ? "No customers have completed registration for this venture."
+          : "No booked customers are waiting for registration for this venture."}
+      </p>
+
+    </div>
+  );
 
   /* =======================================================
      LOADING
@@ -1352,40 +2006,61 @@ export default function RegistrationCompleted() {
   if (loading) {
     return (
       <div className="registration-page">
+
         <Sidebar
-          isOpen={sidebarOpen}
+          isOpen={
+            sidebarOpen
+          }
           setIsOpen={
             setSidebarOpen
           }
         />
 
         <main className="registration-main">
+
           <div className="registration-loading">
+
             <RefreshCw
               size={30}
               className="registration-spin"
             />
+
             Loading registration data...
+
           </div>
+
         </main>
+
       </div>
     );
   }
 
   /* =======================================================
-     UI
+     MAIN UI
      ======================================================= */
 
   return (
     <div className="registration-page">
+
       <Sidebar
-        isOpen={sidebarOpen}
-        setIsOpen={setSidebarOpen}
+        isOpen={
+          sidebarOpen
+        }
+        setIsOpen={
+          setSidebarOpen
+        }
       />
 
       <main className="registration-main">
+
+        {/* =============================================
+            HEADER
+            ============================================= */}
+
         <div className="registration-header">
+
           <div>
+
             <div className="registration-eyebrow">
               R DREAM INFRA DEVELOPERS
             </div>
@@ -1398,14 +2073,18 @@ export default function RegistrationCompleted() {
               Manage completed and
               pending plot registrations.
             </p>
+
           </div>
 
           <button
             type="button"
             className="registration-refresh-button"
-            onClick={handleRefresh}
+            onClick={
+              handleRefresh
+            }
             disabled={refreshing}
           >
+
             <RefreshCw
               size={17}
               className={
@@ -1418,14 +2097,24 @@ export default function RegistrationCompleted() {
             {refreshing
               ? "Refreshing..."
               : "Refresh"}
+
           </button>
+
         </div>
+
+        {/* =============================================
+            ERROR
+            ============================================= */}
 
         {error && (
           <div className="registration-error">
-            <AlertCircle size={20} />
+
+            <AlertCircle
+              size={20}
+            />
 
             <div>
+
               <strong>
                 Error loading registrations
               </strong>
@@ -1433,12 +2122,20 @@ export default function RegistrationCompleted() {
               <span>
                 {error}
               </span>
+
             </div>
+
           </div>
         )}
 
+        {/* =============================================
+            VENTURE
+            ============================================= */}
+
         <div className="registration-venture-bar">
+
           <div>
+
             <span>
               VENTURE
             </span>
@@ -1446,22 +2143,30 @@ export default function RegistrationCompleted() {
             <strong>
               {ventureName}
             </strong>
+
           </div>
 
           <select
-            value={selectedVentureId}
+            value={
+              selectedVentureId
+            }
             onChange={
               handleVentureChange
             }
           >
+
             {ventures.length ===
             0 ? (
+
               <option value="">
                 No Ventures Found
               </option>
+
             ) : (
+
               ventures.map(
                 (venture) => (
+
                   <option
                     key={
                       venture.id
@@ -1470,62 +2175,102 @@ export default function RegistrationCompleted() {
                       venture.id
                     }
                   >
+
                     {getVentureName(
                       venture
                     )}{" "}
+
                     —{" "}
+
                     {getVentureVillage(
                       venture
                     )}{" "}
+
                     —{" "}
+
                     {getVenturePhase(
                       venture
                     )}
+
                   </option>
+
                 )
               )
+
             )}
+
           </select>
+
         </div>
 
+        {/* =============================================
+            SUMMARY
+            ============================================= */}
+
         <div className="registration-summary">
+
           <div className="registration-summary-card completed">
+
             <div className="registration-summary-icon">
+
               <CheckCircle2
                 size={25}
               />
+
             </div>
 
             <div>
+
               <span>
                 Completed Registrations
               </span>
 
               <strong>
-                {completedCustomers.length}
+                {
+                  completedCustomers.length
+                }
               </strong>
+
             </div>
+
           </div>
 
           <div className="registration-summary-card pending">
+
             <div className="registration-summary-icon">
-              <Clock3 size={25} />
+
+              <Clock3
+                size={25}
+              />
+
             </div>
 
             <div>
+
               <span>
-                Booked — Not Registered
+                Registration Pending
               </span>
 
               <strong>
-                {pendingCustomers.length}
+                {
+                  pendingCustomers.length
+                }
               </strong>
+
             </div>
+
           </div>
+
         </div>
 
+        {/* =============================================
+            SEARCH + EXCEL
+            ============================================= */}
+
         <div className="registration-toolbar">
+
           <div className="registration-search">
+
             <Search size={18} />
 
             <input
@@ -1539,6 +2284,7 @@ export default function RegistrationCompleted() {
             />
 
             {search && (
+
               <button
                 type="button"
                 onClick={() =>
@@ -1548,7 +2294,9 @@ export default function RegistrationCompleted() {
               >
                 ×
               </button>
+
             )}
+
           </div>
 
           <button
@@ -1558,125 +2306,191 @@ export default function RegistrationCompleted() {
               downloadExcel
             }
           >
-            <Download size={18} />
+
+            <Download
+              size={18}
+            />
+
             Download Excel
+
           </button>
+
         </div>
 
-        {/* =================================================
-            COMPLETED
-            ================================================= */}
+        {/* =============================================
+            COMPLETED REGISTRATIONS
+            ============================================= */}
 
         <section className="registration-section">
+
           <div className="registration-section-heading">
+
             <div>
+
               <div className="registration-section-title-row">
+
                 <FileCheck2
                   size={20}
                 />
+
                 <h2>
                   Registration Completed
                 </h2>
+
               </div>
 
               <p>
-                {filteredCompleted.length}{" "}
+                {
+                  filteredCompleted.length
+                }{" "}
                 customers
               </p>
+
             </div>
 
             <div className="registration-count completed">
+
               {
                 filteredCompleted.length
               }
+
             </div>
+
           </div>
 
           {filteredCompleted.length ===
           0 ? (
+
             <EmptyState
               completed
             />
+
           ) : (
+
             <div className="registration-customer-list">
+
               {filteredCompleted.map(
                 (customer) => (
+
                   <CustomerCard
                     key={
                       customer.id
                     }
+
                     customer={
                       customer
                     }
+
                     completed
                   />
+
                 )
               )}
+
             </div>
+
           )}
+
         </section>
 
-        {/* =================================================
-            BOOKED NOT REGISTERED
-            ================================================= */}
+        {/* =============================================
+            PENDING REGISTRATIONS
+            ============================================= */}
 
         <section className="registration-section pending-section">
+
           <div className="registration-section-heading">
+
             <div>
+
               <div className="registration-section-title-row">
-                <Clock3 size={20} />
+
+                <Clock3
+                  size={20}
+                />
+
                 <h2>
-                  Booked — Not Registered
+                  Registration Pending
                 </h2>
+
               </div>
 
               <p>
-                {filteredPending.length}{" "}
+                {
+                  filteredPending.length
+                }{" "}
                 customers
               </p>
+
             </div>
 
             <div className="registration-count pending">
+
               {
                 filteredPending.length
               }
+
             </div>
+
           </div>
 
           {filteredPending.length ===
           0 ? (
+
             <EmptyState
               completed={false}
             />
+
           ) : (
+
             <div className="registration-customer-list">
+
               {filteredPending.map(
                 (customer) => (
+
                   <CustomerCard
                     key={
                       customer.id
                     }
+
                     customer={
                       customer
                     }
-                    completed={false}
+
+                    completed={
+                      false
+                    }
+
                   />
+
                 )
               )}
+
             </div>
+
           )}
+
         </section>
 
+        {/* =============================================
+            FOOTER
+            ============================================= */}
+
         <div className="registration-footer-info">
+
           <MapPin size={15} />
 
-          <span>Showing:</span>
+          <span>
+            Showing:
+          </span>
 
           <strong>
             {ventureName}
           </strong>
 
-          <span>•</span>
+          <span>
+            •
+          </span>
 
           <span>
             Total Customers:
@@ -1685,8 +2499,11 @@ export default function RegistrationCompleted() {
           <strong>
             {customers.length}
           </strong>
+
         </div>
+
       </main>
+
     </div>
   );
 }

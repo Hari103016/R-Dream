@@ -17,74 +17,140 @@ import BookPlotModal from "../components/BookPlotModal";
 
 import "./Plots.css";
 
-function getCanonicalCustomerFinancials(customer, totalPaidOverride) {
-  const total = Number(customer?.total_amount || 0);
-  const paid = Number(totalPaidOverride ?? customer?.amount_paid ?? 0);
-  const balance = Math.max(total - paid, 0);
+/* ==========================================================
+   CUSTOMER FINANCIAL STATUS
+   IMPORTANT:
+   Payment status and registration status are independent.
+========================================================== */
 
-  if (total > 0) {
-    const paymentCompleted = paid >= total;
-    const registrationCompleted =
-      String(customer?.registration_status || "").toLowerCase() ===
-        "completed" ||
-      String(customer?.registration_status || "").toLowerCase() ===
-        "registered";
+function getCanonicalCustomerFinancials(
+  customer,
+  totalPaidOverride
+) {
+  const total = Number(
+    customer?.total_amount || 0
+  );
 
-    const completed = paymentCompleted || registrationCompleted;
+  const paid = Number(
+    totalPaidOverride ??
+      customer?.amount_paid ??
+      0
+  );
 
-    return {
-      ...customer,
-      amount_paid: paid,
-      balance,
-      status: completed ? "Sold" : "Booked",
-      registration_status: completed ? "Completed" : "Pending",
-    };
-  }
+  const balance = Math.max(
+    total - paid,
+    0
+  );
+
+  const paymentCompleted =
+    total > 0 && paid >= total;
+
+  const registrationStatus =
+    String(
+      customer?.registration_status || "Pending"
+    ).trim();
 
   return {
     ...customer,
+
     amount_paid: paid,
+
     balance,
-    status: customer?.status || "Booked",
-    registration_status: customer?.registration_status || "Pending",
+
+    /*
+     * Full payment makes the plot/customer Sold.
+     * It does NOT complete registration.
+     */
+    status:
+      paymentCompleted
+        ? "Sold"
+        : customer?.status || "Booked",
+
+    /*
+     * Registration is taken directly from the database.
+     * Payment does not modify it.
+     */
+    registration_status:
+      registrationStatus || "Pending",
   };
 }
 
+/* ==========================================================
+   MAIN COMPONENT
+========================================================== */
+
 function Plots() {
   const navigate = useNavigate();
+
+  /* ==========================================================
+     STATE
+  ========================================================== */
 
   const [customers, setCustomers] = useState([]);
   const [payments, setPayments] = useState([]);
   const [plots, setPlots] = useState([]);
   const [ventures, setVentures] = useState([]);
 
-  const SELECTED_VENTURE_STORAGE_KEY = "r-dream-selected-venture-id";
+  const SELECTED_VENTURE_STORAGE_KEY =
+    "r-dream-selected-venture-id";
 
-  const [selectedVentureId, setSelectedVentureId] = useState(() => {
-    try {
-      return localStorage.getItem(SELECTED_VENTURE_STORAGE_KEY) || "";
-    } catch {
-      return "";
-    }
-  });
-  const [loading, setLoading] = useState(true);
-  const [ventureLoading, setVentureLoading] = useState(true);
+  const [selectedVentureId, setSelectedVentureId] =
+    useState(() => {
+      try {
+        return (
+          localStorage.getItem(
+            SELECTED_VENTURE_STORAGE_KEY
+          ) || ""
+        );
+      } catch {
+        return "";
+      }
+    });
 
-  const [search, setSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState("All");
+  const [loading, setLoading] =
+    useState(true);
 
-  const [showAddModal, setShowAddModal] = useState(false);
-  const [showEditModal, setShowEditModal] = useState(false);
-  const [showBookingModal, setShowBookingModal] = useState(false);
-  const [selectedPlot, setSelectedPlot] = useState(null);
+  const [ventureLoading, setVentureLoading] =
+    useState(true);
 
-  const [selectedPlots, setSelectedPlots] = useState([]);
-  const [selectionMode, setSelectionMode] = useState(false);
-  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [search, setSearch] =
+    useState("");
+
+  const [statusFilter, setStatusFilter] =
+    useState("All");
+
+  const [showAddModal, setShowAddModal] =
+    useState(false);
+
+  const [showEditModal, setShowEditModal] =
+    useState(false);
+
+  const [showBookingModal, setShowBookingModal] =
+    useState(false);
+
+  const [selectedPlot, setSelectedPlot] =
+    useState(null);
+
+  const [selectedPlots, setSelectedPlots] =
+    useState([]);
+
+  const [selectionMode, setSelectionMode] =
+    useState(false);
+
+  const [sidebarOpen, setSidebarOpen] =
+    useState(false);
+
+  /* ==========================================================
+     LOAD VENTURES
+  ========================================================== */
 
   useEffect(() => {
     fetchVentures();
   }, []);
+
+  /* ==========================================================
+     LOAD PLOTS WHEN VENTURE CHANGES
+  ========================================================== */
 
   useEffect(() => {
     if (selectedVentureId) {
@@ -98,41 +164,71 @@ function Plots() {
     setSelectionMode(false);
   }, [selectedVentureId]);
 
+  /* ==========================================================
+     FETCH VENTURES
+  ========================================================== */
+
   async function fetchVentures() {
     setVentureLoading(true);
 
     try {
-      const { data, error } = await supabase
+      const {
+        data,
+        error,
+      } = await supabase
         .from("ventures")
-        .select("id, venture_name, village, phase_name, total_plots")
-        .order("village", { ascending: true })
-        .order("phase_name", { ascending: true });
+        .select(
+          "id, venture_name, village, phase_name, total_plots"
+        )
+        .order("village", {
+          ascending: true,
+        })
+        .order("phase_name", {
+          ascending: true,
+        });
 
       if (error) throw error;
 
       const ventureList = data || [];
+
       setVentures(ventureList);
 
-      // Keep the same venture selected when navigating away and returning.
-      // The venture ID is the permanent identity; the display name is not used.
+      /*
+       * Keep the same venture selected when
+       * navigating away and returning.
+       */
       let savedVentureId = "";
+
       try {
         savedVentureId =
-          localStorage.getItem(SELECTED_VENTURE_STORAGE_KEY) || "";
+          localStorage.getItem(
+            SELECTED_VENTURE_STORAGE_KEY
+          ) || "";
       } catch {
         savedVentureId = "";
       }
 
-      const savedVentureExists = ventureList.some(
-        (venture) => String(venture.id) === String(savedVentureId)
-      );
+      const savedVentureExists =
+        ventureList.some(
+          (venture) =>
+            String(venture.id) ===
+            String(savedVentureId)
+        );
 
       if (savedVentureExists) {
-        setSelectedVentureId(savedVentureId);
+        setSelectedVentureId(
+          savedVentureId
+        );
       } else if (ventureList.length > 0) {
-        const fallbackVenture = ventureList[0];
-        const fallbackId = String(fallbackVenture.id);
-        setSelectedVentureId(fallbackId);
+        const fallbackVenture =
+          ventureList[0];
+
+        const fallbackId =
+          String(fallbackVenture.id);
+
+        setSelectedVentureId(
+          fallbackId
+        );
 
         try {
           localStorage.setItem(
@@ -144,160 +240,340 @@ function Plots() {
         }
       }
     } catch (error) {
-      console.error("Unable to load ventures:", error);
-      toast.error("Unable to load ventures");
+      console.error(
+        "Unable to load ventures:",
+        error
+      );
+
+      toast.error(
+        "Unable to load ventures"
+      );
     } finally {
       setVentureLoading(false);
     }
   }
+
+  /* ==========================================================
+     FETCH PLOTS
+  ========================================================== */
 
   async function fetchPlots(ventureId) {
     setLoading(true);
 
     try {
       const [
-        { data: plotData, error: plotError },
-        { data: customerData, error: customerError },
-        { data: paymentData, error: paymentError },
+        {
+          data: plotData,
+          error: plotError,
+        },
+
+        {
+          data: customerData,
+          error: customerError,
+        },
+
+        {
+          data: paymentData,
+          error: paymentError,
+        },
       ] = await Promise.all([
         supabase
           .from("plots")
           .select("*")
           .eq("venture_id", ventureId)
-          .order("plot_no", { ascending: true }),
+          .order("plot_no", {
+            ascending: true,
+          }),
+
         supabase
           .from("customers")
           .select(
             "id, total_amount, amount_paid, status, registration_status, plot_no, venture_id"
           )
           .eq("venture_id", ventureId),
+
         supabase
           .from("payments")
-          .select("customer_id, amount, venture_id")
+          .select(
+            "customer_id, amount, venture_id"
+          )
           .eq("venture_id", ventureId),
       ]);
 
       if (plotError) throw plotError;
-      if (customerError) throw customerError;
-      if (paymentError) throw paymentError;
 
-      const paidByCustomer = new Map();
+      if (customerError) {
+        throw customerError;
+      }
 
-      (customerData || []).forEach((customer) => {
-        paidByCustomer.set(customer.id, 0);
-      });
+      if (paymentError) {
+        throw paymentError;
+      }
 
-      (paymentData || []).forEach((payment) => {
-        const customerId = payment.customer_id;
-        if (customerId == null) return;
+      /* ======================================================
+         BUILD PAYMENT TOTALS
+      ====================================================== */
 
-        paidByCustomer.set(
-          customerId,
-          (paidByCustomer.get(customerId) || 0) + Number(payment.amount || 0)
-        );
-      });
+      const paidByCustomer =
+        new Map();
 
-      const customerMap = new Map(
-        (customerData || []).map((customer) => [
-          customer.id,
-          getCanonicalCustomerFinancials(
-            customer,
-            paidByCustomer.get(customer.id)
-          ),
-        ])
+      (customerData || []).forEach(
+        (customer) => {
+          paidByCustomer.set(
+            customer.id,
+            0
+          );
+        }
       );
 
-      const customerByPlotNo = new Map();
+      (paymentData || []).forEach(
+        (payment) => {
+          const customerId =
+            payment.customer_id;
 
-      (customerData || []).forEach((customer) => {
-        if (customer.plot_no != null) {
-          customerByPlotNo.set(String(customer.plot_no), customer);
+          if (customerId == null) {
+            return;
+          }
+
+          paidByCustomer.set(
+            customerId,
+            (paidByCustomer.get(
+              customerId
+            ) || 0) +
+              Number(
+                payment.amount || 0
+              )
+          );
         }
-      });
+      );
 
-      const normalizedPlots = (plotData || []).map((plot) => {
-        const customer =
-          customerMap.get(plot.customer_id) ||
-          customerByPlotNo.get(String(plot.plot_no));
+      /* ======================================================
+         CUSTOMER MAP
+      ====================================================== */
 
-        if (!customer) {
-          return {
-            ...plot,
-            status: plot.status || "Available",
-          };
+      const customerMap =
+        new Map(
+          (customerData || []).map(
+            (customer) => [
+              customer.id,
+              getCanonicalCustomerFinancials(
+                customer,
+                paidByCustomer.get(
+                  customer.id
+                )
+              ),
+            ]
+          )
+        );
+
+      /* ======================================================
+         CUSTOMER BY PLOT NUMBER
+      ====================================================== */
+
+      const customerByPlotNo =
+        new Map();
+
+      (customerData || []).forEach(
+        (customer) => {
+          if (
+            customer.plot_no != null
+          ) {
+            customerByPlotNo.set(
+              String(customer.plot_no),
+              customer
+            );
+          }
         }
+      );
 
-        const registrationCompleted =
-          String(customer.registration_status || "").toLowerCase() ===
-            "completed" ||
-          String(customer.registration_status || "").toLowerCase() ===
-            "registered";
+      /* ======================================================
+         NORMALIZE PLOTS
+      ====================================================== */
 
-        const paymentCompleted =
-          Number(customer.total_amount || 0) > 0 &&
-          Number(
-            paidByCustomer.get(customer.id) ?? customer.amount_paid ?? 0
-          ) >= Number(customer.total_amount || 0);
+      const normalizedPlots =
+        (plotData || []).map(
+          (plot) => {
+            const customer =
+              customerMap.get(
+                plot.customer_id
+              ) ||
+              customerByPlotNo.get(
+                String(plot.plot_no)
+              );
 
-        return {
-          ...plot,
-          customer_id: plot.customer_id || customer.id,
-          status:
-            registrationCompleted || paymentCompleted
-              ? "Sold"
-              : "Booked",
-        };
-      });
+            /*
+             * No customer linked.
+             * Keep the plot's own status.
+             */
+            if (!customer) {
+              return {
+                ...plot,
+                status:
+                  plot.status ||
+                  "Available",
+              };
+            }
 
-      setCustomers(customerData || []);
-      setPayments(paymentData || []);
-      setPlots(normalizedPlots);
+            /*
+             * PAYMENT COMPLETION ONLY
+             *
+             * Full payment -> Sold
+             *
+             * Registration completion does NOT
+             * participate in this calculation.
+             */
+            const paymentCompleted =
+              Number(
+                customer.total_amount ||
+                  0
+              ) > 0 &&
+              Number(
+                paidByCustomer.get(
+                  customer.id
+                ) ??
+                  customer.amount_paid ??
+                  0
+              ) >=
+                Number(
+                  customer.total_amount ||
+                    0
+                );
+
+            return {
+              ...plot,
+
+              customer_id:
+                plot.customer_id ||
+                customer.id,
+
+              /*
+               * Plot status:
+               *
+               * Full payment -> Sold
+               * Otherwise -> Booked
+               *
+               * Registration remains separate.
+               */
+              status:
+                paymentCompleted
+                  ? "Sold"
+                  : "Booked",
+            };
+          }
+        );
+
+      setCustomers(
+        customerData || []
+      );
+
+      setPayments(
+        paymentData || []
+      );
+
+      setPlots(
+        normalizedPlots
+      );
     } catch (error) {
-      console.error("Unable to load plots:", error);
-      toast.error("Unable to load plots");
+      console.error(
+        "Unable to load plots:",
+        error
+      );
+
+      toast.error(
+        "Unable to load plots"
+      );
+
       setPlots([]);
     } finally {
       setLoading(false);
     }
   }
 
-  const selectedVenture = useMemo(
-    () => ventures.find((venture) => venture.id === selectedVentureId) || null,
-    [ventures, selectedVentureId]
-  );
+  /* ==========================================================
+     SELECTED VENTURE
+  ========================================================== */
 
-  const filteredPlots = useMemo(() => {
-    const searchValue = search.trim().toLowerCase();
-
-    return plots.filter((plot) => {
-      const searchableText = [
-        plot.plot_no,
-        plot.plot_size,
-        plot.facing,
-        plot.road_width,
-        plot.rate,
-        plot.price,
-        plot.status,
+  const selectedVenture =
+    useMemo(
+      () =>
+        ventures.find(
+          (venture) =>
+            venture.id ===
+            selectedVentureId
+        ) || null,
+      [
+        ventures,
+        selectedVentureId,
       ]
-        .filter(Boolean)
-        .join(" ")
-        .toLowerCase();
+    );
 
-      const matchSearch =
-        !searchValue || searchableText.includes(searchValue);
+  /* ==========================================================
+     FILTERED PLOTS
+  ========================================================== */
 
-      const matchStatus =
-        statusFilter === "All" || plot.status === statusFilter;
+  const filteredPlots =
+    useMemo(() => {
+      const searchValue =
+        search
+          .trim()
+          .toLowerCase();
 
-      return matchSearch && matchStatus;
-    });
-  }, [plots, search, statusFilter]);
+      return plots.filter(
+        (plot) => {
+          const searchableText = [
+            plot.plot_no,
+            plot.plot_size,
+            plot.facing,
+            plot.road_width,
+            plot.rate,
+            plot.price,
+            plot.status,
+          ]
+            .filter(Boolean)
+            .join(" ")
+            .toLowerCase();
 
-  function togglePlotSelection(plotId) {
-    setSelectedPlots((prev) =>
-      prev.includes(plotId)
-        ? prev.filter((id) => id !== plotId)
-        : [...prev, plotId]
+          const matchSearch =
+            !searchValue ||
+            searchableText.includes(
+              searchValue
+            );
+
+          const matchStatus =
+            statusFilter === "All" ||
+            plot.status ===
+              statusFilter;
+
+          return (
+            matchSearch &&
+            matchStatus
+          );
+        }
+      );
+    }, [
+      plots,
+      search,
+      statusFilter,
+    ]);
+
+  /* ==========================================================
+     SELECTION
+  ========================================================== */
+
+  function togglePlotSelection(
+    plotId
+  ) {
+    setSelectedPlots(
+      (prev) =>
+        prev.includes(plotId)
+          ? prev.filter(
+              (id) =>
+                id !== plotId
+            )
+          : [
+              ...prev,
+              plotId,
+            ]
     );
   }
 
@@ -309,51 +585,126 @@ function Plots() {
   function selectAllAvailable() {
     setSelectionMode(true);
 
-    const availableIds = filteredPlots
-      .filter((plot) => plot.status === "Available")
-      .map((plot) => plot.id);
+    const availableIds =
+      filteredPlots
+        .filter(
+          (plot) =>
+            plot.status ===
+            "Available"
+        )
+        .map(
+          (plot) => plot.id
+        );
 
-    setSelectedPlots(availableIds);
+    setSelectedPlots(
+      availableIds
+    );
   }
 
-  const selectedPlotObjects = useMemo(
-    () => plots.filter((plot) => selectedPlots.includes(plot.id)),
-    [plots, selectedPlots]
-  );
+  /* ==========================================================
+     SELECTED PLOT OBJECTS
+  ========================================================== */
 
-  const selectedTotalPrice = useMemo(
-    () =>
-      selectedPlotObjects.reduce(
-        (sum, plot) => sum + Number(plot.price || 0),
-        0
-      ),
-    [selectedPlotObjects]
-  );
+  const selectedPlotObjects =
+    useMemo(
+      () =>
+        plots.filter(
+          (plot) =>
+            selectedPlots.includes(
+              plot.id
+            )
+        ),
+      [
+        plots,
+        selectedPlots,
+      ]
+    );
+
+  /* ==========================================================
+     SELECTED TOTAL PRICE
+  ========================================================== */
+
+  const selectedTotalPrice =
+    useMemo(
+      () =>
+        selectedPlotObjects.reduce(
+          (sum, plot) =>
+            sum +
+            Number(
+              plot.price || 0
+            ),
+          0
+        ),
+      [selectedPlotObjects]
+    );
+
+  /* ==========================================================
+     EXPORT EXCEL
+  ========================================================== */
 
   function exportExcel() {
-    const rows = filteredPlots.map((plot) => ({
-      "Venture": selectedVenture?.village || "",
-      "Phase": selectedVenture?.phase_name || "",
-      "Plot No": plot.plot_no,
-      "Plot Size (Sq.Yds)": plot.plot_size,
-      "Facing": plot.facing || "",
-      "Road Width": plot.road_width || "",
-      "Rate / Sq.Yd": Number(plot.rate || 0),
-      "Total Price": Number(plot.price || 0),
-      "Status": plot.status || "Available",
-    }));
+    const rows =
+      filteredPlots.map(
+        (plot) => ({
+          Venture:
+            selectedVenture?.village ||
+            "",
 
-    const worksheet = XLSX.utils.json_to_sheet(rows);
-    const workbook = XLSX.utils.book_new();
+          Phase:
+            selectedVenture?.phase_name ||
+            "",
 
-    XLSX.utils.book_append_sheet(workbook, worksheet, "Plots");
+          "Plot No":
+            plot.plot_no,
 
-    const buffer = XLSX.write(workbook, {
-      bookType: "xlsx",
-      type: "array",
-    });
+          "Plot Size (Sq.Yds)":
+            plot.plot_size,
 
-    const ventureName = selectedVenture?.village || "Plots";
+          Facing:
+            plot.facing || "",
+
+          "Road Width":
+            plot.road_width || "",
+
+          "Rate / Sq.Yd":
+            Number(
+              plot.rate || 0
+            ),
+
+          "Total Price":
+            Number(
+              plot.price || 0
+            ),
+
+          Status:
+            plot.status ||
+            "Available",
+        })
+      );
+
+    const worksheet =
+      XLSX.utils.json_to_sheet(
+        rows
+      );
+
+    const workbook =
+      XLSX.utils.book_new();
+
+    XLSX.utils.book_append_sheet(
+      workbook,
+      worksheet,
+      "Plots"
+    );
+
+    const buffer =
+      XLSX.write(workbook, {
+        bookType: "xlsx",
+        type: "array",
+      });
+
+    const ventureName =
+      selectedVenture?.village ||
+      "Plots";
 
     saveAs(
       new Blob([buffer]),
@@ -363,72 +714,141 @@ function Plots() {
     );
   }
 
-  async function deletePlot(plot) {
-    const result = await Swal.fire({
-      title: "Delete Plot?",
-      text: `Plot No ${plot.plot_no} will be deleted.`,
-      icon: "warning",
-      showCancelButton: true,
-      confirmButtonColor: "#dc2626",
-      cancelButtonColor: "#2563eb",
-      confirmButtonText: "Delete",
-    });
+  /* ==========================================================
+     DELETE PLOT
+  ========================================================== */
 
-    if (!result.isConfirmed) return;
+  async function deletePlot(
+    plot
+  ) {
+    const result =
+      await Swal.fire({
+        title: "Delete Plot?",
+        text: `Plot No ${plot.plot_no} will be deleted.`,
+        icon: "warning",
 
-    const { error } = await supabase
-      .from("plots")
-      .delete()
-      .eq("id", plot.id)
-      .eq("venture_id", selectedVentureId);
+        showCancelButton: true,
 
-    if (error) {
-      console.error(error);
-      toast.error("Unable to delete plot");
+        confirmButtonColor:
+          "#dc2626",
+
+        cancelButtonColor:
+          "#2563eb",
+
+        confirmButtonText:
+          "Delete",
+      });
+
+    if (!result.isConfirmed) {
       return;
     }
 
-    toast.success("Plot deleted successfully");
-    fetchPlots(selectedVentureId);
+    const { error } =
+      await supabase
+        .from("plots")
+        .delete()
+        .eq("id", plot.id)
+        .eq(
+          "venture_id",
+          selectedVentureId
+        );
+
+    if (error) {
+      console.error(error);
+
+      toast.error(
+        "Unable to delete plot"
+      );
+
+      return;
+    }
+
+    toast.success(
+      "Plot deleted successfully"
+    );
+
+    fetchPlots(
+      selectedVentureId
+    );
   }
+
+  /* ==========================================================
+     REFRESH
+  ========================================================== */
 
   function refreshCurrentVenture() {
     if (selectedVentureId) {
-      fetchPlots(selectedVentureId);
+      fetchPlots(
+        selectedVentureId
+      );
     }
   }
 
+  /* ==========================================================
+     UI
+  ========================================================== */
+
   return (
     <div className="dashboard">
+
       <Sidebar
         sidebarOpen={sidebarOpen}
-        setSidebarOpen={setSidebarOpen}
+        setSidebarOpen={
+          setSidebarOpen
+        }
       />
 
       <div className="main-content">
-        <Topbar setSidebarOpen={setSidebarOpen} />
+
+        <Topbar
+          setSidebarOpen={
+            setSidebarOpen
+          }
+        />
 
         <div className="plots-page">
+
+          {/* ==================================================
+              HEADER
+          ================================================== */}
+
           <div className="plots-header">
+
             <div>
-              <h2>Plots Management</h2>
+
+              <h2>
+                Plots Management
+              </h2>
 
               <p>
                 {selectedVenture
                   ? `${selectedVenture.village} • ${selectedVenture.phase_name}`
                   : "Select a venture"}
+
                 {" • "}
-                Total Plots: {filteredPlots.length}
+
+                Total Plots:{" "}
+                {filteredPlots.length}
               </p>
+
             </div>
 
             <div className="header-actions">
+
+              {/* VENTURE */}
+
               <select
                 className="venture-filter"
-                value={selectedVentureId}
+                value={
+                  selectedVentureId
+                }
                 onChange={(e) => {
-                  const ventureId = e.target.value;
-                  setSelectedVentureId(ventureId);
+                  const ventureId =
+                    e.target.value;
+
+                  setSelectedVentureId(
+                    ventureId
+                  );
 
                   try {
                     localStorage.setItem(
@@ -439,185 +859,395 @@ function Plots() {
                     // Ignore storage errors.
                   }
                 }}
-                disabled={ventureLoading}
+                disabled={
+                  ventureLoading
+                }
               >
+
                 <option value="">
                   {ventureLoading
                     ? "Loading ventures..."
                     : "Select Venture"}
                 </option>
 
-                {ventures.map((venture) => (
-                  <option key={venture.id} value={venture.id}>
-                    {venture.village} - {venture.phase_name}
-                  </option>
-                ))}
+                {ventures.map(
+                  (venture) => (
+                    <option
+                      key={
+                        venture.id
+                      }
+                      value={
+                        venture.id
+                      }
+                    >
+                      {venture.village} -{" "}
+                      {
+                        venture.phase_name
+                      }
+                    </option>
+                  )
+                )}
+
               </select>
 
+              {/* SEARCH */}
+
               <div className="search-box">
-                <Search size={18} />
+
+                <Search
+                  size={18}
+                />
 
                 <input
                   type="text"
                   placeholder="Search Plot, Facing, Road..."
                   value={search}
-                  onChange={(e) => setSearch(e.target.value)}
+                  onChange={(e) =>
+                    setSearch(
+                      e.target.value
+                    )
+                  }
                 />
+
               </div>
+
+              {/* STATUS */}
 
               <select
                 className="status-filter"
-                value={statusFilter}
-                onChange={(e) => setStatusFilter(e.target.value)}
+                value={
+                  statusFilter
+                }
+                onChange={(e) =>
+                  setStatusFilter(
+                    e.target.value
+                  )
+                }
               >
-                <option>All</option>
-                <option>Available</option>
-                <option>Booked</option>
-                <option>Sold</option>
+
+                <option>
+                  All
+                </option>
+
+                <option>
+                  Available
+                </option>
+
+                <option>
+                  Booked
+                </option>
+
+                <option>
+                  Sold
+                </option>
+
               </select>
+
+              {/* SELECT */}
 
               <button
                 className="select-btn"
-                onClick={() => setSelectionMode(true)}
+                onClick={() =>
+                  setSelectionMode(
+                    true
+                  )
+                }
               >
                 Select Plots
               </button>
 
-              <button className="export-btn" onClick={exportExcel}>
-                <Download size={18} />
+              {/* EXPORT */}
+
+              <button
+                className="export-btn"
+                onClick={
+                  exportExcel
+                }
+              >
+                <Download
+                  size={18}
+                />
+
                 Export
               </button>
 
+              {/* ADD */}
+
               <button
                 className="add-btn"
-                onClick={() => setShowAddModal(true)}
+                onClick={() =>
+                  setShowAddModal(
+                    true
+                  )
+                }
               >
-                <Plus size={18} />
+                <Plus
+                  size={18}
+                />
+
                 Add Plot
               </button>
+
             </div>
           </div>
 
+          {/* ==================================================
+              SELECTION BAR
+          ================================================== */}
+
           {selectionMode && (
             <div className="selected-bar">
+
               <div className="selected-left">
+
                 <h3>
-                  Selected: <span>{selectedPlots.length}</span>
+                  Selected:{" "}
+                  <span>
+                    {
+                      selectedPlots.length
+                    }
+                  </span>
                 </h3>
 
                 <p>
                   Total Amount: ₹
-                  {selectedTotalPrice.toLocaleString("en-IN")}
+                  {selectedTotalPrice.toLocaleString(
+                    "en-IN"
+                  )}
                 </p>
+
               </div>
 
               <div className="selected-right">
+
                 <button
                   className="select-all-btn"
-                  onClick={selectAllAvailable}
+                  onClick={
+                    selectAllAvailable
+                  }
                 >
                   Select All Available
                 </button>
 
-                <button className="clear-btn" onClick={clearSelection}>
+                <button
+                  className="clear-btn"
+                  onClick={
+                    clearSelection
+                  }
+                >
                   Clear
                 </button>
 
                 <button
                   className="book-selected-btn"
-                  disabled={selectedPlots.length === 0}
+                  disabled={
+                    selectedPlots.length ===
+                    0
+                  }
                   onClick={() => {
-                    setSelectedPlot(null);
-                    setShowBookingModal(true);
+                    setSelectedPlot(
+                      null
+                    );
+
+                    setShowBookingModal(
+                      true
+                    );
                   }}
                 >
                   Book Selected Plots
                 </button>
+
               </div>
+
             </div>
           )}
+
+          {/* ==================================================
+              PLOTS
+          ================================================== */}
 
           {loading ? (
-            <div className="empty">Loading Plots...</div>
+            <div className="empty">
+              Loading Plots...
+            </div>
           ) : (
             <div className="plots-grid">
-              {filteredPlots.length === 0 ? (
+
+              {filteredPlots.length ===
+              0 ? (
                 <div className="empty">
+
                   No Plots Found
+
                   {selectedVenture && (
                     <small>
-                      {selectedVenture.village} -{" "}
-                      {selectedVenture.phase_name}
+                      {
+                        selectedVenture.village
+                      }{" "}
+                      -{" "}
+                      {
+                        selectedVenture.phase_name
+                      }
                     </small>
                   )}
+
                 </div>
               ) : (
-                filteredPlots.map((plot) => (
-                  <PlotCard
-                    key={plot.id}
-                    plot={plot}
-                    selectionMode={selectionMode}
-                    checked={selectedPlots.includes(plot.id)}
-                    onCheck={() => togglePlotSelection(plot.id)}
-                    onEdit={(plotToEdit) => {
-                      setSelectedPlot(plotToEdit);
-                      setShowEditModal(true);
-                    }}
-                    onBook={(plotToBook) => {
-                      setSelectionMode(false);
-                      setSelectedPlots([plotToBook.id]);
-                      setSelectedPlot(plotToBook);
-                      setShowBookingModal(true);
-                    }}
-                    onView={(plotToView) => {
-                      if (!plotToView.customer_id) {
-                        toast.error(
-                          "Customer not linked to this plot."
-                        );
-                        return;
+                filteredPlots.map(
+                  (plot) => (
+                    <PlotCard
+                      key={
+                        plot.id
                       }
 
-                      navigate(`/customer/${plotToView.customer_id}`);
-                    }}
-                    onDelete={deletePlot}
-                  />
-                ))
+                      plot={plot}
+
+                      selectionMode={
+                        selectionMode
+                      }
+
+                      checked={selectedPlots.includes(
+                        plot.id
+                      )}
+
+                      onCheck={() =>
+                        togglePlotSelection(
+                          plot.id
+                        )
+                      }
+
+                      onEdit={(
+                        plotToEdit
+                      ) => {
+                        setSelectedPlot(
+                          plotToEdit
+                        );
+
+                        setShowEditModal(
+                          true
+                        );
+                      }}
+
+                      onBook={(
+                        plotToBook
+                      ) => {
+                        setSelectionMode(
+                          false
+                        );
+
+                        setSelectedPlots(
+                          [plotToBook.id]
+                        );
+
+                        setSelectedPlot(
+                          plotToBook
+                        );
+
+                        setShowBookingModal(
+                          true
+                        );
+                      }}
+
+                      onView={(
+                        plotToView
+                      ) => {
+                        if (
+                          !plotToView.customer_id
+                        ) {
+                          toast.error(
+                            "Customer not linked to this plot."
+                          );
+
+                          return;
+                        }
+
+                        navigate(
+                          `/customer/${plotToView.customer_id}`
+                        );
+                      }}
+
+                      onDelete={
+                        deletePlot
+                      }
+                    />
+                  )
+                )
               )}
+
             </div>
           )}
+
+          {/* ==================================================
+              ADD PLOT MODAL
+          ================================================== */}
 
           {showAddModal && (
             <AddPlotModal
               onClose={() => {
-                setShowAddModal(false);
+                setShowAddModal(
+                  false
+                );
+
                 refreshCurrentVenture();
               }}
             />
           )}
+
+          {/* ==================================================
+              EDIT PLOT MODAL
+          ================================================== */}
 
           {showEditModal && (
             <EditPlotModal
-              plot={selectedPlot}
+              plot={
+                selectedPlot
+              }
               onClose={() => {
-                setShowEditModal(false);
-                setSelectedPlot(null);
+                setShowEditModal(
+                  false
+                );
+
+                setSelectedPlot(
+                  null
+                );
+
                 refreshCurrentVenture();
               }}
             />
           )}
 
+          {/* ==================================================
+              BOOK PLOT MODAL
+          ================================================== */}
+
           {showBookingModal && (
             <BookPlotModal
-              plot={selectedPlot}
-              selectedPlots={selectedPlotObjects}
+              plot={
+                selectedPlot
+              }
+
+              selectedPlots={
+                selectedPlotObjects
+              }
+
               onClose={() => {
-                setShowBookingModal(false);
-                setSelectedPlot(null);
-                setSelectedPlots([]);
+                setShowBookingModal(
+                  false
+                );
+
+                setSelectedPlot(
+                  null
+                );
+
+                setSelectedPlots(
+                  []
+                );
+
                 refreshCurrentVenture();
               }}
             />
           )}
+
         </div>
       </div>
     </div>

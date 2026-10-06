@@ -1,7 +1,10 @@
-import React, { useRef } from "react";
-import { useLocation } from "react-router-dom";
+import React, { useMemo, useRef } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
+
 import logo from "../assets/logo.png";
+
 import "./Receipt.css";
+
 import {
   downloadReceipt,
   shareReceipt,
@@ -9,7 +12,7 @@ import {
 
 /* =========================================================
    HELPERS
-========================================================= */
+   ========================================================= */
 
 const valueOrDash = (value) => {
   if (
@@ -47,7 +50,7 @@ const formatDate = (value) => {
 
 /* =========================================================
    NUMBER TO WORDS
-========================================================= */
+   ========================================================= */
 
 const numberToWords = (number) => {
   const num = Math.floor(Number(number || 0));
@@ -142,25 +145,57 @@ const numberToWords = (number) => {
 };
 
 /* =========================================================
+   PAYMENT SORT
+   ========================================================= */
+
+const sortPayments = (rows) => {
+  return [...rows].sort((a, b) => {
+    const dateA = new Date(
+      a?.payment_date || 0
+    ).getTime();
+
+    const dateB = new Date(
+      b?.payment_date || 0
+    ).getTime();
+
+    if (dateA !== dateB) {
+      return dateA - dateB;
+    }
+
+    return String(a?.id || "").localeCompare(
+      String(b?.id || "")
+    );
+  });
+};
+
+/* =========================================================
    MAIN RECEIPT
-========================================================= */
+   ========================================================= */
 
 export default function Receipt() {
   const { state } = useLocation();
+  const navigate = useNavigate();
 
   const receiptRef = useRef(null);
 
-  const customer = state?.customer;
+  const customer = state?.customer || null;
 
-  const payments = Array.isArray(state?.payments)
-    ? state.payments
-    : [];
+  const selectedPayment =
+    state?.selectedPayment || null;
+
+  const payments = useMemo(() => {
+    return sortPayments(
+      Array.isArray(state?.payments)
+        ? state.payments
+        : []
+    );
+  }, [state?.payments]);
 
   const plot = state?.plot || {};
 
-  /* -------------------------------------------------------
+  /* =======================================================
      NO CUSTOMER
-  ------------------------------------------------------- */
+     ======================================================= */
 
   if (!customer) {
     return (
@@ -172,20 +207,103 @@ export default function Receipt() {
             Customer/payment information was not
             provided.
           </p>
+
+          <button
+            type="button"
+            onClick={() => navigate(-1)}
+          >
+            Go Back
+          </button>
         </div>
       </div>
     );
   }
 
-  /* -------------------------------------------------------
-     PAYMENT CALCULATIONS
-  ------------------------------------------------------- */
+  /* =======================================================
+     CURRENT PAYMENT
+     ======================================================= */
 
-  const paidAmount = payments.reduce(
-    (total, payment) =>
-      total + Number(payment.amount || 0),
-    0
+  /*
+   * The Payments page now sends the exact payment
+   * selected by the user.
+   *
+   * We do NOT guess the latest payment anymore.
+   */
+
+  const currentPayment =
+    selectedPayment ||
+    payments[payments.length - 1] ||
+    null;
+
+  const currentPaymentId =
+    currentPayment?.id;
+
+  /* =======================================================
+     PAYMENT HISTORY UP TO CURRENT RECEIPT
+     ======================================================= */
+
+  const paymentsUpToCurrent = useMemo(() => {
+    if (!currentPayment) {
+      return payments;
+    }
+
+    const currentIndex =
+      payments.findIndex(
+        (payment) =>
+          String(payment.id) ===
+          String(currentPayment.id)
+      );
+
+    if (currentIndex === -1) {
+      return payments;
+    }
+
+    return payments.slice(
+      0,
+      currentIndex + 1
+    );
+  }, [
+    payments,
+    currentPaymentId,
+  ]);
+
+  /* =======================================================
+     PAYMENT CALCULATIONS
+     ======================================================= */
+
+  const currentPaymentAmount = Number(
+    currentPayment?.amount || 0
   );
+
+  const previousPaidAmount =
+    paymentsUpToCurrent
+      .slice(0, -1)
+      .reduce(
+        (total, payment) =>
+          total +
+          Number(payment?.amount || 0),
+        0
+      );
+
+  const totalPaidAmount =
+    paymentsUpToCurrent.reduce(
+      (total, payment) =>
+        total +
+        Number(payment?.amount || 0),
+      0
+    );
+
+  const allPaymentsTotal =
+    payments.reduce(
+      (total, payment) =>
+        total +
+        Number(payment?.amount || 0),
+      0
+    );
+
+  /* =======================================================
+     TOTAL PLOT AMOUNT
+     ======================================================= */
 
   const totalAmount = Number(
     customer.total_amount ??
@@ -195,34 +313,36 @@ export default function Receipt() {
       0
   );
 
+  /* =======================================================
+     BALANCE
+     ======================================================= */
+
   const balanceAmount = Math.max(
     0,
-    Number(
-      customer.balance ??
-        customer.balance_amount ??
-        totalAmount - paidAmount
-    )
+    totalAmount - totalPaidAmount
   );
 
-  /* -------------------------------------------------------
+  /* =======================================================
      RECEIPT INFORMATION
-  ------------------------------------------------------- */
+     ======================================================= */
 
   const receiptNo =
+    currentPayment?.receipt_no ||
+    currentPayment?.receipt_number ||
     customer.receipt_no ||
     customer.receipt_number ||
-    `RD-${String(customer.id || "").padStart(
-      6,
-      "0"
-    )}`;
+    `RD-${String(
+      currentPayment?.id ||
+        customer.id ||
+        ""
+    ).padStart(6, "0")}`;
 
   const customerId =
     customer.customer_code ||
     customer.customer_id ||
-    `CUS-${String(customer.id || "").padStart(
-      3,
-      "0"
-    )}`;
+    `CUS-${String(
+      customer.id || ""
+    ).padStart(3, "0")}`;
 
   const plotNo = valueOrDash(
     customer.plot_no ??
@@ -248,47 +368,46 @@ export default function Receipt() {
   const plotSize =
     rawPlotSize === "-"
       ? "-"
-      : /sq\.?\s*yd/i.test(String(rawPlotSize))
+      : /sq\.?\s*yd/i.test(
+          String(rawPlotSize)
+        )
       ? rawPlotSize
       : `${rawPlotSize} Sq.Yds`;
 
-  const latestPayment =
-    payments.length > 0
-      ? payments[payments.length - 1]
-      : null;
+  /* =======================================================
+     CURRENT PAYMENT DETAILS
+     ======================================================= */
 
   const paymentMode = valueOrDash(
-    latestPayment?.payment_mode ??
-      latestPayment?.mode ??
+    currentPayment?.payment_mode ??
+      currentPayment?.mode ??
       customer.payment_mode
   );
 
   const transactionId = valueOrDash(
-    latestPayment?.transaction_id ??
-      latestPayment?.transactionId ??
-      latestPayment?.txn_id ??
-      latestPayment?.reference_no
+    currentPayment?.transaction_id ??
+      currentPayment?.transactionId ??
+      currentPayment?.txn_id ??
+      currentPayment?.reference_no
   );
 
   const transactionDate = formatDate(
-    latestPayment?.payment_date ??
-      latestPayment?.date ??
+    currentPayment?.payment_date ??
+      currentPayment?.date ??
       customer.payment_date ??
-      customer.booking_date ??
-      new Date()
+      customer.booking_date
   );
 
   const receiptDate = formatDate(
-    latestPayment?.payment_date ??
-      latestPayment?.date ??
+    currentPayment?.payment_date ??
+      currentPayment?.date ??
       customer.payment_date ??
-      customer.booking_date ??
-      new Date()
+      customer.booking_date
   );
 
-  /* -------------------------------------------------------
+  /* =======================================================
      DOWNLOAD PDF
-  ------------------------------------------------------- */
+     ======================================================= */
 
   const handleDownload = async () => {
     try {
@@ -308,9 +427,9 @@ export default function Receipt() {
     }
   };
 
-  /* -------------------------------------------------------
+  /* =======================================================
      WHATSAPP
-  ------------------------------------------------------- */
+     ======================================================= */
 
   const handleWhatsApp = async () => {
     try {
@@ -345,16 +464,16 @@ export default function Receipt() {
     }
   };
 
-  /* =========================================================
+  /* =======================================================
      JSX
-  ========================================================= */
+     ======================================================= */
 
   return (
     <main className="receipt-page">
 
-      {/* =====================================================
+      {/* =================================================
           ACTION BUTTONS
-      ===================================================== */}
+      ================================================= */}
 
       <div className="receipt-actions">
 
@@ -376,24 +495,28 @@ export default function Receipt() {
 
       </div>
 
-      {/* =====================================================
+      {/* =================================================
           RECEIPT
-      ===================================================== */}
+      ================================================= */}
 
       <article
         className="receipt-paper"
         ref={receiptRef}
       >
 
-        {/* ===================================================
+        {/* =================================================
             HEADER
-        =================================================== */}
+        ================================================= */}
+
         <header className="receipt-header">
 
-          {/* LEFT BLACK PANEL */}
+          {/* LEFT PANEL */}
+
           <div className="reference-side reference-side-left">
 
-            <div className="reference-quote">“</div>
+            <div className="reference-quote">
+              “
+            </div>
 
             <div className="reference-slogan">
               INVEST
@@ -408,30 +531,43 @@ export default function Receipt() {
             <div className="reference-line" />
 
             <div className="reference-features">
+
               <div className="reference-feature">
-                <span className="reference-feature-circle">⌂</span>
+
+                <span className="reference-feature-circle">
+                  ⌂
+                </span>
+
                 <span>
                   PREMIUM
                   <br />
                   PLOTS
                 </span>
+
               </div>
 
               <div className="reference-feature-divider" />
 
               <div className="reference-feature">
-                <span className="reference-feature-circle">A</span>
+
+                <span className="reference-feature-circle">
+                  A
+                </span>
+
                 <span>
                   NH-65
                   <br />
                   ACCESS
                 </span>
+
               </div>
+
             </div>
 
           </div>
 
           {/* CENTER LOGO */}
+
           <div className="reference-center">
 
             <img
@@ -448,10 +584,13 @@ export default function Receipt() {
 
           </div>
 
-          {/* RIGHT BLACK PANEL */}
+          {/* RIGHT PANEL */}
+
           <div className="reference-side reference-side-right">
 
-            <div className="reference-quote">”</div>
+            <div className="reference-quote">
+              ”
+            </div>
 
             <div className="reference-slogan">
               BUILD TODAY
@@ -466,23 +605,33 @@ export default function Receipt() {
             <div className="reference-features reference-features-right">
 
               <div className="reference-feature">
-                <span className="reference-feature-circle">A</span>
+
+                <span className="reference-feature-circle">
+                  A
+                </span>
+
                 <span>
                   24 FT
                   <br />
                   ROADS
                 </span>
+
               </div>
 
               <div className="reference-feature-divider" />
 
               <div className="reference-feature">
-                <span className="reference-feature-circle">✓</span>
+
+                <span className="reference-feature-circle">
+                  ✓
+                </span>
+
                 <span>
                   CLEAR
                   <br />
                   TITLES
                 </span>
+
               </div>
 
             </div>
@@ -491,9 +640,9 @@ export default function Receipt() {
 
         </header>
 
-        {/* ===================================================
-            PAYMENT RECEIPT TITLE
-        =================================================== */}
+        {/* =================================================
+            TITLE
+        ================================================= */}
 
         <div className="title-wrap">
 
@@ -519,9 +668,9 @@ export default function Receipt() {
 
         </div>
 
-        {/* ===================================================
-            RECEIPT / PLOT INFORMATION
-        =================================================== */}
+        {/* =================================================
+            META INFORMATION
+        ================================================= */}
 
         <section className="meta-grid">
 
@@ -568,9 +717,9 @@ export default function Receipt() {
 
         </section>
 
-        {/* ===================================================
+        {/* =================================================
             CUSTOMER DETAILS
-        =================================================== */}
+        ================================================= */}
 
         <ReceiptSection title="Customer Details">
 
@@ -590,9 +739,9 @@ export default function Receipt() {
 
         </ReceiptSection>
 
-        {/* ===================================================
+        {/* =================================================
             PAYMENT DETAILS
-        =================================================== */}
+        ================================================= */}
 
         <ReceiptSection title="Payment Details">
 
@@ -601,13 +750,9 @@ export default function Receipt() {
             <table className="payment-table">
 
               <colgroup>
-
                 <col className="col-sno" />
-
                 <col className="col-particulars" />
-
                 <col className="col-amount" />
-
               </colgroup>
 
               <thead>
@@ -632,7 +777,8 @@ export default function Receipt() {
 
               <tbody>
 
-                {payments.length === 0 ? (
+                {paymentsUpToCurrent.length ===
+                0 ? (
 
                   <tr>
 
@@ -647,47 +793,114 @@ export default function Receipt() {
 
                 ) : (
 
-                  payments.map(
-                    (payment, index) => (
+                  paymentsUpToCurrent.map(
+                    (payment, index) => {
 
-                      <tr
-                        key={
-                          payment.id ||
-                          index
-                        }
-                      >
+                      const isCurrent =
+                        String(
+                          payment.id
+                        ) ===
+                        String(
+                          currentPayment?.id
+                        );
 
-                        <td>
-                          {index + 1}
-                        </td>
+                      return (
+                        <tr
+                          key={
+                            payment.id ||
+                            index
+                          }
+                          className={
+                            isCurrent
+                              ? "current-payment-row"
+                              : ""
+                          }
+                        >
 
-                        <td>
-                          {valueOrDash(
-                            payment.particulars ||
-                              payment.remarks ||
-                              payment.description ||
-                              (
-                                index === 0
-                                  ? "Booking Advance"
-                                  : "Payment"
-                              )
-                          )}
-                        </td>
+                          <td>
+                            {index + 1}
+                          </td>
 
-                        <td className="amount-value">
+                          <td>
 
-                          {formatMoney(
-                            payment.amount
-                          )}
+                            {valueOrDash(
+                              payment.particulars ||
+                                payment.remarks ||
+                                payment.description ||
+                                (
+                                  index ===
+                                  0
+                                    ? "Booking Advance"
+                                    : "Payment"
+                                )
+                            )}
 
-                        </td>
+                            {isCurrent && (
+                              <span
+                                className="receipt-current-label"
+                                style={{
+                                  marginLeft:
+                                    "8px",
+                                  fontSize:
+                                    "10px",
+                                  fontWeight:
+                                    800,
+                                }}
+                              >
+                                CURRENT
+                              </span>
+                            )}
 
-                      </tr>
+                          </td>
 
-                    )
+                          <td className="amount-value">
+
+                            {formatMoney(
+                              payment.amount
+                            )}
+
+                          </td>
+
+                        </tr>
+                      );
+                    }
                   )
 
                 )}
+
+                {/* CURRENT PAYMENT */}
+
+                <tr className="receipt-current-payment-row">
+
+                  <td colSpan="2">
+                    Current Payment
+                  </td>
+
+                  <td>
+                    {formatMoney(
+                      currentPaymentAmount
+                    )}
+                  </td>
+
+                </tr>
+
+                {/* PREVIOUS PAID */}
+
+                <tr>
+
+                  <td colSpan="2">
+                    Previous Paid
+                  </td>
+
+                  <td>
+                    {formatMoney(
+                      previousPaidAmount
+                    )}
+                  </td>
+
+                </tr>
+
+                {/* TOTAL PAID */}
 
                 <tr className="total-row">
 
@@ -697,7 +910,39 @@ export default function Receipt() {
 
                   <td>
                     {formatMoney(
-                      paidAmount
+                      totalPaidAmount
+                    )}
+                  </td>
+
+                </tr>
+
+                {/* TOTAL PLOT AMOUNT */}
+
+                <tr>
+
+                  <td colSpan="2">
+                    Total Plot Amount
+                  </td>
+
+                  <td>
+                    {formatMoney(
+                      totalAmount
+                    )}
+                  </td>
+
+                </tr>
+
+                {/* BALANCE */}
+
+                <tr>
+
+                  <td colSpan="2">
+                    Balance
+                  </td>
+
+                  <td>
+                    {formatMoney(
+                      balanceAmount
                     )}
                   </td>
 
@@ -711,28 +956,28 @@ export default function Receipt() {
 
         </ReceiptSection>
 
-        {/* ===================================================
-            AMOUNT IN WORDS
-        =================================================== */}
+        {/* =================================================
+            CURRENT PAYMENT SUMMARY
+        ================================================= */}
 
         <ReceiptSection
-          title="Amount (in Words)"
+          title="Current Payment"
           compact
         >
 
           <div className="words-value">
 
             {numberToWords(
-              paidAmount
+              currentPaymentAmount
             )}
 
           </div>
 
         </ReceiptSection>
 
-        {/* ===================================================
+        {/* =================================================
             PAYMENT MODE
-        =================================================== */}
+        ================================================= */}
 
         <ReceiptSection title="Payment Mode">
 
@@ -751,11 +996,32 @@ export default function Receipt() {
             value={transactionDate}
           />
 
+          <DetailRow
+            label="Current Payment"
+            value={`₹${formatMoney(
+              currentPaymentAmount
+            )}`}
+          />
+
+          <DetailRow
+            label="Total Paid"
+            value={`₹${formatMoney(
+              totalPaidAmount
+            )}`}
+          />
+
+          <DetailRow
+            label="Balance"
+            value={`₹${formatMoney(
+              balanceAmount
+            )}`}
+          />
+
         </ReceiptSection>
 
-        {/* ===================================================
+        {/* =================================================
             DECLARATION
-        =================================================== */}
+        ================================================= */}
 
         <section className="declaration">
 
@@ -764,7 +1030,6 @@ export default function Receipt() {
           </strong>
 
           <p>
-
             This receipt certifies that
             the payment has been successfully
             received by{" "}
@@ -773,15 +1038,15 @@ export default function Receipt() {
               R DREAM INFRA DEVELOPERS
             </b>
 
-            {" "}towards the above-mentioned plot.
-
+            {" "}
+            towards the above-mentioned plot.
           </p>
 
         </section>
 
-        {/* ===================================================
-            SIGNATURE / THANK YOU
-        =================================================== */}
+        {/* =================================================
+            SIGNATURE
+        ================================================= */}
 
         <section className="signature-area">
 
@@ -817,9 +1082,9 @@ export default function Receipt() {
 
         </section>
 
-        {/* ===================================================
+        {/* =================================================
             FOOTER
-        =================================================== */}
+        ================================================= */}
 
         <footer className="receipt-footer">
 
@@ -869,7 +1134,7 @@ export default function Receipt() {
 
 /* =========================================================
    META ROW
-========================================================= */
+   ========================================================= */
 
 function MetaRow({
   label,
@@ -901,7 +1166,7 @@ function MetaRow({
 
 /* =========================================================
    DETAIL ROW
-========================================================= */
+   ========================================================= */
 
 function DetailRow({
   label,
@@ -927,8 +1192,8 @@ function DetailRow({
 }
 
 /* =========================================================
-   SECTION
-========================================================= */
+   RECEIPT SECTION
+   ========================================================= */
 
 function ReceiptSection({
   title,
