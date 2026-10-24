@@ -1,0 +1,429 @@
+
+.luxury-success-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 99999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(5, 3, 5, 0.82);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  animation: luxuryOverlayIn 0.35s ease-out both;
+}
+
+.luxury-success-modal {
+  --gold: #f2c66d;
+  --gold-light: #ffe6a1;
+
+  position: relative;
+  isolation: isolate;
+  width: min(100%, 520px);
+  overflow: hidden;
+  border: 1px solid var(--gold);
+  border-radius: 20px;
+  color: #fff5df;
+  background:
+    radial-gradient(
+      ellipse at 50% 15%,
+      rgba(119, 34, 25, 0.45),
+      transparent 55%
+    ),
+    linear-gradient(145deg, #260b0a, #160605 60%, #210807);
+  box-shadow:
+    0 0 0 1px rgba(242, 198, 109, 0.12),
+    0 0 40px rgba(196, 126, 35, 0.17),
+    0 25px 80px rgba(0, 0, 0, 0.6);
+  animation: luxuryModalIn 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.luxury-success-modal::before,
+.luxury-success-modal::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  width: 280px;
+  height: 170px;
+  border: 1px solid rgba(242, 198, 109, 0.18);
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.luxury-success-modal::before {
+  top: -115px;
+  left: -120px;
+  transform: rotate(-28deg);
+}
+
+.luxury-success-modal::after {
+  right: -125px;
+  bottom: -110px;
+  transform: rotate(-28deg);
+}
+
+.luxury-success-close {
+  position: absolute;
+  top: 15px;
+  right: 15px;
+  z-index: 5;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border: 1px solid rgba(242, 198, 109, 0.5);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.035);
+  color: #ffe6a1;
+  font-size: 28px;
+  font-weight: 300;
+  line-height: 1;
+  cursor: pointer;
+  transition: background 0.25s ease, transform 0.25s ease;
+}
+
+.luxury-success-close:hover {
+  background: rgba(242, 198, 109, 0.15);
+  transform: rotate(90deg);
+}
+
+.luxury-success-content {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 36px 30px 30px;
+  text-align: center;
+}
+
+.luxury-success-emblem {
+  position: relative;
+  display: flex;
+  width: 130px;
+  height: 120px;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 12px;
+}
+
+.luxury-success-ring {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 96px;
+  height: 96px;
+  border: 2px solid #f2c66d;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 25%, #4b3814, #151608 70%);
+  box-shadow:
+    0 0 0 7px rgba(242, 198, 109, 0.07),
+    0 0 0 13px rgba(242, 198, 109, 0.04),
+    0 0 28px rgba(242, 198, 109, 0.32),
+    inset 0 0 24px rgba(242, 198, 109, 0.12);
+  animation: luxuryRingPulse 2s ease-in-out infinite;
+}
+
+.luxury-success-ring::before {
+  content: "";
+  position: absolute;
+  inset: -8px;
+  border: 2px solid transparent;
+  border-top-color: #ffe6a1;
+  border-right-color: rgba(242, 198, 109, 0.35);
+  border-radius: 50%;
+  animation: luxuryRingRotate 4s linear infinite;
+}
+
+.luxury-success-check {
+  width: 70px;
+  height: 70px;
+  overflow: visible;
+}
+
+.luxury-check-circle {
+  fill: none;
+  stroke: #ffe6a1;
+  stroke-width: 4;
+  stroke-dasharray: 240;
+  stroke-dashoffset: 240;
+  animation: luxuryDrawCircle 0.7s 0.2s ease forwards;
+}
+
+.luxury-check-path {
+  fill: none;
+  stroke: #ffe6a1;
+  stroke-width: 6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 70;
+  stroke-dashoffset: 70;
+  filter: drop-shadow(0 0 5px rgba(242, 198, 109, 0.75));
+  animation: luxuryDrawCheck 0.5s 0.8s ease forwards;
+}
+
+.luxury-success-pedestal {
+  position: absolute;
+  z-index: 1;
+  bottom: 0;
+  width: 125px;
+  height: 10px;
+  border: 1px solid #f8d782;
+  border-radius: 50%;
+  background: linear-gradient(
+    90deg,
+    #71400e,
+    #fff0a9,
+    #bb812c,
+    #fff0a9,
+    #71400e
+  );
+  box-shadow: 0 0 20px rgba(242, 198, 109, 0.35);
+}
+
+.luxury-success-glow {
+  position: absolute;
+  bottom: -8px;
+  width: 170px;
+  height: 25px;
+  border-radius: 50%;
+  background: rgba(242, 160, 54, 0.25);
+  filter: blur(16px);
+  animation: luxuryGlowPulse 2s ease-in-out infinite;
+}
+
+.luxury-company-name {
+  margin-top: 4px;
+  color: #ffe6a1;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 24px;
+  letter-spacing: 4px;
+  text-transform: uppercase;
+}
+
+.luxury-company-subtitle {
+  margin-top: 5px;
+  color: #f8e6c0;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 4px;
+}
+
+.luxury-divider {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  width: min(100%, 280px);
+  margin: 21px 0 15px;
+  color: #f2c66d;
+}
+
+.luxury-divider span {
+  height: 1px;
+  flex: 1;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    #f2c66d,
+    transparent
+  );
+}
+
+.luxury-divider i {
+  font-size: 13px;
+  font-style: normal;
+  animation: luxuryDiamondGlow 2s ease-in-out infinite;
+}
+
+.luxury-success-content h1 {
+  margin: 0;
+  color: #fff7e6;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(29px, 5vw, 38px);
+  font-weight: 600;
+  letter-spacing: -0.5px;
+  line-height: 1.2;
+}
+
+.luxury-success-content h1 span {
+  color: #ffe6a1;
+}
+
+.luxury-success-message {
+  margin: 12px 0 0;
+  color: #d5bca7;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.luxury-countdown-track {
+  width: min(100%, 300px);
+  height: 7px;
+  margin-top: 26px;
+  overflow: hidden;
+  border: 1px solid rgba(242, 198, 109, 0.45);
+  border-radius: 20px;
+  background: rgba(0, 0, 0, 0.45);
+}
+
+.luxury-countdown-fill {
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #bd7826, #ffe6a1, #d7a345);
+  box-shadow: 0 0 12px rgba(242, 198, 109, 0.55);
+  transition: width 0.9s linear;
+}
+
+.luxury-countdown-text {
+  margin: 10px 0 0;
+  color: #e6d7c3;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 13px;
+}
+
+.luxury-countdown-text strong {
+  color: #ffe6a1;
+}
+
+.luxury-corner {
+  position: absolute;
+  z-index: 1;
+  width: 55px;
+  height: 55px;
+  border-color: rgba(242, 198, 109, 0.65);
+  border-style: solid;
+  pointer-events: none;
+}
+
+.luxury-corner-top {
+  top: 0;
+  left: 0;
+  border-width: 2px 0 0 2px;
+  border-radius: 20px 0 0;
+}
+
+.luxury-corner-bottom {
+  right: 0;
+  bottom: 0;
+  border-width: 0 2px 2px 0;
+  border-radius: 0 0 20px;
+}
+
+@keyframes luxuryOverlayIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes luxuryModalIn {
+  from {
+    opacity: 0;
+    transform: translateY(20px) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes luxuryDrawCircle {
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes luxuryDrawCheck {
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes luxuryRingRotate {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes luxuryRingPulse {
+  0%, 100% {
+    box-shadow:
+      0 0 0 7px rgba(242, 198, 109, 0.07),
+      0 0 0 13px rgba(242, 198, 109, 0.04),
+      0 0 28px rgba(242, 198, 109, 0.3),
+      inset 0 0 24px rgba(242, 198, 109, 0.12);
+  }
+  50% {
+    box-shadow:
+      0 0 0 9px rgba(242, 198, 109, 0.1),
+      0 0 0 17px rgba(242, 198, 109, 0.035),
+      0 0 40px rgba(242, 198, 109, 0.48),
+      inset 0 0 30px rgba(242, 198, 109, 0.18);
+  }
+}
+
+@keyframes luxuryGlowPulse {
+  0%, 100% { opacity: 0.55; }
+  50% { opacity: 1; }
+}
+
+@keyframes luxuryDiamondGlow {
+  0%, 100% {
+    opacity: 0.65;
+    text-shadow: 0 0 4px rgba(242, 198, 109, 0.2);
+  }
+  50% {
+    opacity: 1;
+    text-shadow: 0 0 12px rgba(242, 198, 109, 0.8);
+  }
+}
+
+@media (max-width: 600px) {
+  .luxury-success-overlay {
+    padding: 14px;
+  }
+
+  .luxury-success-content {
+    padding: 48px 18px 26px;
+  }
+
+  .luxury-success-emblem {
+    transform: scale(0.88);
+    margin-bottom: 5px;
+  }
+
+  .luxury-company-name {
+    font-size: 22px;
+    letter-spacing: 3px;
+  }
+
+  .luxury-company-subtitle {
+    font-size: 9px;
+    letter-spacing: 3px;
+  }
+
+  .luxury-success-content h1 {
+    font-size: 29px;
+  }
+
+  .luxury-success-message {
+    font-size: 13px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .luxury-success-overlay,
+  .luxury-success-modal,
+  .luxury-success-ring,
+  .luxury-success-ring::before,
+  .luxury-check-circle,
+  .luxury-check-path,
+  .luxury-success-glow,
+  .luxury-divider i {
+    animation: none !important;
+  }
+
+  .luxury-check-circle,
+  .luxury-check-path {
+    stroke-dashoffset: 0;
+  }
+
+  .luxury-countdown-fill {
+    transition: none;
+  }
+}

@@ -1,0 +1,336 @@
+
+.luxury-confirm-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 99999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(8, 4, 5, 0.78);
+  backdrop-filter: blur(9px);
+  -webkit-backdrop-filter: blur(9px);
+  animation: luxuryOverlayIn 0.25s ease;
+}
+
+.luxury-confirm-popup {
+  position: relative;
+  width: 100%;
+  max-width: 540px;
+  max-height: calc(100vh - 40px);
+  overflow-y: auto;
+  border: 1px solid #c99a45;
+  border-radius: 18px;
+  color: #fff5df;
+  background:
+    radial-gradient(
+      ellipse at top center,
+      rgba(112, 20, 25, 0.45),
+      transparent 65%
+    ),
+    linear-gradient(145deg, #260c0d, #120808 65%, #210b0b);
+  box-shadow:
+    0 30px 90px rgba(0, 0, 0, 0.65),
+    0 0 35px rgba(201, 154, 69, 0.12);
+  animation: luxuryPopupIn 0.35s ease;
+}
+
+.luxury-confirm-popup::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 22%;
+  right: 22%;
+  height: 2px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    #ffe6a3,
+    #b77a24,
+    transparent
+  );
+}
+
+.luxury-confirm-close {
+  position: absolute;
+  top: 17px;
+  right: 17px;
+  z-index: 2;
+  width: 38px;
+  height: 38px;
+  border: 1px solid #bd913e;
+  border-radius: 50%;
+  color: #f6d58d;
+  background: rgba(255, 255, 255, 0.035);
+  font-size: 27px;
+  line-height: 1;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.luxury-confirm-close:hover {
+  color: #210b0b;
+  background: #e9c477;
+  transform: rotate(90deg);
+}
+
+.luxury-confirm-content {
+  padding: 34px 34px 24px;
+  text-align: center;
+}
+
+.luxury-confirm-icon {
+  width: 66px;
+  height: 66px;
+  margin: 0 auto 17px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid #e4bd70;
+  border-radius: 50%;
+  background: linear-gradient(145deg, #533015, #1b0b08);
+  box-shadow:
+    0 0 0 6px rgba(218, 174, 91, 0.08),
+    0 0 24px rgba(218, 174, 91, 0.16);
+}
+
+.luxury-confirm-icon span {
+  color: #ffe3a0;
+  font-size: 37px;
+  font-weight: 500;
+}
+
+.luxury-confirm-brand {
+  color: #f8dfab;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 27px;
+  font-weight: 700;
+  letter-spacing: 3px;
+}
+
+.luxury-confirm-brand small {
+  display: block;
+  margin-top: 5px;
+  color: #c4a66e;
+  font-family: Arial, sans-serif;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 4px;
+}
+
+.luxury-confirm-content h2 {
+  margin: 24px 0 8px;
+  color: #fff1d2;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(27px, 5vw, 36px);
+  line-height: 1.2;
+  font-weight: 700;
+}
+
+.luxury-confirm-content h2 span {
+  color: #e8bf70;
+}
+
+.luxury-confirm-subtitle {
+  margin: 0;
+  color: #c9b8a6;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.luxury-confirm-plot {
+  margin: 15px 0 0;
+  color: #d9c39c;
+  font-size: 14px;
+}
+
+.luxury-confirm-plot strong {
+  margin-left: 5px;
+  color: #ffe6b0;
+}
+
+.luxury-confirm-amounts {
+  margin-top: 28px;
+  padding: 12px;
+  border: 1px solid rgba(198, 148, 59, 0.55);
+  border-radius: 13px;
+  background: rgba(0, 0, 0, 0.17);
+}
+
+.luxury-amount-row {
+  display: grid;
+  grid-template-columns: 42px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  min-height: 78px;
+  padding: 13px 10px;
+  text-align: left;
+}
+
+.luxury-amount-icon {
+  width: 42px;
+  height: 42px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  color: #32190a;
+  background: linear-gradient(135deg, #ffe5a2, #c28b32);
+  font-size: 25px;
+  font-weight: 700;
+}
+
+.luxury-amount-label {
+  color: #f2e4cf;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.luxury-amount-value {
+  color: #fff8e9;
+  font-size: clamp(16px, 2.7vw, 23px);
+  font-weight: 750;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.luxury-amount-divider {
+  position: relative;
+  height: 1px;
+  margin: 0 12px;
+  background: rgba(201, 154, 69, 0.28);
+  text-align: center;
+}
+
+.luxury-amount-divider span {
+  position: relative;
+  top: -10px;
+  padding: 0 12px;
+  color: #e5ba69;
+  background: #200b0b;
+  font-size: 13px;
+}
+
+.luxury-total-row {
+  margin-top: 9px;
+  border: 1px solid #e4b75f;
+  border-radius: 10px;
+  background: linear-gradient(
+    110deg,
+    rgba(139, 83, 22, 0.32),
+    rgba(65, 27, 12, 0.4)
+  );
+}
+
+.luxury-total-row .luxury-amount-label,
+.luxury-total-row .luxury-amount-value {
+  color: #ffdc91;
+}
+
+.luxury-confirm-action {
+  width: 100%;
+  min-height: 54px;
+  margin-top: 24px;
+  padding: 13px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  border: 1px solid #ffdfa0;
+  border-radius: 10px;
+  color: #291307;
+  background: linear-gradient(110deg, #ffe2a0, #c28b36);
+  box-shadow: 0 7px 20px rgba(193, 135, 42, 0.16);
+  font-size: 16px;
+  font-weight: 750;
+  cursor: pointer;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.luxury-confirm-action span {
+  font-size: 22px;
+  transition: transform 0.2s ease;
+}
+
+.luxury-confirm-action:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 28px rgba(193, 135, 42, 0.27);
+}
+
+.luxury-confirm-action:hover span {
+  transform: translateX(4px);
+}
+
+.luxury-confirm-footer {
+  margin-top: 20px;
+  color: #8e7455;
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 2px;
+}
+
+@keyframes luxuryOverlayIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes luxuryPopupIn {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@media (max-width: 520px) {
+  .luxury-confirm-overlay {
+    padding: 12px;
+  }
+
+  .luxury-confirm-content {
+    padding: 30px 16px 20px;
+  }
+
+  .luxury-amount-row {
+    grid-template-columns: 34px minmax(0, 1fr);
+    gap: 9px;
+  }
+
+  .luxury-amount-icon {
+    width: 34px;
+    height: 34px;
+    font-size: 21px;
+  }
+
+  .luxury-amount-label {
+    font-size: 13px;
+  }
+
+  .luxury-amount-value {
+    grid-column: 2;
+    font-size: 21px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .luxury-confirm-content h2 {
+    font-size: 27px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .luxury-confirm-overlay,
+  .luxury-confirm-popup {
+    animation: none;
+  }
+
+  .luxury-confirm-close,
+  .luxury-confirm-action,
+  .luxury-confirm-action span {
+    transition: none;
+  }
+}
