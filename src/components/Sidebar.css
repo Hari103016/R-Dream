@@ -1,436 +1,541 @@
-/* =========================================================
-   R DREAM CRM SIDEBAR
-   TEXT-ONLY BRAND
-   NO IMAGE LOGO
-   ========================================================= */
+/* ==========================================
+   R DREAM INFRA DEVELOPERS
+   PREMIUM HORIZONTAL NAVIGATION
+========================================== */
 
 :root {
-  --sidebar-width: 280px;
+  --sidebar-width: 0px;
   --sidebar-bg: #091322;
   --sidebar-border: rgba(148, 163, 184, 0.12);
   --sidebar-text: #d7e0ef;
   --sidebar-blue: #3478f6;
+  --sidebar-gold: #f5d58b;
 }
 
-/* =========================================================
-   MAIN SIDEBAR
-   ========================================================= */
+/* MAIN NAVIGATION */
 
-.sidebar {
-  position: fixed;
-  top: 0;
-  left: 0;
-
-  width: var(--sidebar-width);
-  height: 100vh;
-
-  z-index: 2000;
-
-  display: flex;
-  flex-direction: column;
-
-  padding: 24px 18px 18px;
-
-  box-sizing: border-box;
-
-  background:
-    radial-gradient(
-      circle at 20% 0%,
-      rgba(52, 120, 246, 0.12),
-      transparent 30%
-    ),
-    linear-gradient(
-      180deg,
-      #0b1628 0%,
-      #08111f 100%
-    );
-
-  border-right: 1px solid var(--sidebar-border);
-
-  color: var(--sidebar-text);
-
-  overflow: hidden;
-}
-
-/* =========================================================
-   TEXT BRAND
-   ========================================================= */
-
-.sidebar-brand {
-  width: 100%;
-
-  padding: 12px 14px 24px;
-  margin-bottom: 16px;
-
-  box-sizing: border-box;
-
-  border-bottom: 1px solid var(--sidebar-border);
-
-  flex-shrink: 0;
-}
-
-.sidebar-brand-name {
-  color: #ffffff;
-
-  font-size: 27px;
-  font-weight: 900;
-
-  line-height: 1.05;
-  letter-spacing: 0.3px;
-}
-
-.sidebar-brand-subtitle {
-  margin-top: 7px;
-
-  color: #6fa3f5;
-
-  font-size: 10px;
-  font-weight: 800;
-
-  line-height: 1;
-
-  letter-spacing: 2.2px;
-
-  text-transform: uppercase;
-}
-
-/* =========================================================
-   CLOSE BUTTON
-   ========================================================= */
-
-.sidebar-close {
-  display: none;
-}
-
-/* =========================================================
-   NAVIGATION
-   ========================================================= */
-
-.sidebar-nav {
-  flex: 1;
-
-  min-height: 0;
-
-  display: flex;
-  flex-direction: column;
-
-  gap: 7px;
-
-  overflow-y: auto;
-  overflow-x: hidden;
-
-  padding-right: 2px;
-
-  box-sizing: border-box;
-}
-
-.sidebar-nav::-webkit-scrollbar {
-  width: 4px;
-}
-
-.sidebar-nav::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-.sidebar-nav::-webkit-scrollbar-thumb {
-  background: rgba(148, 163, 184, 0.18);
-  border-radius: 20px;
-}
-
-/* =========================================================
-   SIDEBAR LINKS
-   ========================================================= */
-
-.sidebar-link {
+.rd-admin-navigation {
   position: relative;
-
+  z-index: 900;
   width: 100%;
-  min-height: 49px;
+
+  background: linear-gradient(
+    180deg,
+    #0d1b2c,
+    #091523
+  );
+
+  border-bottom: 1px solid rgba(214, 180, 107, 0.14);
+}
+
+.rd-admin-nav-inner {
+  width: 100%;
+  min-height: 56px;
 
   display: flex;
   align-items: center;
+  justify-content: space-between;
 
-  gap: 13px;
-
-  padding: 0 15px;
+  gap: 12px;
+  padding: 7px 24px;
 
   box-sizing: border-box;
-
-  border: 1px solid transparent;
-  border-radius: 13px;
-
-  color: var(--sidebar-text);
-
-  text-decoration: none;
-
-  font-size: 15px;
-  font-weight: 700;
-
-  flex-shrink: 0;
-
-  transition:
-    background 0.2s ease,
-    border-color 0.2s ease,
-    color 0.2s ease,
-    transform 0.2s ease;
 }
 
-.sidebar-link svg {
-  flex: 0 0 auto;
+/* DESKTOP NAVIGATION — NINE OPTIONS */
 
-  color: #93a4bc;
-
-  transition: color 0.2s ease;
-}
-
-.sidebar-link:hover {
-  background: rgba(52, 120, 246, 0.09);
-
-  border-color: rgba(52, 120, 246, 0.16);
-
-  color: #ffffff;
-
-  transform: translateX(2px);
-}
-
-.sidebar-link:hover svg {
-  color: #75a7ff;
-}
-
-/* =========================================================
-   ACTIVE LINK
-   ========================================================= */
-
-.sidebar-link.active {
-  background: linear-gradient(
-    135deg,
-    #397ff2,
-    #2f6fe1
-  );
-
-  border-color: rgba(116, 166, 255, 0.25);
-
-  color: #ffffff;
-
-  box-shadow:
-    0 10px 25px rgba(39, 101, 218, 0.25);
-}
-
-.sidebar-link.active svg {
-  color: #ffffff;
-}
-
-.sidebar-link.active::before {
-  content: "";
-
-  position: absolute;
-
-  left: -1px;
-  top: 9px;
-  bottom: 9px;
-
-  width: 3px;
-
-  border-radius: 0 5px 5px 0;
-
-  background: #ffffff;
-}
-
-/* =========================================================
-   LOGOUT
-   ========================================================= */
-
-.sidebar-logout {
+.rd-admin-desktop-nav {
   width: 100%;
-  min-height: 50px;
 
-  margin-top: 14px;
+  display: grid;
+
+  grid-template-columns:
+    repeat(8, minmax(0, 1fr))
+    minmax(70px, 0.65fr);
+
+  align-items: center;
+  gap: 6px;
+}
+
+/* NAVIGATION LINKS */
+
+.rd-admin-nav-link {
+  position: relative;
+  min-width: 0;
+  min-height: 42px;
 
   display: flex;
   align-items: center;
   justify-content: center;
 
-  gap: 10px;
+  gap: 7px;
+  padding: 0 9px;
 
-  padding: 0 15px;
+  border: 1px solid transparent;
+  border-radius: 8px;
 
-  box-sizing: border-box;
+  background: transparent;
+  color: #d7e0ef;
 
-  border: 0;
-  border-radius: 13px;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
 
-  background: linear-gradient(
-    135deg,
-    #ffb21b,
-    #f59e0b
-  );
-
-  color: #101827;
-
+  white-space: nowrap;
+  text-decoration: none;
   cursor: pointer;
-
-  font-size: 15px;
-  font-weight: 900;
-
-  flex-shrink: 0;
-
-  box-shadow:
-    0 10px 25px rgba(245, 158, 11, 0.16);
+  box-sizing: border-box;
 
   transition:
-    transform 0.2s ease,
-    filter 0.2s ease;
+    background 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease;
 }
 
-.sidebar-logout:hover {
-  transform: translateY(-2px);
-
-  filter: brightness(1.05);
+.rd-admin-nav-link svg {
+  flex-shrink: 0;
+  color: #93a4bc;
 }
 
-/* =========================================================
-   MAIN CONTENT
-   IMPORTANT:
-   Every desktop page begins AFTER the sidebar.
-   ========================================================= */
+/* HOVER */
+
+.rd-admin-nav-link:hover {
+  color: #f5d58b;
+
+  background: rgba(214, 180, 107, 0.06);
+  border-color: rgba(214, 180, 107, 0.18);
+}
+
+.rd-admin-nav-link:hover svg {
+  color: #f5d58b;
+}
+
+/* ACTIVE PAGE */
+
+.rd-admin-navigation .rd-admin-nav-link.active,
+.rd-command-center .rd-admin-navigation .rd-admin-nav-link.active {
+  background: linear-gradient(
+    135deg,
+    #193b59,
+    #10273f
+  ) !important;
+
+  color: #f5d58b !important;
+
+  border: 1px solid rgba(214, 180, 107, 0.4) !important;
+
+  box-shadow:
+    inset 0 -2px 0 rgba(214, 180, 107, 0.45),
+    0 3px 10px rgba(0, 0, 0, 0.12);
+}
+
+.rd-admin-navigation .rd-admin-nav-link.active svg,
+.rd-command-center .rd-admin-navigation .rd-admin-nav-link.active svg {
+  color: #f5d58b !important;
+}
+
+/* KEYBOARD FOCUS */
+
+.rd-admin-nav-link:focus-visible,
+.rd-admin-mobile-toggle:focus-visible {
+  outline: 2px solid #e8c16e;
+  outline-offset: 2px;
+}
+
+/* MORE DROPDOWN */
+
+.rd-admin-more-wrapper {
+  position: relative;
+  min-width: 0;
+}
+
+.rd-admin-more-btn {
+  width: 100%;
+}
+
+.rd-admin-more-btn svg {
+  transition: transform 0.2s ease;
+}
+
+.rd-admin-more-btn svg.rotated {
+  transform: rotate(180deg);
+}
+
+.rd-admin-more-dropdown {
+  position: absolute;
+  top: calc(100% + 12px);
+  right: 0;
+  z-index: 20;
+
+  width: 275px;
+  max-width: calc(100vw - 24px);
+  max-height: 70vh;
+
+  overflow-y: auto;
+  padding: 8px;
+
+  border: 1px solid rgba(214, 180, 107, 0.2);
+  border-radius: 12px;
+
+  background: #0e1d30;
+
+  box-shadow:
+    0 20px 45px rgba(0, 0, 0, 0.45);
+}
+
+.rd-admin-dropdown-label {
+  padding: 9px 12px 6px;
+
+  color: #d6b46b;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+}
+
+.rd-admin-dropdown-divider {
+  height: 1px;
+  margin: 7px 6px;
+
+  background: rgba(214, 180, 107, 0.12);
+}
+
+.rd-admin-more-dropdown .rd-admin-nav-link {
+  width: 100%;
+  justify-content: flex-start;
+  min-height: 42px;
+
+  margin-bottom: 3px;
+  padding: 10px 12px;
+
+  font-size: 12px;
+  white-space: normal;
+}
+
+/* REMOVE OLD SIDEBAR SPACE */
 
 .main-content {
-  width: calc(100% - var(--sidebar-width));
-
-  min-height: 100vh;
-
-  margin-left: var(--sidebar-width);
+  width: 100% !important;
+  min-width: 0;
+  min-height: 0;
+  margin-left: 0 !important;
 
   box-sizing: border-box;
-
-  overflow-x: hidden;
+  overflow-x: clip;
 }
-
-/* Prevent children from creating unwanted horizontal overflow */
 
 .main-content > * {
   max-width: 100%;
   box-sizing: border-box;
 }
 
-/* =========================================================
-   MOBILE OVERLAY
-   ========================================================= */
+/* MOBILE ELEMENTS */
 
-.sidebar-mobile-overlay {
+.rd-admin-mobile-toggle,
+.rd-admin-mobile-title,
+.rd-admin-mobile-nav {
   display: none;
 }
 
-/* =========================================================
-   MOBILE
-   ========================================================= */
+/* LARGE DESKTOP */
 
-@media (max-width: 768px) {
-  .sidebar {
-    left: -100%;
+@media (min-width: 1400px) {
 
-    width: min(300px, 88vw);
-
-    padding: 22px 18px 18px;
-
-    transition: left 0.25s ease;
-
-    box-shadow:
-      20px 0 60px rgba(0, 0, 0, 0.35);
+  .rd-admin-nav-link {
+    font-size: 13px;
+    gap: 9px;
   }
 
-  .sidebar.sidebar-open {
-    left: 0;
+  .rd-admin-nav-inner {
+    padding: 7px 28px;
+  }
+}
+
+/* SMALL DESKTOP */
+
+@media (max-width: 1250px) {
+
+  .rd-admin-nav-inner {
+    padding: 7px 16px;
   }
 
-  .sidebar-brand {
-    padding-right: 50px;
+  .rd-admin-desktop-nav {
+    gap: 4px;
   }
 
-  .sidebar-brand-name {
-    font-size: 25px;
+  .rd-admin-nav-link {
+    gap: 5px;
+    padding: 0 5px;
+    font-size: 11px;
   }
 
-  .sidebar-brand-subtitle {
-    font-size: 9px;
+  .rd-admin-nav-link svg {
+    width: 16px;
+    height: 16px;
+  }
+}
+
+/* TABLET AND MOBILE */
+
+@media (max-width: 1050px) {
+
+  .rd-admin-desktop-nav {
+    display: none;
   }
 
-  /* =======================================================
-     MOBILE CLOSE BUTTON
-     ======================================================= */
+  .rd-admin-nav-inner {
+    min-height: 49px;
+    padding: 6px 18px;
+  }
 
-  .sidebar-close {
-    position: absolute;
+  .rd-admin-mobile-title {
+    display: block;
+    min-width: 0;
 
-    top: 22px;
-    right: 18px;
+    color: #f5d58b;
+    font-size: 14px;
+    font-weight: 600;
+  }
 
-    width: 40px;
-    height: 40px;
+  .rd-admin-mobile-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: center;
 
-    display: grid;
-    place-items: center;
+    gap: 7px;
+    min-height: 35px;
+    padding: 0 12px;
 
-    border: 1px solid rgba(148, 163, 184, 0.16);
+    border: 1px solid rgba(214, 180, 107, 0.2);
+    border-radius: 7px;
 
-    border-radius: 11px;
+    background: #14263a;
+    color: #f5d58b;
 
-    background: rgba(255, 255, 255, 0.04);
-
-    color: #dbe5f4;
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: 600;
 
     cursor: pointer;
   }
 
-  /* =======================================================
-     MOBILE OVERLAY
-     ======================================================= */
-
-  .sidebar-mobile-overlay {
-    position: fixed;
-
-    inset: 0;
-
-    z-index: 1999;
-
-    display: block;
-
-    background: rgba(1, 7, 16, 0.66);
-
-    backdrop-filter: blur(4px);
+  .rd-admin-mobile-toggle:hover {
+    background: #20364c;
   }
 
-  /* =======================================================
-     MOBILE MAIN CONTENT
-     ======================================================= */
+  .rd-admin-mobile-nav {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
 
-  .main-content {
-    width: 100%;
+    gap: 7px;
+    max-height: 65vh;
 
-    margin-left: 0;
+    overflow-y: auto;
+    padding: 12px 18px 16px;
 
-    min-height: 100vh;
+    border-top: 1px solid rgba(214, 180, 107, 0.12);
 
-    overflow-x: hidden;
+    background: #0b192a;
+  }
+
+  .rd-admin-mobile-section {
+    grid-column: 1 / -1;
+
+    padding: 10px 4px 5px;
+
+    color: #d6b46b;
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+  }
+
+  .rd-admin-mobile-nav .rd-admin-nav-link {
+    justify-content: flex-start;
+    min-height: 43px;
+
+    padding: 9px 12px;
+
+    white-space: normal;
+
+    background: rgba(30, 41, 59, 0.45);
+    border-color: rgba(148, 163, 184, 0.08);
   }
 }
 
-/* =========================================================
-   SMALL MOBILE
-   ========================================================= */
+/* MOBILE */
 
-@media (max-width: 480px) {
-  .sidebar {
-    width: 86vw;
+@media (max-width: 600px) {
+
+  .rd-admin-nav-inner {
+    padding: 6px 12px;
   }
 
-  .sidebar-link {
-    min-height: 47px;
+  .rd-admin-mobile-nav {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
 
-    font-size: 14px;
+    padding: 10px 12px 14px;
   }
 
-  .sidebar-brand-name {
-    font-size: 23px;
+  .rd-admin-mobile-nav .rd-admin-nav-link {
+    font-size: 11px;
+    gap: 7px;
+  }
+
+  .rd-admin-mobile-title {
+    font-size: 13px;
+  }
+}
+
+/* VERY SMALL MOBILE */
+
+@media (max-width: 340px) {
+
+  .rd-admin-mobile-nav {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* REDUCED MOTION */
+
+@media (prefers-reduced-motion: reduce) {
+
+  .rd-admin-navigation * {
+    transition: none !important;
+  }
+}
+
+/* ==========================================
+   BOOKING MANAGEMENT DROPDOWN
+========================================== */
+
+.rd-admin-booking-wrapper {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+}
+
+.rd-admin-booking-btn {
+  width: 100%;
+  gap: 7px;
+}
+
+.rd-booking-chevron {
+  flex-shrink: 0;
+  transition: transform 0.2s ease;
+}
+
+.rd-booking-chevron.rotated {
+  transform: rotate(180deg);
+}
+
+/* BOOKING DROPDOWN CONTAINER */
+
+.rd-admin-booking-dropdown {
+  position: absolute;
+  top: calc(100% + 12px);
+  left: 50%;
+  transform: translateX(-50%);
+
+  z-index: 30;
+
+  width: 240px;
+  max-width: calc(100vw - 24px);
+
+  padding: 8px;
+
+  background: #0e1d30;
+
+  border: 1px solid rgba(
+    214, 180, 107, 0.25
+  );
+
+  border-radius: 12px;
+
+  box-shadow:
+    0 20px 45px rgba(0, 0, 0, 0.45);
+
+  animation: rd-booking-dropdown-in 0.16s ease;
+}
+
+/* DROPDOWN LINKS */
+
+.rd-admin-booking-dropdown .rd-admin-nav-link {
+  width: 100%;
+  min-height: 44px;
+
+  justify-content: flex-start;
+
+  gap: 11px;
+  padding: 10px 12px;
+  margin-bottom: 4px;
+
+  font-size: 12px;
+  white-space: normal;
+}
+
+.rd-admin-booking-dropdown
+.rd-admin-nav-link:last-child {
+  margin-bottom: 0;
+}
+
+.rd-admin-booking-dropdown
+.rd-admin-nav-link svg {
+  width: 18px;
+  height: 18px;
+}
+
+/* DROPDOWN LABEL */
+
+.rd-admin-booking-dropdown
+.rd-admin-dropdown-label {
+  padding: 9px 12px 8px;
+
+  color: #d6b46b;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 1.3px;
+}
+
+/* DROPDOWN ANIMATION */
+
+@keyframes rd-booking-dropdown-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -5px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
+
+/* SMALL DESKTOP */
+
+@media (max-width: 1250px) {
+  .rd-admin-booking-btn {
+    gap: 4px;
+    padding: 0 4px;
+  }
+
+  .rd-admin-booking-btn
+  .rd-booking-chevron {
+    width: 11px;
+    height: 11px;
+  }
+}
+
+/* MOBILE BOOKING NAVIGATION */
+
+@media (max-width: 1050px) {
+  .rd-admin-booking-wrapper {
+    display: none;
+  }
+}
+
+/* REDUCED MOTION */
+
+@media (prefers-reduced-motion: reduce) {
+  .rd-admin-booking-dropdown {
+    animation: none;
   }
 }

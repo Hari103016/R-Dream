@@ -1,79 +1,135 @@
+
 import { useEffect, useState } from "react";
-import { Routes, Route, Navigate } from "react-router-dom";
+
+import {
+  Routes,
+  Route,
+  Navigate,
+  Outlet,
+} from "react-router-dom";
 
 import { supabase } from "./services/supabase";
 
+// Components
+import Topbar from "./components/Topbar";
+import Sidebar from "./components/Sidebar";
+import PublishPopup from "./components/PublishPopup";
+
+// Main pages
 import Login from "./pages/Login";
 import Dashboard from "./pages/Dashboard";
+import LeadManagement from "./pages/LeadManagement";
 import Customers from "./pages/Customers";
 import CustomerDetails from "./pages/CustomerDetails";
 import EditCustomer from "./pages/EditCustomer";
 import AddPayment from "./pages/AddPayment";
 import ReceiptPage from "./pages/ReceiptPage";
 import Plots from "./pages/Plots";
+import LayoutMap from "./pages/LayoutMap";
 import BookPlot from "./pages/BookPlot";
 import Bookings from "./pages/Bookings";
+import BookingRequests from "./pages/BookingRequests";
 import Payments from "./pages/Payments";
 import SiteVisits from "./pages/SiteVisits";
-import FollowUps from "./pages/FollowUps";
-import BackupExport from "./pages/BackupExport";
-import Documents from "./pages/Documents";
-import Settings from "./pages/Settings";
-import AdminProfile from "./pages/AdminProfile";
-import RecycleBin from "./pages/RecycleBin";
 import RegistrationCompleted from "./pages/RegistrationCompleted";
-import LayoutMap from "./pages/LayoutMap";
-import LeadManagement from "./pages/LeadManagement";
+import FollowUps from "./pages/FollowUps";
+import Documents from "./pages/Documents";
+import ReportsAnalytics from "./pages/ReportsAnalytics";
+import BackupExport from "./pages/BackupExport";
+import RecycleBin from "./pages/RecycleBin";
+import AdminProfile from "./pages/AdminProfile";
+import Settings from "./pages/Settings";
 
+// Website Management pages
+import WebsiteManagement from "./pages/website/WebsiteManagement";
+import HomePageManager from "./pages/website/HomePageManager";
+import VenturesManager from "./pages/website/VenturesManager";
+import SiteVisitSettings from "./pages/website/SiteVisitSettings";
+import MediaGalleryManager from "./pages/website/MediaGalleryManager";
+import ContactManager from "./pages/website/ContactManager";
+import AboutUsManager from "./pages/website/AboutUsManager";
+import OffersManager from "./pages/website/OffersManager";
+import NavigationManager from "./pages/website/NavigationManager";
+import GeneralSettings from "./pages/website/GeneralSettings";
+
+// Website Management common layout
+function WebsiteLayout() {
+  return (
+    <>
+      <Topbar />
+
+      <Sidebar />
+
+      <div className="main-content">
+        <Outlet />
+      </div>
+    </>
+  );
+}
+
+// Main application
 function App() {
   const [loading, setLoading] = useState(true);
   const [session, setSession] = useState(null);
 
-  // ==========================================
-  // CHECK LOGIN SESSION
-  // ==========================================
-
+  // Authentication
   useEffect(() => {
-    async function checkSession() {
-      const {
-        data: { session },
-      } = await supabase.auth.getSession();
-
-      setSession(session);
-      setLoading(false);
-    }
-
-    checkSession();
-
-    // ==========================================
-    // AUTH STATE LISTENER
-    // ==========================================
+    let mounted = true;
+    let changed = false;
 
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange(
-      (_event, session) => {
-        setSession(session);
+      (_event, s) => {
+        if (mounted) {
+          changed = true;
+          setSession(s);
+          setLoading(false);
+        }
       }
     );
 
+    supabase.auth
+      .getSession()
+      .then(({ data, error }) => {
+        if (error) throw error;
+
+        if (mounted && !changed) {
+          setSession(data.session);
+        }
+      })
+      .catch((error) => {
+        console.error(error);
+
+        if (mounted && !changed) {
+          setSession(null);
+        }
+      })
+      .finally(() => {
+        if (mounted) {
+          setLoading(false);
+        }
+      });
+
     return () => {
+      mounted = false;
       subscription.unsubscribe();
     };
   }, []);
 
-  // ==========================================
-  // LOADING
-  // ==========================================
+  // Protected routes
+  const protectedPage = (page) =>
+    session ? page : <Navigate to="/" replace />;
 
+  // Authentication loading
   if (loading) {
     return (
       <div
         style={{
           color: "white",
           textAlign: "center",
-          marginTop: "50px",
-          fontSize: "24px",
+          marginTop: 50,
+          fontSize: 24,
         }}
       >
         Loading...
@@ -82,399 +138,218 @@ function App() {
   }
 
   return (
-    <Routes>
-      {/* ==========================================
-          LOGIN
-      ========================================== */}
+    <>
+      {/* Global animated publish success popup */}
+      {session && <PublishPopup />}
 
-      <Route
-        path="/"
-        element={
-          session ? (
-            <Navigate
-              to="/dashboard"
-              replace
-            />
-          ) : (
-            <Login />
-          )
-        }
-      />
+      <Routes>
+        {/* Login */}
+        <Route
+          path="/"
+          element={
+            session ? (
+              <Navigate to="/dashboard" replace />
+            ) : (
+              <Login />
+            )
+          }
+        />
 
-      {/* ==========================================
-          DASHBOARD
-      ========================================== */}
+        {/* Dashboard */}
+        <Route
+          path="/dashboard"
+          element={protectedPage(<Dashboard />)}
+        />
 
-      <Route
-        path="/dashboard"
-        element={
-          session ? (
-            <Dashboard />
-          ) : (
-            <Navigate
-              to="/"
-              replace
-            />
-          )
-        }
-      />
+        {/* Leads */}
+        <Route
+          path="/leads"
+          element={protectedPage(<LeadManagement />)}
+        />
 
-      {/* ==========================================
-          LEAD MANAGEMENT
-      ========================================== */}
+        {/* Customers */}
+        <Route
+          path="/customers"
+          element={protectedPage(<Customers />)}
+        />
 
-      <Route
-        path="/leads"
-        element={
-          session ? (
-            <LeadManagement />
-          ) : (
-            <Navigate
-              to="/"
-              replace
-            />
-          )
-        }
-      />
+        <Route
+          path="/customer/:id"
+          element={protectedPage(<CustomerDetails />)}
+        />
 
-      {/* ==========================================
-          CUSTOMERS
-      ========================================== */}
+        <Route
+          path="/edit-customer/:id"
+          element={protectedPage(<EditCustomer />)}
+        />
 
-      <Route
-        path="/customers"
-        element={
-          session ? (
-            <Customers />
-          ) : (
-            <Navigate
-              to="/"
-              replace
-            />
-          )
-        }
-      />
+        {/* Payments */}
+        <Route
+          path="/add-payment/:id"
+          element={protectedPage(<AddPayment />)}
+        />
 
-      {/* ==========================================
-          CUSTOMER DETAILS
-      ========================================== */}
+        <Route
+          path="/receipt"
+          element={protectedPage(<ReceiptPage />)}
+        />
 
-      <Route
-        path="/customer/:id"
-        element={
-          session ? (
-            <CustomerDetails />
-          ) : (
-            <Navigate
-              to="/"
-              replace
-            />
-          )
-        }
-      />
+        {/* Plots */}
+        <Route
+          path="/plots"
+          element={protectedPage(<Plots />)}
+        />
 
-      {/* ==========================================
-          EDIT CUSTOMER
-      ========================================== */}
+        <Route
+          path="/layout-map"
+          element={protectedPage(<LayoutMap />)}
+        />
 
-      <Route
-        path="/edit-customer/:id"
-        element={
-          session ? (
-            <EditCustomer />
-          ) : (
-            <Navigate
-              to="/"
-              replace
-            />
-          )
-        }
-      />
+        <Route
+          path="/book/:id"
+          element={protectedPage(<BookPlot />)}
+        />
 
-      {/* ==========================================
-          ADD PAYMENT
-      ========================================== */}
+        {/* Bookings */}
+        <Route
+          path="/bookings"
+          element={protectedPage(<Bookings />)}
+        />
 
-      <Route
-        path="/add-payment/:id"
-        element={
-          session ? (
-            <AddPayment />
-          ) : (
-            <Navigate
-              to="/"
-              replace
-            />
-          )
-        }
-      />
+        <Route
+          path="/booking-requests"
+          element={protectedPage(<BookingRequests />)}
+        />
 
-      {/* ==========================================
-          RECEIPT
-      ========================================== */}
+        <Route
+          path="/payments"
+          element={protectedPage(<Payments />)}
+        />
 
-      <Route
-        path="/receipt"
-        element={
-          session ? (
-            <ReceiptPage />
-          ) : (
-            <Navigate
-              to="/"
-              replace
-            />
-          )
-        }
-      />
+        {/* Site Visits */}
+        <Route
+          path="/site-visits"
+          element={protectedPage(<SiteVisits />)}
+        />
 
-      {/* ==========================================
-          PLOTS
-      ========================================== */}
-
-      <Route
-        path="/plots"
-        element={
-          session ? (
-            <Plots />
-          ) : (
-            <Navigate
-              to="/"
-              replace
-            />
-          )
-        }
-      />
-
-      {/* ==========================================
-          LAYOUT MAP
-      ========================================== */}
-
-      <Route
-        path="/layout-map"
-        element={
-          session ? (
-            <LayoutMap />
-          ) : (
-            <Navigate
-              to="/"
-              replace
-            />
-          )
-        }
-      />
-
-      {/* ==========================================
-          BOOK PLOT
-      ========================================== */}
-
-      <Route
-        path="/book/:id"
-        element={
-          session ? (
-            <BookPlot />
-          ) : (
-            <Navigate
-              to="/"
-              replace
-            />
-          )
-        }
-      />
-
-      {/* ==========================================
-          BOOKINGS
-      ========================================== */}
-
-      <Route
-        path="/bookings"
-        element={
-          session ? (
-            <Bookings />
-          ) : (
-            <Navigate
-              to="/"
-              replace
-            />
-          )
-        }
-      />
-
-      {/* ==========================================
-          PAYMENTS
-      ========================================== */}
-
-      <Route
-        path="/payments"
-        element={
-          session ? (
-            <Payments />
-          ) : (
-            <Navigate
-              to="/"
-              replace
-            />
-          )
-        }
-      />
-
-      {/* ==========================================
-          REGISTRATION COMPLETED
-      ========================================== */}
-
-      <Route
-        path="/registration-completed"
-        element={
-          session ? (
+        {/* Registration */}
+        <Route
+          path="/registration-completed"
+          element={protectedPage(
             <RegistrationCompleted />
-          ) : (
-            <Navigate
-              to="/"
-              replace
-            />
-          )
-        }
-      />
+          )}
+        />
 
-      {/* ==========================================
-          SITE VISITS
-      ========================================== */}
+        {/* Follow Ups */}
+        <Route
+          path="/follow-ups"
+          element={protectedPage(<FollowUps />)}
+        />
 
-      <Route
-        path="/site-visits"
-        element={
-          session ? (
-            <SiteVisits />
-          ) : (
-            <Navigate
-              to="/"
-              replace
-            />
-          )
-        }
-      />
+        {/* Documents */}
+        <Route
+          path="/documents"
+          element={protectedPage(<Documents />)}
+        />
 
-      {/* ==========================================
-          FOLLOW-UPS
-      ========================================== */}
+        {/* Reports */}
+        <Route
+          path="/reports"
+          element={protectedPage(<ReportsAnalytics />)}
+        />
 
-      <Route
-        path="/follow-ups"
-        element={
-          session ? (
-            <FollowUps />
-          ) : (
-            <Navigate
-              to="/"
-              replace
-            />
-          )
-        }
-      />
+        {/* Backup and Export */}
+        <Route
+          path="/backup-export"
+          element={protectedPage(<BackupExport />)}
+        />
 
-      {/* ==========================================
-          DOCUMENTS
-      ========================================== */}
+        {/* Recycle Bin */}
+        <Route
+          path="/recycle-bin"
+          element={protectedPage(<RecycleBin />)}
+        />
 
-      <Route
-        path="/documents"
-        element={
-          session ? (
-            <Documents />
-          ) : (
-            <Navigate
-              to="/"
-              replace
-            />
-          )
-        }
-      />
+        {/* Admin Profile */}
+        <Route
+          path="/admin-profile"
+          element={protectedPage(<AdminProfile />)}
+        />
 
-      {/* ==========================================
-          SETTINGS
-      ========================================== */}
+        {/* Settings */}
+        <Route
+          path="/settings"
+          element={protectedPage(<Settings />)}
+        />
 
-      <Route
-        path="/settings"
-        element={
-          session ? (
-            <Settings />
-          ) : (
-            <Navigate
-              to="/"
-              replace
-            />
-          )
-        }
-      />
-
-      {/* ==========================================
-          ADMIN PROFILE
-      ========================================== */}
-
-      <Route
-        path="/admin-profile"
-        element={
-          session ? (
-            <AdminProfile />
-          ) : (
-            <Navigate
-              to="/"
-              replace
-            />
-          )
-        }
-      />
-
-      {/* ==========================================
-          BACKUP & EXPORT
-      ========================================== */}
-
-      <Route
-        path="/backup-export"
-        element={
-          session ? (
-            <BackupExport />
-          ) : (
-            <Navigate
-              to="/"
-              replace
-            />
-          )
-        }
-      />
-
-      {/* ==========================================
-          RECYCLE BIN
-      ========================================== */}
-
-      <Route
-        path="/recycle-bin"
-        element={
-          session ? (
-            <RecycleBin />
-          ) : (
-            <Navigate
-              to="/"
-              replace
-            />
-          )
-        }
-      />
-
-      {/* ==========================================
-          UNKNOWN ROUTE
-      ========================================== */}
-
-      <Route
-        path="*"
-        element={
-          <Navigate
-            to={session ? "/dashboard" : "/"}
-            replace
+        {/* Website Management */}
+        <Route
+          path="/website-management"
+          element={protectedPage(<WebsiteLayout />)}
+        >
+          <Route
+            index
+            element={<WebsiteManagement />}
           />
-        }
-      />
-    </Routes>
+
+          <Route
+            path="home"
+            element={<HomePageManager />}
+          />
+
+          <Route
+            path="ventures"
+            element={<VenturesManager />}
+          />
+
+          <Route
+            path="site-visits"
+            element={<SiteVisitSettings />}
+          />
+
+          <Route
+            path="gallery"
+            element={<MediaGalleryManager />}
+          />
+
+          <Route
+            path="contact"
+            element={<ContactManager />}
+          />
+
+          <Route
+            path="about"
+            element={<AboutUsManager />}
+          />
+
+          <Route
+            path="offers"
+            element={<OffersManager />}
+          />
+
+          <Route
+            path="navigation"
+            element={<NavigationManager />}
+          />
+
+          <Route
+            path="settings"
+            element={<GeneralSettings />}
+          />
+        </Route>
+
+        {/* Invalid URL redirect */}
+        <Route
+          path="*"
+          element={
+            <Navigate
+              to={session ? "/dashboard" : "/"}
+              replace
+            />
+          }
+        />
+      </Routes>
+    </>
   );
 }
 

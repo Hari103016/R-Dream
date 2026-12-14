@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
-  ArrowLeft,
+  Download,
+  RefreshCw,
   CalendarDays,
   CheckCircle2,
   ChevronDown,
@@ -19,6 +20,7 @@ import {
   X,
 } from "lucide-react";
 import Swal from "sweetalert2";
+import { useSuccessPopup } from "../context/SuccessPopupContext";
 import { supabase } from "../services/supabase";
 import Sidebar from "../components/Sidebar";
 import Topbar from "../components/Topbar";
@@ -190,8 +192,24 @@ function statusClass(status) {
    ========================================================= */
 
 export default function LeadManagement() {
-  const [sidebarOpen, setSidebarOpen] =
-    useState(false);
+  const showSuccess = useSuccessPopup();
+  const [view, setView] = useState("leads");
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [enquiries, setEnquiries] = useState([]);
+  const [enquiryLoading, setEnquiryLoading] = useState(false);
+  const [enquiryError, setEnquiryError] = useState("");
+  const [enquirySearch, setEnquirySearch] = useState("");
+  const loadEnquiries = useCallback(async () => {
+    setEnquiryLoading(true);
+    setEnquiryError("");
+    const { data, error } = await supabase.from("contact_enquiries")
+      .select("id,full_name,mobile,email,venture,message,status,created_at")
+      .order("created_at", { ascending: false });
+    setEnquiries(error ? [] : data || []);
+    if (error) setEnquiryError(error.message);
+    setEnquiryLoading(false);
+  }, []);
+  useEffect(() => { if (view === "enquiries") loadEnquiries(); }, [view, loadEnquiries]);
 
   const [leads, setLeads] =
     useState([]);
@@ -501,6 +519,7 @@ export default function LeadManagement() {
             );
 
         return (
+          (view !== "followups" || (lead.next_follow_up && lead.status !== "Lost")) &&
           matchesSearch &&
           matchesStatus &&
           matchesSource &&
@@ -514,6 +533,7 @@ export default function LeadManagement() {
     statusFilter,
     sourceFilter,
     ventureFilter,
+    view,
   ]);
 
   /* =========================================================
@@ -584,6 +604,19 @@ export default function LeadManagement() {
     };
   }, [leads]);
 
+  function exportLeads() {
+    const cell = value => {
+      let text = String(value ?? "");
+      if (/^[\s]*[=+@-]/.test(text)) text = "'" + text;
+      return '"' + text.replace(/"/g, '""') + '"';
+    };
+    const fields = ["name", "mobile", "source", "status", "interested_phase", "budget", "next_follow_up", "assigned_to"];
+    const csv = [fields.join(","), ...filteredLeads.map(lead => fields.map(key => cell(lead[key])).join(","))].join("\r\n");
+    const url = URL.createObjectURL(new Blob(["\uFEFF", csv], {type:"text/csv;charset=utf-8"}));
+    const link = document.createElement("a"); link.href = url; link.download = "rdream-leads.csv"; link.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+    showSuccess("Lead Export Started!");
+  }
+
   /* =========================================================
      OPEN ADD
      ========================================================= */
@@ -630,7 +663,7 @@ export default function LeadManagement() {
     setForm({
       ...EMPTY_FORM,
 
-      ...lead,
+      ...Object.fromEntries(Object.entries(lead).map(([key, value]) => [key, value ?? ""])),
 
       venture_id:
         lead.venture_id
@@ -827,7 +860,7 @@ export default function LeadManagement() {
         form.mobile.trim(),
 
       alternate_mobile:
-        form.alternate_mobile.trim() ||
+        String(form.alternate_mobile || "").trim() ||
         null,
 
       source:
@@ -850,7 +883,7 @@ export default function LeadManagement() {
             ),
 
       preferred_facing:
-        form.preferred_facing.trim() ||
+        String(form.preferred_facing || "").trim() ||
         null,
 
       budget:
@@ -859,7 +892,7 @@ export default function LeadManagement() {
           : Number(form.budget),
 
       assigned_to:
-        form.assigned_to.trim() ||
+        String(form.assigned_to || "").trim() ||
         null,
 
       next_follow_up:
@@ -867,7 +900,7 @@ export default function LeadManagement() {
         null,
 
       notes:
-        form.notes.trim() ||
+        String(form.notes || "").trim() ||
         null,
 
       status:
@@ -892,7 +925,7 @@ export default function LeadManagement() {
             );
 
     const { error } =
-      await query;
+      await query.select("id").single();
 
     setSaving(false);
 
@@ -915,26 +948,13 @@ export default function LeadManagement() {
         editingLead
       );
 
-    closeModal();
-
+    setShowModal(false);
+    setEditingLead(null);
+    setForm({...EMPTY_FORM});
+    setSelectedVentureGroup("");
     await loadLeads();
 
-    await Swal.fire({
-      title: wasEditing
-        ? "Lead Updated"
-        : "Lead Added",
-
-      text: wasEditing
-        ? "Lead details have been updated."
-        : "New lead has been added to your pipeline.",
-
-      icon: "success",
-
-      timer: 1500,
-
-      showConfirmButton:
-        false,
-    });
+    showSuccess(wasEditing ? "Lead Updated Successfully!" : "Lead Added Successfully!");
   }
 
   /* =========================================================
@@ -978,7 +998,7 @@ export default function LeadManagement() {
         .eq(
           "id",
           lead.id
-        );
+        ).select("id").single();
 
     if (error) {
       console.error(
@@ -1003,16 +1023,7 @@ export default function LeadManagement() {
 
     await loadLeads();
 
-    await Swal.fire({
-      title: "Lead Deleted",
-
-      icon: "success",
-
-      timer: 1200,
-
-      showConfirmButton:
-        false,
-    });
+    showSuccess("Lead Deleted Successfully!");
   }
 
   /* =========================================================
@@ -1039,7 +1050,7 @@ export default function LeadManagement() {
         .eq(
           "id",
           lead.id
-        );
+        ).select("id").single();
 
     if (error) {
       console.error(
@@ -1083,6 +1094,7 @@ export default function LeadManagement() {
             : current
       );
     }
+    showSuccess("Lead Status Updated Successfully!");
   }
 
   /* =========================================================
@@ -1303,6 +1315,9 @@ export default function LeadManagement() {
     setShowActivityForm(
       false
     );
+    showSuccess(activityForm.activity_type === "Follow-up"
+      ? "Follow-up Activity Added Successfully!"
+      : "Activity Added Successfully!");
   }
 
   /* =========================================================
@@ -1312,113 +1327,16 @@ export default function LeadManagement() {
   return (
     <div className="lead-page">
 
-      <Sidebar
-        sidebarOpen={
-          sidebarOpen
-        }
-        setSidebarOpen={
-          setSidebarOpen
-        }
-      />
-
+      <Topbar />
+      <Sidebar />
       <div className="main-content lead-main">
-
-        <Topbar
-          setSidebarOpen={
-            setSidebarOpen
-          }
-        />
-
         <main className="lead-body">
-
-          {/* =================================================
-              BACK
-          ================================================= */}
-
-          <div className="lead-top-actions">
-
-            <button
-              type="button"
-              className="lead-back"
-              onClick={() =>
-                window.history.back()
-              }
-            >
-              <ArrowLeft
-                size={17}
-              />
-              Back
-            </button>
-
-          </div>
-
-          {/* =================================================
-              HERO
-          ================================================= */}
-
           <section className="lead-hero">
-
-            <div>
-
-              <div className="lead-eyebrow">
-                R DREAM INFRA DEVELOPERS
-              </div>
-
-              <h1>
-                Lead Management
-              </h1>
-
-              <p>
-                Capture enquiries,
-                manage the sales
-                pipeline and convert
-                prospects into
-                customers.
-              </p>
-
-              <div className="lead-pipeline">
-
-                {STATUS_OPTIONS
-                  .slice(0, 10)
-                  .map(
-                    (
-                      status,
-                      index
-                    ) => (
-                      <span
-                        key={
-                          status
-                        }
-                        className="lead-pipeline-item"
-                      >
-                        <span className="lead-pipeline-number">
-                          {index + 1}
-                        </span>
-
-                        {
-                          status
-                        }
-
-                        {index <
-                          9 && (
-                          <span className="lead-pipeline-arrow">
-                            →
-                          </span>
-                        )}
-                      </span>
-                    )
-                  )}
-
-              </div>
-
+            <div><div className="lead-eyebrow">SALES WORKSPACE</div>
+              <h1>Lead Management</h1>
+              <p>Manage enquiries, follow-ups and your sales pipeline.</p>
             </div>
-
-            <div className="lead-hero-icon">
-              <Target
-                size={36}
-              />
-            </div>
-
+            <button type="button" className="lead-add-button" onClick={openAddModal}><Plus size={17}/> Add Lead</button>
           </section>
 
           {/* =================================================
@@ -1576,9 +1494,37 @@ export default function LeadManagement() {
               TOOLBAR
           ================================================= */}
 
+          <div className="lead-tabs" role="group" aria-label="Lead views">
+            {[["leads", "All Leads"], ["enquiries", "Website Enquiries"], ["followups", "Follow-ups"]].map(([key,label]) => (
+              <button key={key} type="button" aria-pressed={view === key} className={view === key ? "active" : ""} onClick={() => setView(key)}>{label}</button>
+            ))}
+          </div>
+          {view === "enquiries" ? (
+            <section className="lead-table-card lead-enquiries">
+              <div className="lead-table-head"><div><h2>Website Enquiries</h2><p>Review incoming customer messages</p></div>
+                <button className="lead-clear" onClick={loadEnquiries} disabled={enquiryLoading}><RefreshCw size={15}/> Refresh</button></div>
+              <div className="lead-enquiry-search"><input aria-label="Search enquiries" placeholder="Search enquiries..." value={enquirySearch} onChange={e => setEnquirySearch(e.target.value)}/></div>
+              {enquiryLoading ? <p className="lead-empty">Loading enquiries...</p> : enquiryError ? <p className="lead-empty" role="alert">Unable to load enquiries: {enquiryError}</p> : (
+                <div className="lead-enquiry-grid">
+                  {enquiries.filter(e => [e.full_name,e.mobile,e.email,e.venture,e.message,e.status].some(v => String(v || "").toLowerCase().includes(enquirySearch.toLowerCase()))).map(e => (
+                    <article className="lead-enquiry" key={e.id}>
+                      <div className="lead-enquiry-title"><strong>{e.full_name}</strong><span className="lead-source">{e.status}</span></div>
+                      <p>{e.mobile} {e.email && ` · ${e.email}`}</p><p>{e.venture || "Venture not specified"} · {formatDateTime(e.created_at)}</p>
+                      <p className="lead-enquiry-message">{e.message}</p>
+                      <div className="lead-actions"><button title="Call" onClick={() => callLead(e)}><Phone size={15}/></button><button title="WhatsApp" onClick={() => whatsappLead(e)}><MessageCircle size={15}/></button>
+                      <button className="lead-enquiry-add" onClick={() => { openAddModal(); setForm({...EMPTY_FORM,name:e.full_name || "",mobile:e.mobile || "",notes:[e.message,e.email && `Email: ${e.email}`,e.venture && `Requested venture: ${e.venture}`,`Website enquiry: ${e.id}`].filter(Boolean).join("\n")}); }}>Prepare Lead</button></div>
+                    </article>
+                  ))}
+                  {!enquiries.some(e => [e.full_name,e.mobile,e.email,e.venture,e.message,e.status].some(v => String(v || "").toLowerCase().includes(enquirySearch.toLowerCase()))) && <p>No matching enquiries.</p>}
+                </div>
+              )}
+            </section>
+          ) : <>
           <section className="lead-toolbar-card">
 
             <div className="lead-toolbar-row">
+              <button type="button" className="lead-clear" onClick={loadLeads} disabled={loading}><RefreshCw size={15}/> Refresh</button>
+              <button type="button" className="lead-clear" onClick={exportLeads} disabled={loading || !filteredLeads.length}><Download size={15}/> Export CSV</button>
 
               <div className="lead-search">
 
@@ -1613,7 +1559,8 @@ export default function LeadManagement() {
 
             </div>
 
-            <div className="lead-filter-row">
+            <button type="button" className="lead-mobile-filter-toggle" aria-expanded={filtersOpen} aria-controls="lead-filter-panel" onClick={() => setFiltersOpen(v => !v)}><Filter size={15}/> Filters {filtersOpen ? "−" : "+"}</button>
+            <div id="lead-filter-panel" className={`lead-filter-row ${filtersOpen ? "filters-open" : ""}`}>
 
               <div className="lead-filter">
 
@@ -1800,7 +1747,7 @@ export default function LeadManagement() {
 
               <span className="lead-live">
                 <span />
-                LIVE DATA
+                LOADED RECORDS
               </span>
 
             </div>
@@ -1848,6 +1795,32 @@ export default function LeadManagement() {
 
               </div>
             ) : (
+              <>
+              <div className="lead-mobile-cards">
+                {filteredLeads.map(lead => {
+                  const venture = ventureMap.get(String(lead.venture_id));
+                  return <article className="lead-mobile-card" key={lead.id}>
+                    <div className="lead-mobile-person">
+                      <div className="lead-avatar">{getInitial(lead.name)}</div>
+                      <div className="lead-mobile-identity"><button type="button" className="lead-name-button" onClick={() => openLeadDetails(lead)}>{lead.name}</button><small>{lead.assigned_to || "Unassigned"} · {lead.source || "—"}</small></div>
+                    </div>
+                    <div className="lead-mobile-fields">
+                      <div><small>Contact</small><span>{lead.mobile || "—"}</span>{lead.alternate_mobile && <span>{lead.alternate_mobile}</span>}</div>
+                      <div><small>Venture / Phase</small><span>{venture ? getVillage(venture) || getVentureName(venture) : "—"}</span><span>{lead.interested_phase || getPhaseName(venture) || "—"}</span></div>
+                      <div><small>Plot preference</small><span>{lead.preferred_plot_size ? `${lead.preferred_plot_size} Sq.Yds` : "Any size"}</span><span>{lead.preferred_facing || "Any facing"}</span></div>
+                      <div><small>Budget</small><span className="lead-money">{formatCurrency(lead.budget)}</span></div>
+                      <div><small>Next follow-up</small><span>{formatDate(lead.next_follow_up)}</span></div>
+                      <div><small>Status</small><select aria-label={`Status for ${lead.name}`} className={`lead-status-select status-${statusClass(lead.status)}`} value={lead.status ?? ""} onChange={e => updateStatus(lead,e.target.value)}>{!STATUS_OPTIONS.includes(lead.status) && <option value={lead.status ?? ""}>{lead.status || "Select status"}</option>}{STATUS_OPTIONS.map(status => <option key={status} value={status}>{status}</option>)}</select></div>
+                    </div>
+                    <div className="lead-mobile-actions">
+                      <button type="button" onClick={() => callLead(lead)}><Phone size={16}/>Call</button>
+                      <button type="button" onClick={() => whatsappLead(lead)}><MessageCircle size={16}/>WhatsApp</button>
+                      <button type="button" onClick={() => openEditModal(lead)}><Edit3 size={16}/>Edit</button>
+                      <button type="button" className="danger" onClick={() => deleteLead(lead)}><Trash2 size={16}/>Delete</button>
+                    </div>
+                  </article>;
+                })}
+              </div>
               <div className="lead-table-wrap">
 
                 <table className="lead-table">
@@ -2177,10 +2150,12 @@ export default function LeadManagement() {
                 </table>
 
               </div>
+              </>
             )}
 
           </section>
 
+          </>}
         </main>
 
       </div>
@@ -2198,7 +2173,7 @@ export default function LeadManagement() {
         >
 
           <div
-            className="lead-modal"
+            className="lead-modal rd-signature-modal" role="dialog" aria-modal="true" aria-labelledby="rd-lead-modal-title"
             onMouseDown={(e) =>
               e.stopPropagation()
             }
@@ -2212,17 +2187,14 @@ export default function LeadManagement() {
                   LEAD MANAGEMENT
                 </span>
 
-                <h2>
+                <h2 id="rd-lead-modal-title">
                   {editingLead
                     ? "Edit Lead"
                     : "Add New Lead"}
                 </h2>
 
                 <p>
-                  Capture prospect
-                  information and
-                  property
-                  requirements.
+                  Manage client information and property preferences.
                 </p>
 
               </div>
@@ -2244,6 +2216,7 @@ export default function LeadManagement() {
               }
             >
 
+              {notice && <div className="rd-lead-form-error" role="alert">{notice}</div>}
               {/* CONTACT */}
 
               <div className="lead-form-section">
@@ -2259,9 +2232,7 @@ export default function LeadManagement() {
 
                     <input
                       name="name"
-                      value={
-                        form.name
-                      }
+                      value={form.name ?? ""}
                       onChange={
                         updateField
                       }
@@ -2275,9 +2246,7 @@ export default function LeadManagement() {
 
                     <input
                       name="mobile"
-                      value={
-                        form.mobile
-                      }
+                      value={form.mobile ?? ""}
                       onChange={
                         updateField
                       }
@@ -2291,9 +2260,7 @@ export default function LeadManagement() {
 
                     <input
                       name="alternate_mobile"
-                      value={
-                        form.alternate_mobile
-                      }
+                      value={form.alternate_mobile ?? ""}
                       onChange={
                         updateField
                       }
@@ -2320,9 +2287,7 @@ export default function LeadManagement() {
 
                     <select
                       name="source"
-                      value={
-                        form.source
-                      }
+                      value={form.source ?? ""}
                       onChange={
                         updateField
                       }
@@ -2351,9 +2316,7 @@ export default function LeadManagement() {
 
                     <select
                       name="status"
-                      value={
-                        form.status
-                      }
+                      value={form.status ?? ""}
                       onChange={
                         updateField
                       }
@@ -2382,9 +2345,7 @@ export default function LeadManagement() {
 
                     <input
                       name="assigned_to"
-                      value={
-                        form.assigned_to
-                      }
+                      value={form.assigned_to ?? ""}
                       onChange={
                         updateField
                       }
@@ -2437,7 +2398,7 @@ export default function LeadManagement() {
                             }
                           >
                             {
-                              group.label
+                              group.village || group.label
                             }
                           </option>
                         )
@@ -2452,9 +2413,7 @@ export default function LeadManagement() {
                     Interested Phase
 
                     <select
-                      value={
-                        form.interested_phase
-                      }
+                      value={form.interested_phase ?? ""}
                       onChange={
                         handlePhaseChange
                       }
@@ -2505,9 +2464,7 @@ export default function LeadManagement() {
                       min="0"
                       step="0.01"
                       name="preferred_plot_size"
-                      value={
-                        form.preferred_plot_size
-                      }
+                      value={form.preferred_plot_size ?? ""}
                       onChange={
                         updateField
                       }
@@ -2522,9 +2479,7 @@ export default function LeadManagement() {
 
                     <select
                       name="preferred_facing"
-                      value={
-                        form.preferred_facing
-                      }
+                      value={form.preferred_facing ?? ""}
                       onChange={
                         updateField
                       }
@@ -2569,9 +2524,7 @@ export default function LeadManagement() {
                       min="0"
                       step="1"
                       name="budget"
-                      value={
-                        form.budget
-                      }
+                      value={form.budget ?? ""}
                       onChange={
                         updateField
                       }
@@ -2613,9 +2566,7 @@ export default function LeadManagement() {
 
                   <textarea
                     name="notes"
-                    value={
-                      form.notes
-                    }
+                    value={form.notes ?? ""}
                     onChange={
                       updateField
                     }
@@ -3073,9 +3024,7 @@ export default function LeadManagement() {
 
                           <select
                             name="activity_type"
-                            value={
-                              activityForm.activity_type
-                            }
+                            value={activityForm.activity_type ?? ""}
                             onChange={
                               updateActivityField
                             }
@@ -3108,9 +3057,7 @@ export default function LeadManagement() {
                           <input
                             type="date"
                             name="follow_up_date"
-                            value={
-                              activityForm.follow_up_date
-                            }
+                            value={activityForm.follow_up_date ?? ""}
                             onChange={
                               updateActivityField
                             }
@@ -3125,9 +3072,7 @@ export default function LeadManagement() {
 
                         <input
                           name="title"
-                          value={
-                            activityForm.title
-                          }
+                          value={activityForm.title ?? ""}
                           onChange={
                             updateActivityField
                           }
@@ -3142,9 +3087,7 @@ export default function LeadManagement() {
 
                         <textarea
                           name="description"
-                          value={
-                            activityForm.description
-                          }
+                          value={activityForm.description ?? ""}
                           onChange={
                             updateActivityField
                           }

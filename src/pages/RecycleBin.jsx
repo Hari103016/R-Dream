@@ -25,7 +25,7 @@ import {
   Phone,
 } from "lucide-react";
 
-import { useNavigate } from "react-router-dom";
+
 
 import { supabase } from "../services/supabase";
 
@@ -327,12 +327,14 @@ function getRecordSecondary(item) {
 ========================================================= */
 
 export default function RecycleBin() {
-  const navigate = useNavigate();
+  
 
   const [records, setRecords] = useState([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
 
+  const [page, setPage] = useState(1);
+  const [loadError, setLoadError] = useState("");
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("All");
 
@@ -360,6 +362,7 @@ export default function RecycleBin() {
         setLoading(true);
       }
 
+      setLoadError("");
       try {
         const {
           data,
@@ -382,6 +385,7 @@ export default function RecycleBin() {
           error
         );
 
+        setLoadError(error?.message || "Unable to load records");
         setNotice({
           type: "error",
           title: "Unable to load Recycle Bin",
@@ -425,11 +429,9 @@ export default function RecycleBin() {
         return true;
       }
 
-      const name = getRecordName(item)
-        .toLowerCase();
+      const name = String(getRecordName(item)).toLowerCase();
 
-      const secondary = getRecordSecondary(item)
-        .toLowerCase();
+      const secondary = String(getRecordSecondary(item)).toLowerCase();
 
       const type = getEntityLabel(
         item.entity_type
@@ -481,205 +483,16 @@ export default function RecycleBin() {
      CUSTOMER HAS SPECIAL RELATED DATA
   ======================================================= */
 
-  async function restoreCustomer(item) {
-    const customer =
-      item.record_data || {};
-
-    const related =
-      item.related_data || {};
-
-    const payments = Array.isArray(
-      related.payments
-    )
-      ? related.payments
-      : [];
-
-    const plots = Array.isArray(
-      related.plots
-    )
-      ? related.plots
-      : [];
-
-    const siteVisits = Array.isArray(
-      related.site_visits
-    )
-      ? related.site_visits
-      : [];
-
-    const followUps = Array.isArray(
-      related.follow_ups
-    )
-      ? related.follow_ups
-      : [];
-
-
-    /* CUSTOMER */
-
-    const {
-      error: customerError,
-    } = await supabase
-      .from("customers")
-      .insert(customer);
-
-    if (customerError) {
-      throw customerError;
-    }
-
-
-    /* PAYMENTS */
-
-    if (payments.length > 0) {
-      const {
-        error,
-      } = await supabase
-        .from("payments")
-        .insert(payments);
-
-      if (error) {
-        console.error(
-          "Payment restore error:",
-          error
-        );
-      }
-    }
-
-
-    /* PLOTS */
-
-    for (const plot of plots) {
-      const {
-        error,
-      } = await supabase
-        .from("plots")
-        .update(plot)
-        .eq("id", plot.id);
-
-      if (error) {
-        console.error(
-          "Plot restore error:",
-          error
-        );
-      }
-    }
-
-
-    /* SITE VISITS */
-
-    if (siteVisits.length > 0) {
-      const {
-        error,
-      } = await supabase
-        .from("site_visits")
-        .insert(siteVisits);
-
-      if (error) {
-        console.error(
-          "Site visit restore error:",
-          error
-        );
-      }
-    }
-
-
-    /* FOLLOW UPS */
-
-    if (followUps.length > 0) {
-      const {
-        error,
-      } = await supabase
-        .from("follow_ups")
-        .insert(followUps);
-
-      if (error) {
-        console.error(
-          "Follow-up restore error:",
-          error
-        );
-      }
-    }
-  }
-
-
-  /* =======================================================
-     GENERIC RESTORE
-     
-     Uses table_name saved by the database trigger.
-     This avoids hard-coding nonexistent tables.
-  ======================================================= */
-
-  async function restoreGenericRecord(item) {
-    const tableName = item?.table_name;
-
-    if (!tableName) {
-      throw new Error(
-        "The deleted record does not contain its original table name."
-      );
-    }
-
-    const blockedTables = [
-      "recycle_bin",
-    ];
-
-    if (
-      blockedTables.includes(tableName)
-    ) {
-      throw new Error(
-        `Restore is not allowed for ${tableName}.`
-      );
-    }
-
-    const recordData =
-      item.record_data || {};
-
-    const {
-      error,
-    } = await supabase
-      .from(tableName)
-      .insert(recordData);
-
-    if (error) {
-      throw error;
-    }
-  }
-
-
-  /* =======================================================
-     RESTORE SINGLE RECORD
-  ======================================================= */
-
   async function restoreRecord(item) {
-    if (!item) {
+    if (!item || actionLoading) {
       return;
     }
 
     setActionLoading(true);
 
     try {
-      if (
-        item.entity_type ===
-        "customer"
-      ) {
-        await restoreCustomer(item);
-      } else {
-        await restoreGenericRecord(
-          item
-        );
-      }
-
-
-      /* REMOVE FROM RECYCLE BIN */
-
-      const {
-        error: deleteError,
-      } = await supabase
-        .from("recycle_bin")
-        .delete()
-        .eq("id", item.id);
-
-      if (deleteError) {
-        throw deleteError;
-      }
-
+      const { error } = await supabase.rpc("rd_restore_recycle_record", { p_id: String(item.id) });
+      if (error) throw error;
 
       setRecords((current) =>
         current.filter(
@@ -724,7 +537,7 @@ export default function RecycleBin() {
   async function permanentlyDelete(
     item
   ) {
-    if (!item) {
+    if (!item || actionLoading) {
       return;
     }
 
@@ -736,7 +549,7 @@ export default function RecycleBin() {
       } = await supabase
         .from("recycle_bin")
         .delete()
-        .eq("id", item.id);
+        .eq("id", item.id).select("id").single();
 
       if (error) {
         throw error;
@@ -822,113 +635,22 @@ export default function RecycleBin() {
      LOADING
   ======================================================= */
 
-  if (loading) {
-    return (
-      <div className="recycle-page">
-        <Sidebar
-          isOpen={sidebarOpen}
-          setIsOpen={setSidebarOpen}
-        />
-
-        <main className="recycle-main">
-          <Topbar
-            onMenuClick={() =>
-              setSidebarOpen(true)
-            }
-          />
-
-          <div className="recycle-loading">
-            <div className="recycle-spinner" />
-
-            <h2>
-              Loading Recycle Bin
-            </h2>
-
-            <p>
-              Loading deleted CRM records...
-            </p>
-          </div>
-        </main>
-      </div>
-    );
-  }
-
-
-  /* =======================================================
-     MAIN UI
-  ======================================================= */
-
+  const pageCount = Math.max(1, Math.ceil(filteredRecords.length / 6));
+  const currentPage = Math.min(page, pageCount);
+  const visibleRecords = filteredRecords.slice((currentPage - 1) * 6, currentPage * 6);
+  useEffect(() => { setPage(1); }, [search, filter]);
   return (
     <div className="recycle-page">
-
-      <Sidebar
-        isOpen={sidebarOpen}
-        setIsOpen={setSidebarOpen}
-      />
-
-
+      <Topbar setSidebarOpen={setSidebarOpen} />
+      <Sidebar sidebarOpen={sidebarOpen} setSidebarOpen={setSidebarOpen} />
       <main className="recycle-main">
-
-        <Topbar
-          onMenuClick={() =>
-            setSidebarOpen(true)
-          }
-        />
-
-
         <div className="recycle-content">
 
-          {/* BACK */}
-
-          <button
-            type="button"
-            className="recycle-back"
-            onClick={() =>
-              navigate("/dashboard")
-            }
-          >
-            ← Back to Dashboard
-          </button>
-
-
-          {/* HERO */}
-
           <section className="recycle-hero">
-
-            <div>
-
-              <div className="recycle-eyebrow">
-                R DREAM INFRA DEVELOPERS
-              </div>
-
-              <h1>
-                Recycle Bin
-              </h1>
-
-              <p>
-                Recover deleted CRM records
-                or permanently remove them.
-              </p>
-
-              <div className="recycle-safe">
-                <ShieldCheck size={16} />
-
-                <span>
-                  Deleted records are kept
-                  separately for 30 days.
-                </span>
-              </div>
-
-            </div>
-
-
-            <div className="recycle-hero-icon">
-              <Trash2 size={42} />
-            </div>
-
+            <div className="recycle-hero-icon"><Trash2 size={28}/></div>
+            <div className="recycle-title"><h1>Recycle Bin</h1><p>Recover deleted CRM records or permanently remove them.</p></div>
+            <button className="recycle-refresh" onClick={() => loadRecords(true)} disabled={refreshing || actionLoading || loading}><RefreshCw size={17} className={refreshing ? "recycle-spin" : ""}/> Refresh</button>
           </section>
-
-
           {/* STATISTICS */}
 
           <section className="recycle-stats">
@@ -1091,6 +813,7 @@ export default function RecycleBin() {
                   Lead Activities
                 </option>
 
+                <option value="booking">Bookings</option>
                 <option value="venture">
                   Ventures
                 </option>
@@ -1101,10 +824,8 @@ export default function RecycleBin() {
               <button
                 type="button"
                 className="recycle-refresh"
-                onClick={() =>
-                  loadRecords(true)
-                }
-                disabled={refreshing}
+                onClick={() => { setSearch(""); setFilter("All"); }}
+                disabled={refreshing || actionLoading || loading}
               >
 
                 <RefreshCw
@@ -1116,7 +837,7 @@ export default function RecycleBin() {
                   }
                 />
 
-                Refresh
+                Reset
 
               </button>
 
@@ -1158,7 +879,7 @@ export default function RecycleBin() {
             </div>
 
 
-            {filteredRecords.length === 0 ? (
+            {loading ? <div className="recycle-empty">Loading deleted records…</div> : loadError ? <div className="recycle-empty"><h3>Unable to load records</h3><p>{loadError}</p><button className="recycle-refresh" onClick={() => loadRecords(true)}>Retry</button></div> : filteredRecords.length === 0 ? (
 
               <div className="recycle-empty">
 
@@ -1167,12 +888,11 @@ export default function RecycleBin() {
                 </div>
 
                 <h3>
-                  Recycle Bin is Empty
+                  {records.length ? "No matching records" : "Recycle Bin is Empty"}
                 </h3>
 
                 <p>
-                  Deleted CRM records will
-                  appear here.
+                  {records.length ? "Try another search or filter." : "Deleted CRM records will appear here."}
                 </p>
 
               </div>
@@ -1199,7 +919,7 @@ export default function RecycleBin() {
 
                   <tbody>
 
-                    {filteredRecords.map(
+                    {visibleRecords.map(
                       (item) => {
 
                         const Icon =
@@ -1219,7 +939,7 @@ export default function RecycleBin() {
 
                             {/* RECORD */}
 
-                            <td>
+                            <td data-label="Record">
 
                               <div className="recycle-record">
 
@@ -1250,7 +970,7 @@ export default function RecycleBin() {
 
                             {/* TYPE */}
 
-                            <td>
+                            <td data-label="Type">
 
                               <span
                                 className={`recycle-type ${item.entity_type}`}
@@ -1265,7 +985,7 @@ export default function RecycleBin() {
 
                             {/* DELETED */}
 
-                            <td>
+                            <td data-label="Deleted on">
 
                               <div className="recycle-date">
 
@@ -1284,7 +1004,7 @@ export default function RecycleBin() {
 
                             {/* EXPIRY */}
 
-                            <td>
+                            <td data-label="Expires on">
 
                               <div className="recycle-expiry">
 
@@ -1306,7 +1026,7 @@ export default function RecycleBin() {
                                 >
                                   {daysRemaining ===
                                   null
-                                    ? "30-day retention"
+                                    ? "Expiry not recorded"
                                     : daysRemaining ===
                                       0
                                     ? "Expires now"
@@ -1325,7 +1045,7 @@ export default function RecycleBin() {
 
                             {/* ORIGINAL ID */}
 
-                            <td>
+                            <td data-label="Original ID">
 
                               <code>
                                 {item.original_id ||
@@ -1337,7 +1057,7 @@ export default function RecycleBin() {
 
                             {/* ACTIONS */}
 
-                            <td>
+                            <td data-label="Actions">
 
                               <div className="recycle-actions">
 
@@ -1400,6 +1120,7 @@ export default function RecycleBin() {
           </section>
 
 
+          {!loading && !loadError && filteredRecords.length > 0 && <div className="recycle-pagination"><span>Showing {(currentPage-1)*6+1}–{Math.min(currentPage*6,filteredRecords.length)} of {filteredRecords.length} records</span><div><button disabled={currentPage===1} onClick={()=>setPage(currentPage-1)}>‹</button> {currentPage} / {pageCount} <button disabled={currentPage===pageCount} onClick={()=>setPage(currentPage+1)}>›</button></div></div>}
           {/* INFORMATION */}
 
           <section className="recycle-info">
@@ -1413,12 +1134,7 @@ export default function RecycleBin() {
               </strong>
 
               <p>
-                Deleted records remain in the
-                Recycle Bin for 30 days. You can
-                restore them during this period
-                or permanently delete them.
-                Expired records are automatically
-                removed by Supabase.
+                Restore records before their listed expiry. Permanent deletion cannot be undone. Automatic cleanup depends on your database configuration.
               </p>
 
             </div>
@@ -1445,7 +1161,7 @@ export default function RecycleBin() {
         >
 
           <div
-            className="recycle-modal"
+            className="recycle-modal" role="dialog" aria-modal="true" aria-label="Confirm recycle bin action"
             onClick={(event) =>
               event.stopPropagation()
             }
@@ -1477,7 +1193,7 @@ export default function RecycleBin() {
               "restore" ? (
                 <RotateCcw size={26} />
               ) : (
-                <Trash2 size={26} />
+                <AlertTriangle size={32} />
               )}
 
             </div>

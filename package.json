@@ -12,6 +12,7 @@
   "dependencies": {
     "@panzoom/panzoom": "^4.6.2",
     "@supabase/supabase-js": "^2.110.7",
+    "canvas-confetti": "^1.9.4",
     "chart.js": "^4.5.1",
     "exceljs": "^4.4.0",
     "file-saver": "^2.0.5",

@@ -16,11 +16,16 @@ import {
   User,
   FileCheck2,
   AlertCircle,
+  Pencil,
+  X,
 } from "lucide-react";
 
 import * as XLSX from "xlsx";
 import Swal from "sweetalert2";
+import { createPortal } from "react-dom";
+import { useActionPopup } from "../context/ActionPopupContext";
 
+import Topbar from "../components/Topbar";
 import Sidebar from "../components/Sidebar";
 import { supabase } from "../services/supabase";
 
@@ -194,6 +199,9 @@ const isRegistrationCompleted = (
   ) {
     return true;
   }
+
+  // An explicit customer status takes precedence over legacy plot flags.
+  if (["pending", "not registered", "notregistered", "registration pending"].includes(normalize(customer.registration_status))) return false;
 
   /* Linked plot registration_status */
 
@@ -455,6 +463,12 @@ const styleExcelSheet = (
    ========================================================= */
 
 export default function RegistrationCompleted() {
+  const showPopup = useActionPopup();
+  const [registrationDialog, setRegistrationDialog] = useState(null);
+  const [nextStatus, setNextStatus] = useState("Completed");
+  const [dialogError, setDialogError] = useState("");
+  const [tab, setTab] = useState("pending");
+  const [page, setPage] = useState(1);
   const [sidebarOpen, setSidebarOpen] =
     useState(false);
 
@@ -496,6 +510,7 @@ export default function RegistrationCompleted() {
   const getStoredVentureId =
     useCallback(() => {
       const keys = [
+        "r-dream-selected-venture-id",
         "selectedVentureId",
         "selected_venture_id",
         "ventureId",
@@ -1172,6 +1187,8 @@ export default function RegistrationCompleted() {
     const id =
       event.target.value;
 
+    setCustomers([]);
+    setPlots([]);
     setSelectedVentureId(id);
     setSearch("");
 
@@ -1254,167 +1271,40 @@ export default function RegistrationCompleted() {
      MARK REGISTRATION COMPLETED
      ======================================================= */
 
-  const markAsRegistered =
-    async (customer) => {
-      if (!customer?.id) {
-        return;
-      }
+  const openRegistration = (customer, editing = false) => {
+    setDialogError("");
+    setNextStatus("Completed");
+    setRegistrationDialog({ customer, editing });
+  };
 
-      const result =
-        await Swal.fire({
-          title:
-            "Complete Registration?",
-
-          html: `
-            <div style="
-              text-align:left;
-              line-height:1.7;
-            ">
-              <strong>
-                ${getName(customer)}
-              </strong>
-
-              <br />
-
-              Plot No:
-
-              <strong>
-                ${getPlotNo(customer)}
-              </strong>
-
-              <br /><br />
-
-              <span style="
-                color:#64748b;
-                font-size:13px;
-              ">
-                This will change only the
-                registration status to
-                <strong>Completed</strong>.
-              </span>
-
-              <br />
-
-              <span style="
-                color:#64748b;
-                font-size:13px;
-              ">
-                Payment amount, balance and
-                booking status will NOT change.
-              </span>
-            </div>
-          `,
-
-          icon: "question",
-
-          showCancelButton: true,
-
-          confirmButtonText:
-            "Yes, Complete Registration",
-
-          cancelButtonText:
-            "Cancel",
-
-          confirmButtonColor:
-            "#10b981",
-
-          cancelButtonColor:
-            "#64748b",
-        });
-
-      if (!result.isConfirmed) {
-        return;
-      }
-
-      try {
-        setUpdatingRegistrationId(
-          String(customer.id)
-        );
-
-        setError("");
-
-        /*
-          ONLY registration_status is updated.
-
-          We do NOT update:
-          - amount_paid
-          - balance
-          - total_amount
-          - status
-          - plot status
-        */
-
-        const {
-          error: updateError,
-        } = await supabase
-          .from("customers")
-          .update({
-            registration_status:
-              "Completed",
-          })
-          .eq(
-            "id",
-            customer.id
-          );
-
-        if (updateError) {
-          throw updateError;
-        }
-
-        await Swal.fire({
-          title:
-            "Registration Completed",
-
-          text:
-            `${getName(
-              customer
-            )} is now marked as registered.`,
-
-          icon: "success",
-
-          timer: 1700,
-
-          showConfirmButton:
-            false,
-        });
-
-        /*
-          Reload the page data.
-
-          The customer will automatically move from:
-
-          Registration Pending
-
-          to:
-
-          Registration Completed
-        */
-
-        await fetchCustomers(
-          selectedVentureId
-        );
-      } catch (err) {
-        console.error(
-          "Registration update error:",
-          err
-        );
-
-        await Swal.fire({
-          title:
-            "Unable to Complete Registration",
-
-          text:
-            err?.message ||
-            "Something went wrong while updating registration.",
-
-          icon: "error",
-        });
-      } finally {
-        setUpdatingRegistrationId(
-          null
-        );
-      }
-    };
+  const saveRegistration = async () => {
+    if (!registrationDialog || updatingRegistrationId !== null) return;
+    const { customer } = registrationDialog;
+    const target = nextStatus;
+    setUpdatingRegistrationId(String(customer.id));
+    setDialogError("");
+    try {
+      const { data, error: updateError } = await supabase
+        .from("customers")
+        .update({ registration_status: target })
+        .eq("id", customer.id)
+        .select("id,registration_status")
+        .single();
+      if (updateError) throw updateError;
+      if (!data || data.registration_status !== target) throw new Error("Registration update was not verified.");
+      setCustomers(previous => previous.map(c => String(c.id) === String(customer.id) ? { ...c, registration_status: target, __registrationCompleted: target === "Completed" } : c));
+      setRegistrationDialog(null);
+      setTab(target === "Completed" ? "completed" : "pending");
+      showPopup(target === "Completed" ? "add" : "update", {
+        title: target === "Completed" ? "Registration Completed Successfully" : "Registration Updated",
+        message: `${getName(customer)} — Plot ${getPlotNo(customer)} is now ${target === "Completed" ? "registered" : "pending registration"}.`
+      });
+    } catch (err) {
+      setDialogError(err.message || "Unable to update registration.");
+    } finally {
+      setUpdatingRegistrationId(null);
+    }
+  };
 
   /* =======================================================
      FINAL LISTS
@@ -1693,817 +1583,78 @@ export default function RegistrationCompleted() {
      CUSTOMER CARD — LUXURY DESIGN
      ======================================================= */
 
-  const CustomerCard = ({
-    customer,
-    completed,
-  }) => {
-    const updating =
-      updatingRegistrationId ===
-      String(customer.id);
-
-    return (
-      <div
-        className={`registration-customer-card luxury-registration-card ${
-          completed
-            ? "completed-card"
-            : "pending-card"
-        }`}
-      >
-        <div className="luxury-card-glow" />
-
-        {/* HEADER */}
-
-        <div className="registration-card-top luxury-card-header">
-          <div className="registration-customer-info luxury-customer-info">
-            <div className="registration-avatar luxury-avatar">
-              <User size={21} />
-            </div>
-
-            <div className="luxury-customer-text">
-              <h3>
-                {getName(customer)}
-              </h3>
-
-              <div className="registration-mobile luxury-mobile">
-                <Phone size={14} />
-
-                <span>
-                  {getMobile(customer)}
-                </span>
-              </div>
-            </div>
-          </div>
-
-          <div
-            className={
-              completed
-                ? "registration-status completed luxury-registration-status completed"
-                : "registration-status pending luxury-registration-status pending"
-            }
-          >
-            {completed ? (
-              <>
-                <CheckCircle2 size={16} />
-
-                Registration Completed
-              </>
-            ) : (
-              <>
-                <Clock3 size={16} />
-
-                Registration Pending
-              </>
-            )}
-          </div>
-        </div>
-
-        <div className="luxury-card-divider" />
-
-        {/* DETAILS */}
-
-        <div className="registration-details-grid luxury-details-grid">
-
-          <div className="registration-detail luxury-detail">
-            <div className="luxury-detail-icon">
-              <span>#</span>
-            </div>
-
-            <div>
-              <span>Plot No</span>
-
-              <strong>
-                {getPlotNo(customer)}
-              </strong>
-            </div>
-          </div>
-
-          <div className="registration-detail luxury-detail">
-            <div className="luxury-detail-icon">
-              <span>□</span>
-            </div>
-
-            <div>
-              <span>Plot Size</span>
-
-              <strong>
-                {getPlotSize(customer)}
-              </strong>
-            </div>
-          </div>
-
-          <div className="registration-detail luxury-detail">
-            <div className="luxury-detail-icon">
-              <span>◈</span>
-            </div>
-
-            <div>
-              <span>Facing</span>
-
-              <strong>
-                {getFacing(customer)}
-              </strong>
-            </div>
-          </div>
-
-          <div className="registration-detail luxury-detail">
-            <div className="luxury-detail-icon">
-              <span>↔</span>
-            </div>
-
-            <div>
-              <span>Road</span>
-
-              <strong>
-                {getRoad(customer)}
-              </strong>
-            </div>
-          </div>
-
-          <div className="registration-detail luxury-detail">
-            <div className="luxury-detail-icon">
-              <span>✓</span>
-            </div>
-
-            <div>
-              <span>Status</span>
-
-              <strong>
-                {customer?.status ||
-                  "-"}
-              </strong>
-            </div>
-          </div>
-
-          <div className="registration-detail luxury-detail">
-            <div className="luxury-detail-icon">
-              <span>◷</span>
-            </div>
-
-            <div>
-              <span>Registration</span>
-
-              <strong>
-                {customer?.registration_status ||
-                  "Pending"}
-              </strong>
-            </div>
-          </div>
-
-          <div className="registration-detail money luxury-detail">
-            <div className="luxury-detail-icon money-icon">
-              <span>₹</span>
-            </div>
-
-            <div>
-              <span>Total Amount</span>
-
-              <strong>
-                {money(
-                  getTotalAmount(
-                    customer
-                  )
-                )}
-              </strong>
-            </div>
-          </div>
-
-          <div className="registration-detail money luxury-detail">
-            <div className="luxury-detail-icon money-icon">
-              <span>₹</span>
-            </div>
-
-            <div>
-              <span>Amount Paid</span>
-
-              <strong>
-                {money(
-                  getAmountPaid(
-                    customer
-                  )
-                )}
-              </strong>
-            </div>
-          </div>
-
-          <div className="registration-detail money balance luxury-detail luxury-balance">
-            <div className="luxury-detail-icon balance-icon">
-              <span>₹</span>
-            </div>
-
-            <div>
-              <span>Balance</span>
-
-              <strong>
-                {money(
-                  getBalance(
-                    customer
-                  )
-                )}
-              </strong>
-            </div>
-          </div>
-
-          <div className="registration-detail luxury-detail">
-            <div className="luxury-detail-icon">
-              <span>▣</span>
-            </div>
-
-            <div>
-              <span>Booking Date</span>
-
-              <strong>
-                {dateFormat(
-                  customer?.booking_date
-                )}
-              </strong>
-            </div>
-          </div>
-
-        </div>
-
-        {/* MARK AS REGISTERED */}
-
-        {!completed && (
-          <button
-            type="button"
-            className="registration-mark-button luxury-register-button"
-            onClick={() =>
-              markAsRegistered(
-                customer
-              )
-            }
-            disabled={updating}
-          >
-            {updating ? (
-              <>
-                <RefreshCw
-                  size={17}
-                  className="registration-spin"
-                />
-
-                Completing...
-              </>
-            ) : (
-              <>
-                <CheckCircle2
-                  size={18}
-                />
-
-                Mark as Registered
-              </>
-            )}
-          </button>
-        )}
-
-      </div>
-    );
-  };
-
-  /* =======================================================
-     EMPTY STATE
-     ======================================================= */
-
-  const EmptyState = ({
-    completed,
-  }) => (
-    <div className="registration-empty">
-
-      <div
-        className={
-          completed
-            ? "registration-empty-icon completed"
-            : "registration-empty-icon pending"
-        }
-      >
-        {completed ? (
-          <CheckCircle2
-            size={32}
-          />
-        ) : (
-          <Clock3 size={32} />
-        )}
-      </div>
-
-      <h3>
-        {completed
-          ? "No Completed Registrations"
-          : "No Booked Customers Pending Registration"}
-      </h3>
-
-      <p>
-        {completed
-          ? "No customers have completed registration for this venture."
-          : "No booked customers are waiting for registration for this venture."}
-      </p>
-
-    </div>
-  );
-
-  /* =======================================================
-     LOADING
-     ======================================================= */
-
-  if (loading) {
-    return (
-      <div className="registration-page">
-
-        <Sidebar
-          isOpen={
-            sidebarOpen
-          }
-          setIsOpen={
-            setSidebarOpen
-          }
-        />
-
-        <main className="registration-main">
-
-          <div className="registration-loading">
-
-            <RefreshCw
-              size={30}
-              className="registration-spin"
-            />
-
-            Loading registration data...
-
-          </div>
-
-        </main>
-
-      </div>
-    );
-  }
-
-  /* =======================================================
-     MAIN UI
-     ======================================================= */
+  const rows = tab === "pending" ? filteredPending : filteredCompleted;
+  const pageSize = 6;
+  const pages = Math.max(1, Math.ceil(rows.length / pageSize));
+  const currentPage = Math.min(page, pages);
+  const visible = rows.slice((currentPage - 1) * pageSize, currentPage * pageSize);
+  useEffect(() => setPage(1), [tab, search, selectedVentureId]);
 
   return (
-    <div className="registration-page">
-
-      <Sidebar
-        isOpen={
-          sidebarOpen
-        }
-        setIsOpen={
-          setSidebarOpen
-        }
-      />
-
-      <main className="registration-main">
-
-        {/* =============================================
-            HEADER
-            ============================================= */}
-
-        <div className="registration-header">
-
-          <div>
-
-            <div className="registration-eyebrow">
-              R DREAM INFRA DEVELOPERS
+    <>
+      <Topbar setSidebarOpen={setSidebarOpen} />
+      <Sidebar sidebarOpen={sidebarOpen} setSidebarOpen={setSidebarOpen} />
+      <div className="main-content">
+        <main className="registration-page rd-reg">
+          <header className="rr-header">
+            <div className="rr-heading"><div className="rr-icon"><FileCheck2 size={28}/></div><div><h1>Registration Management</h1><p>Manage property registrations</p></div></div>
+            <button onClick={handleRefresh} disabled={refreshing || loading}><RefreshCw size={16} className={refreshing ? "rr-spin" : ""}/> {refreshing ? "Refreshing..." : "Refresh"}</button>
+          </header>
+          {error && <div className="rr-error" role="alert"><AlertCircle size={18}/> {error}</div>}
+          <section className="rr-summary">
+            <div className="rr-venture"><MapPin size={22}/><label htmlFor="rr-venture">Venture &amp; Phase</label><select id="rr-venture" value={selectedVentureId} onChange={handleVentureChange} disabled={loading || updatingRegistrationId !== null}><option value="" disabled>Select venture</option>{ventures.map(v => <option key={v.id} value={String(v.id)}>{v.village || v.venture_name} — {v.phase_name || ""}</option>)}</select></div>
+            <div className="rr-stat rr-green"><CheckCircle2 size={30}/><div><span>Completed Registrations</span><strong>{completedCustomers.length}</strong><small>Customers with completed registration</small></div></div>
+            <div className="rr-stat rr-gold"><Clock3 size={30}/><div><span>Pending Registrations</span><strong>{pendingCustomers.length}</strong><small>Customers awaiting registration</small></div></div>
+          </section>
+          <div className="rr-tabs"><button className={tab === "pending" ? "active" : ""} onClick={() => setTab("pending")}><Clock3 size={18}/> Pending Registrations ({pendingCustomers.length})</button><button className={tab === "completed" ? "active" : ""} onClick={() => setTab("completed")}><CheckCircle2 size={18}/> Completed Registrations ({completedCustomers.length})</button></div>
+          <div className="rr-toolbar"><div className="rr-search"><Search size={19}/><input aria-label="Search registrations" placeholder="Search customer or plot" value={search} onChange={e => setSearch(e.target.value)}/>{search && <button onClick={() => setSearch("")} aria-label="Clear search">×</button>}</div><button className="rr-export" onClick={downloadExcel} disabled={loading || !selectedVentureId || !!error}><Download size={18}/> Export Excel</button></div>
+          <section className="rr-records">
+            <div className="rr-scroll"><table><thead><tr>{["#","Customer","Plot No.","Plot Size","Facing","Total Amount","Amount Paid","Balance","Registration Status","Action"].map(h => <th key={h}>{h}</th>)}</tr></thead><tbody>
+              {!loading && !error && visible.map((c,i) => <tr key={c.id}>
+                <td>{(currentPage-1)*pageSize+i+1}</td><td><div className="rr-person"><div className={"rr-avatar rr-avatar-"+(i%5)}>{getName(c).split(/\s+/).slice(0,2).map(x=>x[0]).join("").toUpperCase()}</div><div><b>{getName(c)}</b><small><Phone size={12}/> {getMobile(c)}</small></div></div></td>
+                <td><span className="rr-plot">#{getPlotNo(c)}</span></td><td>{getPlotSize(c)}</td><td>{getFacing(c)}</td><td>{money(getTotalAmount(c))}</td><td className="rr-paid">{money(getAmountPaid(c))}</td><td className={getBalance(c)>0 ? "rr-balance" : ""}>{money(getBalance(c))}</td><td><span className={"rr-status "+(tab === "pending" ? "pending" : "completed")}>{tab === "pending" ? <Clock3 size={14}/> : <CheckCircle2 size={14}/>} {tab === "pending" ? "Pending" : "Completed"}</span></td><td>{tab === "pending" ? <button className="rr-mark" disabled={updatingRegistrationId !== null || refreshing} onClick={() => openRegistration(c)}><CheckCircle2 size={15}/> {updatingRegistrationId === String(c.id) ? "Updating..." : "Mark as Registered"}</button> : <button className="rr-edit" disabled={updatingRegistrationId !== null || refreshing} onClick={() => openRegistration(c, true)}><Pencil size={15}/> Edit</button>}</td>
+              </tr>)}
+              {(loading || error || !visible.length) && <tr><td colSpan={10}><div className="rr-empty"><FileCheck2 size={32}/><b>{loading ? "Loading registrations..." : error ? "Unable to load records" : "No matching registrations"}</b></div></td></tr>}
+            </tbody></table></div>
+            <div className="rr-mobile-list">
+              {!loading && !error && visible.map((c,i) => (
+                <article className="rr-mobile-card" key={`${selectedVentureId}-${tab}-${c.id}`}>
+                  <div className="rr-mobile-head">
+                    <div className="rr-person"><div className={"rr-avatar rr-avatar-"+(i%5)}>{getName(c).split(/\s+/).slice(0,2).map(x=>x[0]).join("").toUpperCase()}</div><div><b>{getName(c)}</b><small><Phone size={12}/> {getMobile(c)}</small><span className="rr-plot">Plot #{getPlotNo(c)}</span></div></div>
+                    <span className={"rr-status "+tab}>{tab === "pending" ? "Pending" : "Completed"}</span>
+                  </div>
+                  <details className="rr-mobile-details"><summary>Property &amp; payment details</summary><dl>
+                    <div><dt>Plot Size</dt><dd>{getPlotSize(c)}</dd></div><div><dt>Facing</dt><dd>{getFacing(c)}</dd></div>
+                    <div><dt>Total Amount</dt><dd>{money(getTotalAmount(c))}</dd></div><div><dt>Amount Paid</dt><dd className="rr-paid">{money(getAmountPaid(c))}</dd></div>
+                    <div><dt>Balance</dt><dd className={getBalance(c)>0 ? "rr-balance" : ""}>{money(getBalance(c))}</dd></div>
+                  </dl></details>
+                  {tab === "pending" ? <button className="rr-mark" disabled={updatingRegistrationId !== null || refreshing} onClick={() => openRegistration(c)}><CheckCircle2 size={15}/> {updatingRegistrationId === String(c.id) ? "Updating..." : "Mark as Registered"}</button> : <button className="rr-edit" disabled={updatingRegistrationId !== null || refreshing} onClick={() => openRegistration(c,true)}><Pencil size={15}/> Edit Registration</button>}
+                </article>
+              ))}
+              {(loading || error || !visible.length) && <div className="rr-empty"><FileCheck2 size={32}/><b>{loading ? "Loading registrations..." : error ? "Unable to load records" : "No matching registrations"}</b></div>}
             </div>
-
-            <h1>
-              Registration Completed
-            </h1>
-
-            <p>
-              Manage completed and
-              pending plot registrations.
-            </p>
-
-          </div>
-
-          <button
-            type="button"
-            className="registration-refresh-button"
-            onClick={
-              handleRefresh
-            }
-            disabled={refreshing}
-          >
-
-            <RefreshCw
-              size={17}
-              className={
-                refreshing
-                  ? "registration-spin"
-                  : ""
-              }
-            />
-
-            {refreshing
-              ? "Refreshing..."
-              : "Refresh"}
-
-          </button>
-
-        </div>
-
-        {/* =============================================
-            ERROR
-            ============================================= */}
-
-        {error && (
-          <div className="registration-error">
-
-            <AlertCircle
-              size={20}
-            />
-
-            <div>
-
-              <strong>
-                Error loading registrations
-              </strong>
-
-              <span>
-                {error}
-              </span>
-
-            </div>
-
-          </div>
-        )}
-
-        {/* =============================================
-            VENTURE
-            ============================================= */}
-
-        <div className="registration-venture-bar">
-
-          <div>
-
-            <span>
-              VENTURE
-            </span>
-
-            <strong>
-              {ventureName}
-            </strong>
-
-          </div>
-
-          <select
-            value={
-              selectedVentureId
-            }
-            onChange={
-              handleVentureChange
-            }
-          >
-
-            {ventures.length ===
-            0 ? (
-
-              <option value="">
-                No Ventures Found
-              </option>
-
-            ) : (
-
-              ventures.map(
-                (venture) => (
-
-                  <option
-                    key={
-                      venture.id
-                    }
-                    value={
-                      venture.id
-                    }
-                  >
-
-                    {getVentureName(
-                      venture
-                    )}{" "}
-
-                    —{" "}
-
-                    {getVentureVillage(
-                      venture
-                    )}{" "}
-
-                    —{" "}
-
-                    {getVenturePhase(
-                      venture
-                    )}
-
-                  </option>
-
-                )
-              )
-
-            )}
-
-          </select>
-
-        </div>
-
-        {/* =============================================
-            SUMMARY
-            ============================================= */}
-
-        <div className="registration-summary">
-
-          <div className="registration-summary-card completed">
-
-            <div className="registration-summary-icon">
-
-              <CheckCircle2
-                size={25}
-              />
-
-            </div>
-
-            <div>
-
-              <span>
-                Completed Registrations
-              </span>
-
-              <strong>
-                {
-                  completedCustomers.length
-                }
-              </strong>
-
-            </div>
-
-          </div>
-
-          <div className="registration-summary-card pending">
-
-            <div className="registration-summary-icon">
-
-              <Clock3
-                size={25}
-              />
-
-            </div>
-
-            <div>
-
-              <span>
-                Registration Pending
-              </span>
-
-              <strong>
-                {
-                  pendingCustomers.length
-                }
-              </strong>
-
-            </div>
-
-          </div>
-
-        </div>
-
-        {/* =============================================
-            SEARCH + EXCEL
-            ============================================= */}
-
-        <div className="registration-toolbar">
-
-          <div className="registration-search">
-
-            <Search size={18} />
-
-            <input
-              value={search}
-              onChange={(e) =>
-                setSearch(
-                  e.target.value
-                )
-              }
-              placeholder="Search customer, plot no or mobile..."
-            />
-
-            {search && (
-
-              <button
-                type="button"
-                onClick={() =>
-                  setSearch("")
-                }
-                aria-label="Clear search"
-              >
-                ×
-              </button>
-
-            )}
-
-          </div>
-
-          <button
-            type="button"
-            className="registration-excel-button"
-            onClick={
-              downloadExcel
-            }
-          >
-
-            <Download
-              size={18}
-            />
-
-            Download Excel
-
-          </button>
-
-        </div>
-
-        {/* =============================================
-            COMPLETED REGISTRATIONS
-            ============================================= */}
-
-        <section className="registration-section">
-
-          <div className="registration-section-heading">
-
-            <div>
-
-              <div className="registration-section-title-row">
-
-                <FileCheck2
-                  size={20}
-                />
-
-                <h2>
-                  Registration Completed
-                </h2>
-
+            <footer className="rr-footer"><span>Showing {rows.length ? (currentPage-1)*pageSize+1 : 0}–{Math.min(currentPage*pageSize,rows.length)} of {rows.length} records</span><div><button disabled={currentPage<=1} onClick={()=>setPage(currentPage-1)}>‹</button><span>{currentPage} / {pages}</span><button disabled={currentPage>=pages} onClick={()=>setPage(currentPage+1)}>›</button></div></footer>
+          </section>
+        </main>
+      </div>
+      {registrationDialog && createPortal(
+        <div className="rr-dialog-overlay">
+          <section className="rr-dialog" role="dialog" aria-modal="true" aria-labelledby="rr-dialog-title">
+            <div className="rr-warning-symbol" aria-hidden="true">!</div>
+            <h2 id="rr-dialog-title">{registrationDialog.editing ? "Edit Registration" : "Are you sure?"}</h2>
+            <div className="rr-dialog-body">
+              <p className="rr-dialog-note">{registrationDialog.editing ? "Update the registration status for this property?" : "Do you want to mark this property as registered?"}</p>
+              <div className="rr-dialog-details">
+                <strong>{getName(registrationDialog.customer)} · Plot #{getPlotNo(registrationDialog.customer)}</strong>
+                <small>{ventures.filter(v => String(v.id) === String(selectedVentureId)).map(v => `${v.village || v.venture_name} — ${v.phase_name || ""}`).join("")}</small>
               </div>
-
-              <p>
-                {
-                  filteredCompleted.length
-                }{" "}
-                customers
-              </p>
-
+              {registrationDialog.editing && <fieldset disabled={updatingRegistrationId !== null}><legend>Registration Status</legend>{[["Completed", "Registered / Completed"], ["Pending", "Not Registered / Pending"]].map(([value,label]) => <label key={value}><input type="radio" name="rr-next-status" checked={nextStatus === value} onChange={() => setNextStatus(value)}/>{label}</label>)}</fieldset>}
+              {dialogError && <p role="alert" className="rr-error">{dialogError}</p>}
             </div>
-
-            <div className="registration-count completed">
-
-              {
-                filteredCompleted.length
-              }
-
-            </div>
-
-          </div>
-
-          {filteredCompleted.length ===
-          0 ? (
-
-            <EmptyState
-              completed
-            />
-
-          ) : (
-
-            <div className="registration-customer-list">
-
-              {filteredCompleted.map(
-                (customer) => (
-
-                  <CustomerCard
-                    key={
-                      customer.id
-                    }
-
-                    customer={
-                      customer
-                    }
-
-                    completed
-                  />
-
-                )
-              )}
-
-            </div>
-
-          )}
-
-        </section>
-
-        {/* =============================================
-            PENDING REGISTRATIONS
-            ============================================= */}
-
-        <section className="registration-section pending-section">
-
-          <div className="registration-section-heading">
-
-            <div>
-
-              <div className="registration-section-title-row">
-
-                <Clock3
-                  size={20}
-                />
-
-                <h2>
-                  Registration Pending
-                </h2>
-
-              </div>
-
-              <p>
-                {
-                  filteredPending.length
-                }{" "}
-                customers
-              </p>
-
-            </div>
-
-            <div className="registration-count pending">
-
-              {
-                filteredPending.length
-              }
-
-            </div>
-
-          </div>
-
-          {filteredPending.length ===
-          0 ? (
-
-            <EmptyState
-              completed={false}
-            />
-
-          ) : (
-
-            <div className="registration-customer-list">
-
-              {filteredPending.map(
-                (customer) => (
-
-                  <CustomerCard
-                    key={
-                      customer.id
-                    }
-
-                    customer={
-                      customer
-                    }
-
-                    completed={
-                      false
-                    }
-
-                  />
-
-                )
-              )}
-
-            </div>
-
-          )}
-
-        </section>
-
-        {/* =============================================
-            FOOTER
-            ============================================= */}
-
-        <div className="registration-footer-info">
-
-          <MapPin size={15} />
-
-          <span>
-            Showing:
-          </span>
-
-          <strong>
-            {ventureName}
-          </strong>
-
-          <span>
-            •
-          </span>
-
-          <span>
-            Total Customers:
-          </span>
-
-          <strong>
-            {customers.length}
-          </strong>
-
-        </div>
-
-      </main>
-
-    </div>
+            <footer><button disabled={updatingRegistrationId !== null} onClick={() => setRegistrationDialog(null)}>Cancel</button><button className="rr-dialog-confirm" disabled={updatingRegistrationId !== null || (registrationDialog.editing && nextStatus === "Completed")} onClick={saveRegistration}><CheckCircle2 size={18}/>{updatingRegistrationId !== null ? "Saving..." : registrationDialog.editing ? "Yes, Update" : "Yes, Register"}</button></footer>
+          </section>
+        </div>, document.body
+      )}
+    </>
   );
 }

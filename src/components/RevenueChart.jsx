@@ -1,17 +1,16 @@
+
 import { useEffect, useMemo, useState } from "react";
 
 import {
   Chart as ChartJS,
   CategoryScale,
   LinearScale,
-  PointElement,
-  LineElement,
+  BarElement,
   Tooltip,
   Legend,
-  Filler,
 } from "chart.js";
 
-import { Line } from "react-chartjs-2";
+import { Bar } from "react-chartjs-2";
 
 import { IndianRupee } from "lucide-react";
 
@@ -22,60 +21,188 @@ import "./RevenueChart.css";
 ChartJS.register(
   CategoryScale,
   LinearScale,
-  PointElement,
-  LineElement,
+  BarElement,
   Tooltip,
-  Legend,
-  Filler
+  Legend
 );
 
-function RevenueChart() {
-  /* ===========================================
-     STATE
-  =========================================== */
+/* =========================================
+   REVENUE CHART COMPONENT
+========================================= */
 
+export default function RevenueChart({
+  ventureId = "all",
+  customerIds = [],
+  ventureLabel = "All ventures",
+} = {}) {
+
+  const currentYear = new Date().getFullYear();
+
+  const [year, setYear] = useState(currentYear);
   const [payments, setPayments] = useState([]);
-
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
-  /* ===========================================
-     FETCH PAYMENTS
-  =========================================== */
+  /* =========================================
+     FETCH VENTURE PAYMENTS
+  ========================================= */
 
   useEffect(() => {
-    fetchRevenue();
-  }, []);
 
-  async function fetchRevenue() {
-    try {
+    let active = true;
+
+    async function loadRevenue() {
+
       setLoading(true);
+      setError("");
 
-      const { data, error } = await supabase
-        .from("payments")
-        .select("amount,payment_date")
-        .order("payment_date", {
-          ascending: true,
-        });
+      try {
 
-      if (error) throw error;
+        let query = supabase
+          .from("payments")
+          .select("amount,payment_date")
+          .order("payment_date", {
+            ascending: true,
+          });
 
-      setPayments(data || []);
-    } catch (error) {
-      console.error(
-        "Revenue Chart Error:",
-        error
-      );
-    } finally {
-      setLoading(false);
+        /* No customers in selected venture */
+
+        if (
+          ventureId !== "all" &&
+          !customerIds.length
+        ) {
+
+          if (active) {
+            setPayments([]);
+          }
+
+          return;
+        }
+
+        /* Filter payments by selected venture */
+
+        if (ventureId !== "all") {
+
+          query = query.in(
+            "customer_id",
+            customerIds
+          );
+
+        }
+
+        const { data, error } = await query;
+
+        if (error) throw error;
+
+        if (active) {
+          setPayments(data || []);
+        }
+
+      } catch (error) {
+
+        console.error(
+          "Revenue Chart Error:",
+          error
+        );
+
+        if (active) {
+          setError(error.message);
+        }
+
+      } finally {
+
+        if (active) {
+          setLoading(false);
+        }
+
+      }
+
     }
-  }
 
-  /* ===========================================
-     MONTHLY DATA
-  =========================================== */
+    loadRevenue();
 
-  const monthlyStats = useMemo(() => {
-    const months = [
+    return () => {
+      active = false;
+    };
+
+  }, [
+    ventureId,
+    JSON.stringify(customerIds),
+  ]);
+
+  /* =========================================
+     AVAILABLE YEARS
+  ========================================= */
+
+  const years = useMemo(() => {
+
+    return [
+      ...new Set([
+        currentYear,
+
+        ...payments
+          .map((payment) =>
+            Number(
+              String(
+                payment.payment_date || ""
+              ).slice(0, 4)
+            )
+          )
+          .filter((y) => y > 1900),
+      ]),
+    ].sort((a, b) => b - a);
+
+  }, [payments, currentYear]);
+
+  /* Reset unavailable year */
+
+  useEffect(() => {
+
+    if (!years.includes(year)) {
+      setYear(currentYear);
+    }
+
+  }, [years, year, currentYear]);
+
+  /* =========================================
+     MONTHLY COLLECTION CALCULATIONS
+  ========================================= */
+
+  const monthlyRevenue = useMemo(() => {
+
+    const values = new Array(12).fill(0);
+
+    payments.forEach((payment) => {
+
+      const [paymentYear, paymentMonth] =
+        String(payment.payment_date || "")
+          .split("-")
+          .map(Number);
+
+      if (
+        paymentYear === year &&
+        paymentMonth >= 1 &&
+        paymentMonth <= 12
+      ) {
+
+        values[paymentMonth - 1] +=
+          Number(payment.amount) || 0;
+
+      }
+
+    });
+
+    return values;
+
+  }, [payments, year]);
+
+  /* =========================================
+     CHART DATA
+  ========================================= */
+
+  const chartData = {
+
+    labels: [
       "Jan",
       "Feb",
       "Mar",
@@ -88,79 +215,40 @@ function RevenueChart() {
       "Oct",
       "Nov",
       "Dec",
-    ];
-
-    const revenue = new Array(12).fill(0);
-
-    payments.forEach((payment) => {
-      const date = new Date(payment.payment_date);
-
-      const month = date.getMonth();
-
-      revenue[month] += Number(
-        payment.amount || 0
-      );
-    });
-
-    const thisMonth =
-      revenue[new Date().getMonth()];
-
-    const highest =
-      Math.max(...revenue);
-
-    const average =
-      revenue.reduce(
-        (a, b) => a + b,
-        0
-      ) / 12;
-
-    return {
-      months,
-      revenue,
-      thisMonth,
-      highest,
-      average,
-    };
-  }, [payments]);
-
-  /* ===========================================
-     CHART DATA
-  =========================================== */
-    const data = {
-    labels: monthlyStats.months,
+    ],
 
     datasets: [
+
       {
-        label: "Revenue",
+        label: "Collected Amount",
 
-        data: monthlyStats.revenue,
+        data: monthlyRevenue,
 
-        borderColor: "#3B82F6",
+        backgroundColor: "#3186ff",
 
-        backgroundColor: "rgba(59,130,246,.15)",
+        hoverBackgroundColor: "#60a5fa",
 
-        fill: true,
+        borderRadius: 5,
 
-        tension: 0.4,
+        borderSkipped: false,
 
-        pointRadius: 5,
+        maxBarThickness: 24,
 
-        pointHoverRadius: 8,
+        categoryPercentage: 0.8,
 
-        pointBackgroundColor: "#3B82F6",
-
-        pointBorderColor: "#FFFFFF",
-
-        pointBorderWidth: 2,
+        barPercentage: 0.75,
       },
+
     ],
+
   };
 
-  /* ===========================================
+  /* =========================================
      CHART OPTIONS
-  =========================================== */
+  ========================================= */
 
-  const options = {
+  const chartOptions = {
+
     responsive: true,
 
     maintainAspectRatio: false,
@@ -171,196 +259,211 @@ function RevenueChart() {
     },
 
     plugins: {
+
       legend: {
         display: false,
       },
 
       tooltip: {
+
         backgroundColor: "#111827",
 
-        borderColor: "#2563EB",
+        borderColor: "#3478f6",
 
         borderWidth: 1,
 
-        padding: 12,
+        padding: 10,
 
-        titleColor: "#FFFFFF",
+        titleColor: "#ffffff",
 
-        bodyColor: "#CBD5E1",
+        bodyColor: "#dbeafe",
+
+        displayColors: false,
 
         callbacks: {
-          label: function (context) {
+
+          label(context) {
+
             return (
-              " Revenue : ₹" +
+              "Collected: ₹" +
               Number(
                 context.raw
               ).toLocaleString("en-IN")
             );
+
           },
+
         },
+
       },
+
     },
 
     scales: {
+
       x: {
+
         grid: {
           display: false,
         },
 
         ticks: {
-          color: "#94A3B8",
+
+          color: "#a9bdd8",
+
           font: {
-            size: 12,
+            size: 10,
           },
+
+          maxRotation: 0,
+
+          minRotation: 0,
+
+          autoSkip: true,
+
+          maxTicksLimit: 12,
+
         },
+
       },
 
       y: {
+
         beginAtZero: true,
 
         grid: {
-          color: "rgba(255,255,255,.05)",
+          color: "#203653",
         },
 
         ticks: {
-          color: "#94A3B8",
+
+          color: "#a9bdd8",
+
+          maxTicksLimit: 5,
+
+          font: {
+            size: 10,
+          },
 
           callback(value) {
-            return (
-              "₹" +
-              (
-                Number(value) / 100000
-              ).toFixed(1) +
-              "L"
-            );
+
+            const amount = Number(value);
+
+            if (amount >= 100000) {
+
+              return (
+                "₹" +
+                (amount / 100000).toFixed(1) +
+                "L"
+              );
+
+            }
+
+            if (amount >= 1000) {
+
+              return (
+                "₹" +
+                (amount / 1000).toFixed(0) +
+                "K"
+              );
+
+            }
+
+            return "₹" + amount;
+
           },
+
         },
+
       },
+
     },
+
   };
 
-  /* ===========================================
-     RETURN
-  =========================================== */
+  /* =========================================
+     COMPONENT UI
+  ========================================= */
 
   return (
-    <div className="revenue-chart">
 
-  {/* ===========================================
-      HEADER
-  =========================================== */}
+    <section className="rd-panel rd-revenue">
 
-  <div className="chart-header">
+      {/* HEADER */}
 
-    <div>
+      <h2>
 
-      <h2>Revenue Analytics</h2>
+        <IndianRupee size={19} />
 
-      <p>Monthly payment collection overview</p>
+        Revenue Collection Trend
 
-    </div>
+        <select
+          aria-label="Revenue year"
+          value={year}
+          onChange={(event) =>
+            setYear(Number(event.target.value))
+          }
+        >
 
-  </div>
+          {years.map((item) => (
 
-  {/* ===========================================
-      SUMMARY CARDS
-  =========================================== */}
+            <option
+              key={item}
+              value={item}
+            >
+              {item}
+            </option>
 
-  <div className="chart-stats">
+          ))}
 
-    <div className="mini-card">
+        </select>
 
-      <div className="mini-icon blue">
-        <IndianRupee size={20} />
-      </div>
+      </h2>
 
-      <div>
+      {/* SELECTED VENTURE */}
 
-        <span>This Month</span>
+      <p className="rd-chart-caption">
 
-        <h3>
-          ₹
-          {monthlyStats.thisMonth.toLocaleString(
-            "en-IN"
-          )}
-        </h3>
+        {ventureLabel} · Collected payments
 
-      </div>
+      </p>
 
-    </div>
+      {/* CHART */}
 
-    <div className="mini-card">
+      <div className="rd-chart-box">
 
-      <div className="mini-icon green">
-        <IndianRupee size={20} />
-      </div>
+        {loading ? (
 
-      <div>
+          <div className="chart-loading">
 
-        <span>Highest Month</span>
+            Loading revenue...
 
-        <h3>
-          ₹
-          {monthlyStats.highest.toLocaleString(
-            "en-IN"
-          )}
-        </h3>
+          </div>
 
-      </div>
+        ) : error ? (
 
-    </div>
+          <div
+            className="chart-loading"
+            role="alert"
+          >
 
-    <div className="mini-card">
+            Unable to load revenue: {error}
 
-      <div className="mini-icon purple">
-        <IndianRupee size={20} />
-      </div>
+          </div>
 
-      <div>
+        ) : (
 
-        <span>Average Month</span>
+          <Bar
+            data={chartData}
+            options={chartOptions}
+          />
 
-        <h3>
-          ₹
-          {monthlyStats.average.toLocaleString(
-            "en-IN",
-            {
-              maximumFractionDigits: 0,
-            }
-          )}
-        </h3>
+        )}
 
       </div>
 
-    </div>
+    </section>
 
-  </div>
-
-  {/* ===========================================
-      CHART
-  =========================================== */}
-
-  <div className="chart-box">
-
-    {loading ? (
-
-      <div className="chart-loading">
-        Loading Revenue Chart...
-      </div>
-
-    ) : (
-
-      <Line
-        data={data}
-        options={options}
-      />
-
-    )}
-
-  </div>
-
-</div>
   );
-}
 
-export default RevenueChart;
+}

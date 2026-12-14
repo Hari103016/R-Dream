@@ -20,7 +20,19 @@ import { saveAs } from "file-saver";
 
 import { supabase } from "../services/supabase";
 
+import Topbar from "../components/Topbar";
+import Sidebar from "../components/Sidebar";
 import "./Payments.css";
+
+function paymentDay(value = new Date()) {
+  if (!value) return "";
+  if (/^\d{4}-\d{2}-\d{2}$/.test(String(value))) return value;
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return "";
+  const parts = new Intl.DateTimeFormat("en-GB", {timeZone: "Asia/Kolkata", year:"numeric", month:"2-digit", day:"2-digit"}).formatToParts(d);
+  const get = type => parts.find(part => part.type === type)?.value;
+  return `${get("year")}-${get("month")}-${get("day")}`;
+}
 
 
 /* =========================================================
@@ -29,6 +41,9 @@ import "./Payments.css";
 
 function Payments() {
   const navigate = useNavigate();
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [today, setToday] = useState(() => paymentDay());
+  useEffect(() => { const timer = setInterval(() => setToday(paymentDay()), 1000); return () => clearInterval(timer); }, []);
 
 
   /* =======================================================
@@ -214,10 +229,7 @@ function Payments() {
       );
 
 
-      console.log(
-        "Payments loaded:",
-        mergedPayments
-      );
+      
 
     } catch (error) {
       console.error(
@@ -374,9 +386,7 @@ function Payments() {
 
 
           const paymentDate =
-            String(
-              payment.payment_date
-            ).slice(0, 10);
+            paymentDay(payment.payment_date);
 
 
           return (
@@ -418,20 +428,14 @@ function Payments() {
       );
 
 
-    const today =
-      new Date()
-        .toISOString()
-        .split("T")[0];
+
 
 
     const todayCollection =
       payments
         .filter(
           (payment) =>
-            String(
-              payment.payment_date ||
-                ""
-            ).slice(0, 10) ===
+            paymentDay(payment.payment_date) ===
             today
         )
         .reduce(
@@ -452,7 +456,7 @@ function Payments() {
               ""
           ).toLowerCase() ===
           "cash"
-      ).length;
+      ).reduce((sum, payment) => sum + Number(payment.amount || 0), 0);
 
 
     return {
@@ -462,7 +466,7 @@ function Payments() {
       cashPayments,
     };
 
-  }, [payments]);
+  }, [payments, today]);
 
 
   /* =======================================================
@@ -506,8 +510,7 @@ function Payments() {
             "",
 
           "Payment Date":
-            payment.payment_date ||
-            "",
+            paymentDay(payment.payment_date),
 
           Remarks:
             payment.remarks ||
@@ -551,9 +554,7 @@ function Payments() {
 
     saveAs(
       file,
-      `Payments_${new Date().toLocaleDateString(
-        "en-IN"
-      )}.xlsx`
+      `Payments_${dateFilter || today}.xlsx`
     );
   }
 
@@ -603,6 +604,7 @@ function Payments() {
       {
         day: "2-digit",
         month: "short",
+        timeZone: "Asia/Kolkata",
         year: "numeric",
       }
     );
@@ -614,6 +616,10 @@ function Payments() {
   ======================================================= */
 
   return (
+    <>
+      <Topbar setSidebarOpen={setSidebarOpen} />
+      <Sidebar sidebarOpen={sidebarOpen} setSidebarOpen={setSidebarOpen} />
+      <div className="main-content">
     <div className="payments-page payments-unique-page">
 
       {/* =================================================
@@ -621,101 +627,8 @@ function Payments() {
       ================================================= */}
 
       <section className="payments-hero">
-
-        <div className="payments-hero-content">
-
-          <div className="payments-kicker">
-            R DREAM INFRA DEVELOPERS
-          </div>
-
-
-          <div className="payments-title-row">
-
-            <button
-              type="button"
-              className="payments-back-btn"
-              onClick={() =>
-                navigate(-1)
-              }
-              title="Go back"
-            >
-              <ArrowLeft
-                size={18}
-              />
-            </button>
-
-
-            <div>
-
-              <h1>
-                Payments
-              </h1>
-
-              <p>
-                A clear financial
-                command center for
-                every customer
-                payment and
-                collection.
-              </p>
-
-            </div>
-
-          </div>
-
-
-          <div className="payments-live-line">
-
-            <span />
-
-            LIVE PAYMENT DATABASE
-
-            <b>
-              {payments.length}{" "}
-              transactions
-            </b>
-
-          </div>
-
-        </div>
-
-
-        {/* HERO ART */}
-
-        <div
-          className="payments-hero-art"
-          aria-hidden="true"
-        >
-
-          <div className="payment-orbit orbit-one" />
-
-          <div className="payment-orbit orbit-two" />
-
-          <div className="payment-orbit orbit-three" />
-
-
-          <div className="payment-art-card art-card-one">
-
-            <IndianRupee
-              size={23}
-            />
-
-          </div>
-
-
-          <div className="payment-art-card art-card-two">
-
-            <CreditCard
-              size={20}
-            />
-
-          </div>
-
-
-          <div className="payment-art-line" />
-
-        </div>
-
+        <div className="rd-pay-heading-icon"><CreditCard size={30} /></div>
+        <div className="payments-title-row"><div><h1>Payments</h1><p>Manage customer payments and collections</p></div></div>
       </section>
 
 
@@ -873,15 +786,15 @@ function Payments() {
             <div className="payment-stat-content">
 
               <span>
-                Cash Payments
+                Cash Collection
               </span>
 
               <strong>
-                {stats.cashPayments}
+                ₹{stats.cashPayments.toLocaleString("en-IN")}
               </strong>
 
               <small>
-                Cash transactions
+                Received via cash
               </small>
 
             </div>
@@ -989,9 +902,9 @@ function Payments() {
                 Bank Transfer
               </option>
 
-              <option value="Cheque">
-                Cheque
-              </option>
+              <option value="Cheque">Cheque</option>
+              <option value="Card">Card</option>
+              <option value="Other">Other</option>
 
             </select>
 
@@ -1060,7 +973,8 @@ function Payments() {
 
           <button
             type="button"
-            className="payment-clear-btn"
+            className="payment-clear-btn payment-refresh-btn"
+            disabled={loading}
             onClick={
               fetchPayments
             }
@@ -1117,11 +1031,11 @@ function Payments() {
           </div>
 
 
-          <div className="payment-live-badge">
+          <div className={`payment-live-badge ${errorMessage ? "is-error" : loading ? "is-loading" : ""}`}>
 
             <span />
 
-            DATABASE CONNECTED
+            {errorMessage ? "LOAD FAILED" : loading ? "LOADING" : "RECORDS LOADED"}
 
           </div>
 
@@ -1412,7 +1326,7 @@ function Payments() {
 
                       <td>
 
-                        <span className="payment-mode-badge">
+                        <span className={`payment-mode-badge mode-${String(payment.payment_mode || "").toLowerCase().replace(/[^a-z]/g, "")}`}>
 
                           <CreditCard
                             size={14}
@@ -1514,6 +1428,8 @@ function Payments() {
       </section>
 
     </div>
+    </div>
+    </>
   );
 }
 

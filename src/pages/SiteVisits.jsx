@@ -1,7 +1,7 @@
+import { settings } from "./website/siteVisitConfig";
 import { useEffect, useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
 import {
-  ArrowLeft,
+  Pencil, RefreshCw, Globe, ClipboardList, MessageCircle, ShieldCheck,
   CalendarDays,
   Clock3,
   MapPin,
@@ -14,10 +14,17 @@ import {
   X,
   UserPlus,
 } from "lucide-react";
+import Topbar from "../components/Topbar";
+import Sidebar from "../components/Sidebar";
 import { supabase } from "../services/supabase";
 import "./SiteVisits.css";
+import "./SiteVisitRequestPopup.css";
+import { getSiteVisitRequests, reviewSiteVisitRequest, editConfirmedSiteVisit } from "../services/siteVisitRequestService";
+
+import { whatsappLink, openWhatsAppWithMessage } from "../services/whatsappService";
 
 const EMPTY_FORM = {
+  mobile:"", alternate_mobile:"", email:"", venture_name:"", visitors:1,
   visitor_name: "",
   customer_id: "",
   visit_date: "",
@@ -28,7 +35,71 @@ const EMPTY_FORM = {
 };
 
 function SiteVisits() {
-  const navigate = useNavigate();
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [editId, setEditId] = useState(null);
+  const [statusFilter, setStatusFilter] = useState("");
+  const [dateFilter, setDateFilter] = useState("");
+  const [tab, setTab] = useState("visits");
+  const [requests, setRequests] = useState([]);
+  const [requestError, setRequestError] = useState("");
+  const [requestLoading, setRequestLoading] = useState(false);
+  const [requestSearch, setRequestSearch] = useState("");
+  const [requestVenture, setRequestVenture] = useState("");
+  const [requestStatus, setRequestStatus] = useState("");
+  const [confirmation,setConfirmation]=useState(null);
+  const [message,setMessage]=useState("");
+  async function notifyVisit(v) {
+    setConfirmation(v);
+    setMessage(`Dear ${v.visitor_name},\nYour site visit with R Dream Infra Developers is ${v.status === "Cancelled" ? "cancelled" : v.status === "Completed" ? "completed" : "confirmed"}.\nVenture: ${v.venture_name || "—"}\nDate: ${formatDate(v.visit_date)}\nTime: ${formatTime(v.visit_time)}\nVisitors: ${v.visitors || 1}\nThank you.`);
+    if (!["Cancelled","Completed"].includes(v.status)) {try {const {data,error}=await supabase.from("rd_website_published").select("content").eq("module","site-visits").maybeSingle();if(error)throw error;const template=settings(data?.content||{}).message;const values={name:v.visitor_name,venture:v.venture_name,date:formatDate(v.visit_date),time:formatTime(v.visit_time),pickup:v.pickup_point,visitors:v.visitors||1};setMessage(template.replace(/\{(name|venture|date|time|pickup|visitors)\}/g,(_,k)=>String(values[k]||"—")));}catch(e){console.warn(e.message);}}
+  }
+  const [selected, setSelected] = useState(null);
+  const [remarks, setRemarks] = useState("");
+  const [staff, setStaff] = useState("");
+  const [newDate, setNewDate] = useState("");
+  const [newTime, setNewTime] = useState("");
+  const [rescheduling, setRescheduling] = useState(false);
+  const [reviewBusy, setReviewBusy] = useState(false);
+  const [reviewError, setReviewError] = useState("");
+  const filteredRequests = requests.filter(r =>
+    (!requestVenture || r.venture === requestVenture) &&
+    (!requestStatus || r.status === requestStatus) &&
+    [r.full_name,r.mobile,r.email,r.venture].some(v => String(v || "").toLowerCase().includes(requestSearch.trim().toLowerCase()))
+  );
+  function openRequest(r) {
+    setSelected(r); setRemarks(r.admin_remarks || ""); setStaff("");
+    setNewDate(r.visit_date || ""); setNewTime(r.visit_time?.slice(0,5) || "");
+    setRescheduling(false); setReviewError("");
+  }
+  async function review(action) {
+    if (reviewBusy || !selected) return;
+    setReviewBusy(true); setReviewError("");
+    try {
+      const id = await reviewSiteVisitRequest({requestId:selected.id, action, remarks, assignedTo:staff, visitDate:newDate, visitTime:newTime});
+      if (id) notifyVisit({id,request_id:selected.id,visitor_name:selected.full_name,pickup_point:selected.pickup_point,mobile:selected.mobile,alternate_mobile:selected.alternate_mobile,email:selected.email,venture_name:selected.venture,visitors:selected.visitors,visit_date:action === "reschedule" ? newDate : selected.visit_date,visit_time:action === "reschedule" ? newTime : selected.visit_time,status:action === "reschedule" ? "Rescheduled" : "Scheduled",assigned_to:staff,notes:remarks});
+      setSelected(null);
+      await Promise.all([loadRequests(), load()]);
+    } catch(e) { setReviewError(e.message || "Unable to review request."); }
+    finally { setReviewBusy(false); }
+  }
+  const formatDate = v => v ? new Date(v + "T00:00:00").toLocaleDateString("en-IN", {day:"numeric",month:"short",year:"numeric"}) : "—";
+  const formatTime = v => { if (!v) return "—"; const [h,m] = v.split(":"); return `${Number(h)%12 || 12}:${m} ${Number(h)<12?"AM":"PM"}`; };
+  const statusLabel = v => ({pending:"Pending",confirmed:"Confirmed",rejected:"Rejected",completed:"Completed",cancelled:"Cancelled"}[v] || v);
+  const todayIST = () => new Intl.DateTimeFormat("en-CA", {timeZone:"Asia/Kolkata", year:"numeric", month:"2-digit", day:"2-digit"}).format(new Date());
+  async function loadRequests() {
+    setRequestLoading(true);
+    setRequestError("");
+    try {
+      setRequests(await getSiteVisitRequests());
+    } catch(error) { setRequestError(error.message); setRequests([]); }
+    finally { setRequestLoading(false); }
+  }
+  useEffect(() => { loadRequests(); }, []);
+  function editVisit(visit) {
+    setEditId(visit.id);
+    setForm({mobile:visit.mobile || visit.customers?.mobile || "",alternate_mobile:visit.alternate_mobile || "",email:visit.email || "",venture_name:visit.venture_name || "",visitors:visit.visitors || 1,visitor_name:visit.visitor_name || visit.customers?.name || "", customer_id:visit.customer_id || "", visit_date:visit.visit_date || "", visit_time:visit.visit_time?.slice(0,5) || "", status:visit.status || "Scheduled", assigned_to:visit.assigned_to || "", notes:visit.notes || ""});
+    setShowForm(true);
+  }
   const [visits, setVisits] = useState([]);
   const [customers, setCustomers] = useState([]);
   const [search, setSearch] = useState("");
@@ -83,9 +154,10 @@ function SiteVisits() {
   }
 
   function openForm() {
+    setEditId(null);
     setForm({
       ...EMPTY_FORM,
-      visit_date: new Date().toISOString().slice(0, 10),
+      visit_date: todayIST(),
     });
     setShowForm(true);
   }
@@ -144,6 +216,7 @@ function SiteVisits() {
     setSaving(true);
 
     const payload = {
+      mobile:form.mobile, alternate_mobile:form.alternate_mobile,email:form.email,venture_name:form.venture_name,visitors:Number(form.visitors),
       visitor_name: visitorName,
       customer_id: form.customer_id || null,
       visit_date: form.visit_date,
@@ -153,7 +226,12 @@ function SiteVisits() {
       notes: form.notes.trim() || null,
     };
 
-    const { error } = await supabase.from("site_visits").insert([payload]);
+    let error = null;
+    let updated = null;
+    try {
+      if(editId !== null) updated = await editConfirmedSiteVisit(editId,payload);
+      else { const result = await supabase.from("site_visits").insert([payload]); error=result.error; }
+    } catch(e) { error=e; }
 
     setSaving(false);
 
@@ -167,13 +245,15 @@ function SiteVisits() {
       return;
     }
 
-    closeForm();
-    await load();
+    setShowForm(false);
+    setForm(EMPTY_FORM);
+    await Promise.all([load(),loadRequests()]);
+    if(updated) { notifyVisit(updated); return; }
 
     setNotice({
       open: true,
       type: "success",
-      title: "Site Visit Scheduled",
+      title: editId !== null ? "Site Visit Updated" : "Site Visit Scheduled",
       message: `${visitorName}'s site visit has been saved successfully.`,
     });
   }
@@ -242,15 +322,19 @@ function SiteVisits() {
   const filteredVisits = useMemo(() => {
     const query = search.trim().toLowerCase();
 
-    if (!query) return visits;
+
 
     return visits.filter((visit) => {
       const customer = visit.customers || {};
-
+      if (statusFilter && visit.status !== statusFilter) return false;
+      if (dateFilter && visit.visit_date !== dateFilter) return false;
+      if (!query) return true;
       return [
         visit.visitor_name,
         customer.name,
         customer.mobile,
+        visit.mobile,
+        visit.venture_name,
         customer.plot_no,
         visit.assigned_to,
         visit.status,
@@ -258,46 +342,30 @@ function SiteVisits() {
         .filter(Boolean)
         .some((value) => String(value).toLowerCase().includes(query));
     });
-  }, [visits, search]);
+  }, [visits, search, statusFilter, dateFilter]);
 
   const stats = useMemo(() => {
-    const today = new Date().toISOString().slice(0, 10);
+    const today = todayIST();
 
     return {
       total: visits.length,
-      scheduled: visits.filter((v) => v.status === "Scheduled").length,
+      scheduled: visits.filter((v) => ["Scheduled", "Rescheduled"].includes(v.status)).length,
       completed: visits.filter((v) => v.status === "Completed").length,
       today: visits.filter((v) => v.visit_date === today).length,
     };
   }, [visits]);
 
   return (
+    <>
+    <Topbar setSidebarOpen={setSidebarOpen} />
+    <Sidebar sidebarOpen={sidebarOpen} setSidebarOpen={setSidebarOpen} />
+    <div className="main-content">
     <div className="site-visits-page">
-      <button
-        type="button"
-        className="site-visits-back-button"
-        onClick={() => navigate(-1)}
-        aria-label="Go back"
-      >
-        <ArrowLeft size={18} />
-        <span>Back</span>
-      </button>
-
       <section className="site-visits-hero">
-        <div className="site-visits-hero-content">
-          <div className="site-visits-kicker">R DREAM INFRA DEVELOPERS</div>
-          <h1>Site Visits</h1>
-          <p>
-            Schedule, track and manage customer visits to your layout from one
-            place.
-          </p>
-        </div>
-
-        <div className="site-visits-hero-mark">
-          <MapPin size={32} strokeWidth={1.8} />
-        </div>
+        <div className="site-visits-hero-mark"><MapPin size={28}/></div>
+        <div className="site-visits-hero-content"><h1>Site Visits</h1><p>Manage and schedule customer site visits</p></div>
+        <button className="site-visits-primary" onClick={openForm}><Plus size={18}/> Schedule Site Visit</button>
       </section>
-
       <section className="site-visits-stats">
         <div className="site-visit-stat">
           <div className="site-visit-stat-icon blue">
@@ -340,7 +408,21 @@ function SiteVisits() {
         </div>
       </section>
 
-      <section className="site-visits-panel">
+      <div className="sv-tabs">
+        <button className={tab === "visits" ? "active" : ""} onClick={()=>setTab("visits")}><CalendarDays size={17}/> Scheduled Visits</button>
+        <button className={tab === "requests" ? "active" : ""} onClick={()=>{setTab("requests");loadRequests();}}><Globe size={17}/> Website Requests {!requestError && !requestLoading && <b>{requests.filter(r=>r.status === "pending").length}</b>}</button>
+      </div>
+      {tab === "requests" ? <section className="site-visits-panel">
+        <div className="sv-record-title"><h2>Website Requests</h2><button className="site-visits-secondary" onClick={loadRequests}><RefreshCw size={16}/> Refresh</button></div>
+        <div className="svr-filters">
+          <input aria-label="Search requests" placeholder="Search visitor, mobile or email..." value={requestSearch} onChange={e=>setRequestSearch(e.target.value)}/>
+          <select aria-label="Venture" value={requestVenture} onChange={e=>setRequestVenture(e.target.value)}><option value="">All Ventures</option>{[...new Set(requests.map(r=>r.venture).filter(Boolean))].map(v=><option key={v}>{v}</option>)}</select>
+          <select aria-label="Request status" value={requestStatus} onChange={e=>setRequestStatus(e.target.value)}><option value="">All Statuses</option>{["pending","confirmed","rejected","completed","cancelled"].map(v=><option key={v} value={v}>{statusLabel(v)}</option>)}</select>
+          <button className="site-visits-secondary" onClick={()=>{setRequestSearch("");setRequestVenture("");setRequestStatus("");}}>Reset</button>
+        </div>
+        {requestLoading ? <div className="site-visits-empty">Loading requests...</div> : requestError ? <div className="site-visits-empty"><h3>Unable to load website requests</h3><p>{requestError}</p></div> : !filteredRequests.length ? <div className="site-visits-empty">No matching website requests.</div> : <div className="site-visits-table-wrap"><table className="site-visits-table"><thead><tr>{["Visitor","Mobile","Venture","Date","Time","Visitors","Status","Action"].map(h=><th key={h}>{h}</th>)}</tr></thead><tbody>{filteredRequests.map(r=><tr key={r.id}><td>{r.full_name}</td><td>{r.mobile}</td><td>{r.venture}</td><td>{formatDate(r.visit_date)}</td><td>{formatTime(r.visit_time)}</td><td>{r.visitors}</td><td><span className={`svr-status ${r.status}`}>{statusLabel(r.status)}</span></td><td><button className="site-visits-secondary" onClick={()=>openRequest(r)}>View</button></td></tr>)}</tbody></table></div>}
+
+      </section> : <section className="site-visits-panel">
         <div className="site-visits-toolbar">
           <div className="site-visits-search">
             <Search size={19} />
@@ -362,11 +444,12 @@ function SiteVisits() {
             )}
           </div>
 
-          <button type="button" className="site-visits-primary" onClick={openForm}>
-            <Plus size={18} />
-            Schedule Site Visit
-          </button>
+          <select aria-label="Status filter" value={statusFilter} onChange={e=>setStatusFilter(e.target.value)}><option value="">All Status</option>{["Scheduled","Completed","Rescheduled","Cancelled"].map(v=><option key={v}>{v}</option>)}</select>
+          <input aria-label="Visit date filter" type="date" value={dateFilter} onChange={e=>setDateFilter(e.target.value)}/>
+          <button className="site-visits-secondary" onClick={load}><RefreshCw size={16}/> Refresh</button>
+          <button className="site-visits-secondary" onClick={()=>{setSearch("");setStatusFilter("");setDateFilter("");}}>Clear</button>
         </div>
+        <div className="sv-record-title"><div><h2>Visit Records</h2><p>Showing {filteredVisits.length} of {visits.length} visits</p></div></div>
 
         {loading ? (
           <div className="site-visits-empty">
@@ -431,7 +514,7 @@ function SiteVisits() {
                           <div>
                             <strong>{displayName}</strong>
                             <small>
-                              {customer.mobile || "Manual visitor"}
+                              {visit.mobile || customer.mobile || "Manual visitor"}
                             </small>
                           </div>
                         </div>
@@ -486,14 +569,16 @@ function SiteVisits() {
                       </td>
 
                       <td>
+                        <div className="sv-actions"><button type="button" className="sv-edit" title="WhatsApp notification" onClick={()=>notifyVisit(visit)}><MessageCircle size={16}/></button><button type="button" className="sv-edit" title="Edit visit" onClick={()=>editVisit(visit)}><Pencil size={16}/></button>
                         <button
                           type="button"
                           className="site-delete-button"
+                          disabled={!!visit.request_id}
                           onClick={() => remove(visit.id)}
                           title="Delete visit"
                         >
                           <Trash2 size={16} />
-                        </button>
+                        </button></div>
                       </td>
                     </tr>
                   );
@@ -502,7 +587,7 @@ function SiteVisits() {
             </table>
           </div>
         )}
-      </section>
+      </section>}
 
 
       {notice.open && (
@@ -607,7 +692,7 @@ function SiteVisits() {
                 <div className="site-visits-modal-kicker">
                   NEW SITE VISIT
                 </div>
-                <h2>Schedule Site Visit</h2>
+                <h2>{editId !== null ? "Edit Site Visit" : "Schedule Site Visit"}</h2>
                 <p>Add a visitor manually or link an existing customer.</p>
               </div>
 
@@ -647,6 +732,7 @@ function SiteVisits() {
                   </div>
                 </label>
 
+                {[["mobile","Mobile"],["alternate_mobile","Alternate Mobile"],["email","Email"],["venture_name","Venture"],["visitors","Visitors"]].map(([key,label])=><label key={key} className="site-form-field"><span>{label}</span><input type={key === "visitors" ? "number" : key === "email" ? "email" : "text"} min={key === "visitors" ? 1 : undefined} value={form[key]} onChange={e=>updateForm(key,e.target.value)}/></label>)}
                 <label className="site-form-field full">
                   <span>Existing Customer (Optional)</span>
 
@@ -765,7 +851,24 @@ function SiteVisits() {
           </div>
         </div>
       )}
+      {confirmation && <div className="svr-overlay"><section className="svr-modal svr-confirm" role="dialog" aria-modal="true" aria-label="Visit notification"><header><h2><CheckCircle2 size={23}/> {confirmation.status === "Cancelled" ? "Site Visit Cancelled" : confirmation.status === "Completed" ? "Site Visit Completed" : "Site Visit Confirmed"}</h2><button onClick={()=>setConfirmation(null)} aria-label="Close"><X size={20}/></button></header><div className="svr-body"><div className="svr-grid svr-visitor-grid">{[["Visitor",confirmation.visitor_name],["Venture",confirmation.venture_name],["Date",formatDate(confirmation.visit_date)],["Time",formatTime(confirmation.visit_time)]].map(([k,v])=><div key={k}><small>{k}</small><strong>{v || "—"}</strong></div>)}</div><h3>Customer Notification</h3><div className="svr-fields"><label>Editable WhatsApp message (if text is missing in WhatsApp, press Ctrl + V)<textarea rows={7} value={message} onChange={e=>setMessage(e.target.value)}/></label></div>{!whatsappLink(confirmation,message) && <p className="svr-error">A valid Indian mobile number is required.</p>}</div><footer><button onClick={()=>setConfirmation(null)}>Close</button><button onClick={()=>{editVisit(confirmation);setConfirmation(null);}}><Pencil size={16}/> Edit Visit</button><button className="approve" disabled={!message.trim() || !whatsappLink(confirmation,message)} onClick={()=>openWhatsAppWithMessage(confirmation,message)}><MessageCircle size={16}/> Open WhatsApp</button></footer></section></div>}
+      {selected && <div className="svr-overlay" onClick={()=>!reviewBusy && setSelected(null)}>
+        <section className="svr-modal" role="dialog" aria-modal="true" aria-labelledby="svr-title" onClick={e=>e.stopPropagation()}>
+          <header><h2 id="svr-title"><CalendarDays size={23}/> Site Visit Request Details</h2><span className={`svr-status ${selected.status}`}>{statusLabel(selected.status)}</span><button aria-label="Close" disabled={reviewBusy} onClick={()=>setSelected(null)}><X size={20}/></button></header>
+          <div className="svr-body">
+            <h3><UserRound size={17}/> Visitor Information</h3><div className="svr-grid svr-visitor-grid">{[["Full Name",selected.full_name],["Mobile Number",selected.mobile],["Alternate Mobile",selected.alternate_mobile],["Email Address",selected.email]].map(([k,v])=><div key={k}><small>{k}</small><strong>{v || "—"}</strong></div>)}</div>
+            <div className="svr-contact"><a href={`tel:${String(selected.mobile || "").replace(/[^+0-9]/g,"")}`}><Phone size={15}/> Call Visitor</a>{whatsappLink(selected) && <a href={whatsappLink(selected) || "#"} onClick={e=>{e.preventDefault(); const linked=visits.find(v=>v.request_id===selected.id); if (["confirmed","completed","cancelled"].includes(selected.status) && linked) {setSelected(null); notifyVisit(linked); return;} const state=selected.status; const text=`Dear ${selected.full_name},\n\nYour site visit request with R Dream Infra Developers is ${state === "confirmed" ? "confirmed" : state === "pending" ? "awaiting confirmation" : state === "rejected" ? "not approved" : state}.\n\nVenture: ${selected.venture}\nDate: ${formatDate(selected.visit_date)}\nTime: ${formatTime(selected.visit_time)}\nVisitors: ${selected.visitors || 1}\n\nThank you for choosing R Dream Infra Developers.`; openWhatsAppWithMessage(selected,text);}}><MessageCircle size={16}/> WhatsApp</a>}</div>
+            <h3><MapPin size={17}/> Visit Information</h3><div className="svr-grid svr-visit-grid">{[["Venture",selected.venture],["Visit Date",formatDate(selected.visit_date)],["Visit Time",formatTime(selected.visit_time)],["Pickup Point",selected.pickup_point],["Visitors",selected.visitors],["Customer Consent",selected.consent ? "Accepted":"Not accepted"]].map(([k,v])=><div key={k}><small>{k}</small><strong className={k === "Customer Consent" ? (selected.consent ? "svr-consent accepted" : "svr-consent") : undefined}>{k === "Customer Consent" && <ShieldCheck size={14}/>} {v ?? "—"}</strong></div>)}</div>
+            <h3><ClipboardList size={17}/> Admin Review</h3>
+            {selected.status === "pending" ? <><div className="svr-fields"><label>Assigned Staff<input value={staff} disabled={reviewBusy} onChange={e=>setStaff(e.target.value)} placeholder="Enter staff name"/></label><label>Admin Remarks<textarea value={remarks} disabled={reviewBusy} onChange={e=>setRemarks(e.target.value)} placeholder="Remarks or rejection reason"/></label></div>{rescheduling && <div className="svr-fields"><label>New Date<input type="date" min={todayIST()} value={newDate} onChange={e=>setNewDate(e.target.value)} disabled={reviewBusy}/></label><label>New Time<input type="time" value={newTime} onChange={e=>setNewTime(e.target.value)} disabled={reviewBusy}/></label></div>}</> : <p>{selected.admin_remarks || "No remarks"}</p>}
+            {reviewError && <p role="alert" className="svr-error">{reviewError}</p>}
+          </div>
+          <footer>{["confirmed","completed","cancelled"].includes(selected.status) && <button disabled={reviewBusy} onClick={()=>{const v=visits.find(v=>v.request_id===selected.id); if(!v){setReviewError("Linked visit not found. Refresh scheduled visits.");return;} setSelected(null);editVisit(v);}}><Pencil size={16}/> Edit Visit</button>}<button disabled={reviewBusy} onClick={()=>setSelected(null)}>Close</button>{selected.status === "pending" && <><button className="reject" disabled={reviewBusy} onClick={()=>review("reject")}><X size={16}/> Reject</button><button className="svr-reschedule" disabled={reviewBusy} onClick={()=>setRescheduling(v=>!v)}><CalendarDays size={16}/>{rescheduling?"Cancel change":"Reschedule"}</button><button className="approve" disabled={reviewBusy} onClick={()=>review(rescheduling?"reschedule":"approve")}><CheckCircle2 size={16}/>{reviewBusy?"Saving...":rescheduling?"Confirm New Time":"Approve"}</button></>}</footer>
+        </section>
+      </div>}
     </div>
+    </div>
+    </>
   );
 }
 

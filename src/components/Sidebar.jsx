@@ -1,12 +1,6 @@
-import "./Sidebar.css";
 
-import {
-  Link,
-  useLocation,
-  useNavigate,
-} from "react-router-dom";
-
-import { supabase } from "../services/supabase";
+import { useEffect, useRef, useState } from "react";
+import { Link, useLocation } from "react-router-dom";
 
 import {
   LayoutDashboard,
@@ -17,20 +11,21 @@ import {
   MapPin,
   BellRing,
   FolderOpen,
-  UserCircle,
-  Settings,
-  LogOut,
-  X,
   Download,
   CheckCircle2,
   Trash2,
   Target,
+  ChevronDown,
+  Menu,
+  X,
+  BarChart3,
+  ClipboardList,
+  Globe,
 } from "lucide-react";
 
+import "./Sidebar.css";
 
-// ==========================================
-// SIDEBAR MENU
-// ==========================================
+/* MAIN NAVIGATION */
 
 const menuItems = [
   {
@@ -38,317 +33,448 @@ const menuItems = [
     icon: LayoutDashboard,
     path: "/dashboard",
   },
-
-  // ==========================================
-  // LEAD MANAGEMENT
-  // ==========================================
-
   {
     name: "Leads",
     icon: Target,
     path: "/leads",
   },
-
   {
     name: "Customers",
     icon: Users,
     path: "/customers",
   },
-
   {
     name: "Plots",
     icon: MapPinned,
     path: "/plots",
   },
-
   {
     name: "Layout Map",
     icon: MapPin,
     path: "/layout-map",
   },
-
   {
     name: "Bookings",
     icon: CalendarDays,
     path: "/bookings",
+    dropdown: true,
   },
-
   {
     name: "Payments",
     icon: CreditCard,
     path: "/payments",
   },
-
-  // ==========================================
-  // REGISTRATION COMPLETED
-  // ==========================================
-
-  {
-    name: "Registration Completed",
-    icon: CheckCircle2,
-    path: "/registration-completed",
-  },
-
-  // ==========================================
-  // SITE VISITS
-  // ==========================================
-
   {
     name: "Site Visits",
     icon: MapPin,
     path: "/site-visits",
   },
+];
 
-  // ==========================================
-  // FOLLOW-UPS
-  // ==========================================
+/* BOOKING MANAGEMENT */
 
+const bookingItems = [
+  {
+    name: "All Bookings",
+    icon: CalendarDays,
+    path: "/bookings",
+  },
+  {
+    name: "Booking Requests",
+    icon: ClipboardList,
+    path: "/booking-requests",
+  },
+];
+
+/* MANAGEMENT OPTIONS */
+
+const moreItems = [
+  { name: "Website Management", icon: Globe, path: "/website-management" },
+  {
+    name: "Registration Completed",
+    icon: CheckCircle2,
+    path: "/registration-completed",
+  },
   {
     name: "Follow-ups",
     icon: BellRing,
     path: "/follow-ups",
   },
-
-  // ==========================================
-  // BACKUP & EXPORT
-  // ==========================================
-
-  {
-    name: "Backup & Export",
-    icon: Download,
-    path: "/backup-export",
-  },
-
-  // ==========================================
-  // RECYCLE BIN
-  // ==========================================
-
-  {
-    name: "Recycle Bin",
-    icon: Trash2,
-    path: "/recycle-bin",
-  },
-
-  // ==========================================
-  // DOCUMENTS
-  // ==========================================
-
   {
     name: "Documents",
     icon: FolderOpen,
     path: "/documents",
   },
-
-  // ==========================================
-  // ADMIN PROFILE
-  // ==========================================
-
   {
-    name: "Admin Profile",
-    icon: UserCircle,
-    path: "/admin-profile",
-  },
-
-  // ==========================================
-  // SETTINGS
-  // ==========================================
-
-  {
-    name: "Settings",
-    icon: Settings,
-    path: "/settings",
+    name: "Reports & Analytics",
+    icon: BarChart3,
+    path: "/reports",
   },
 ];
 
+/* SYSTEM MANAGEMENT */
 
-// ==========================================
-// SIDEBAR COMPONENT
-// ==========================================
+const systemItems = [
+  {
+    name: "Backup & Export",
+    icon: Download,
+    path: "/backup-export",
+  },
+  {
+    name: "Recycle Bin",
+    icon: Trash2,
+    path: "/recycle-bin",
+  },
+];
 
-export default function Sidebar({
-  isOpen,
-  setIsOpen,
-}) {
+export default function Sidebar() {
   const location = useLocation();
-  const navigate = useNavigate();
+  const navigationRef = useRef(null);
 
+  const [showMore, setShowMore] = useState(false);
+  const [showBookings, setShowBookings] = useState(false);
+  const [mobileOpen, setMobileOpen] = useState(false);
 
-  // ==========================================
-  // LOGOUT
-  // ==========================================
+  /* CLOSE ALL MENUS */
 
-  const handleLogout = async () => {
-    try {
-      await supabase.auth.signOut();
+  function closeMenus() {
+    setShowMore(false);
+    setShowBookings(false);
+    setMobileOpen(false);
+  }
 
-      navigate("/");
-    } catch (error) {
-      console.error(
-        "Logout error:",
-        error
+  /* CLOSE MENU ON PAGE CHANGE */
+
+  useEffect(() => {
+    closeMenus();
+  }, [location.pathname]);
+
+  /* CLOSE ON OUTSIDE CLICK */
+
+  useEffect(() => {
+    function handleEscape(event) {
+      if (event.key === "Escape") {
+        closeMenus();
+      }
+    }
+
+    function handleOutsideClick(event) {
+      if (
+        navigationRef.current &&
+        !navigationRef.current.contains(event.target)
+      ) {
+        closeMenus();
+      }
+    }
+
+    document.addEventListener(
+      "keydown",
+      handleEscape
+    );
+
+    document.addEventListener(
+      "pointerdown",
+      handleOutsideClick
+    );
+
+    return () => {
+      document.removeEventListener(
+        "keydown",
+        handleEscape
       );
 
-      navigate("/");
-    }
-  };
+      document.removeEventListener(
+        "pointerdown",
+        handleOutsideClick
+      );
+    };
+  }, []);
 
+  /* ACTIVE PAGE */
 
-  // ==========================================
-  // CLOSE MOBILE MENU
-  // ==========================================
+  function isActive(path) {
+    return (
+      location.pathname === path ||
+      location.pathname.startsWith(`${path}/`) ||
+      (
+        path === "/customers" &&
+        (
+          location.pathname.startsWith("/customer/") ||
+          location.pathname.startsWith("/edit-customer/")
+        )
+      ) ||
+      (
+        path === "/bookings" &&
+        location.pathname.startsWith("/book/")
+      ) ||
+      (
+        path === "/payments" &&
+        (
+          location.pathname.startsWith("/add-payment/") ||
+          location.pathname === "/receipt"
+        )
+      )
+    );
+  }
 
-  const closeMobileMenu = () => {
-    if (
-      window.innerWidth <= 768 &&
-      setIsOpen
-    ) {
-      setIsOpen(false);
-    }
-  };
+  const bookingActive = bookingItems.some(
+    (item) => isActive(item.path)
+  );
 
+  const dropdownItems = [
+    ...moreItems,
+    ...systemItems,
+  ];
 
-  // ==========================================
-  // RENDER
-  // ==========================================
+  const allItems = [
+    ...bookingItems,
+    ...menuItems.filter(
+      (item) => !item.dropdown
+    ),
+    ...dropdownItems,
+  ];
 
-  return (
-    <>
-      {/* ======================================
-          MOBILE OVERLAY
-      ====================================== */}
+  const currentPage = allItems.find(
+    (item) => isActive(item.path)
+  );
 
-      {isOpen && (
-        <div
-          className="sidebar-mobile-overlay"
-          onClick={() =>
-            setIsOpen?.(false)
-          }
-          aria-hidden="true"
-        />
-      )}
+  const currentPageName =
+    currentPage?.name ||
+    (
+      location.pathname === "/admin-profile"
+        ? "Admin Profile"
+        : location.pathname === "/settings"
+        ? "Settings"
+        : "Admin Workspace"
+    );
 
+  /* RENDER NAVIGATION LINK */
 
-      {/* ======================================
-          SIDEBAR
-      ====================================== */}
+  function renderLink(item) {
+    const Icon = item.icon;
+    const active = isActive(item.path);
 
-      <aside
-        className={`sidebar ${
-          isOpen
-            ? "sidebar-open"
-            : ""
+    return (
+      <Link
+        key={item.path}
+        to={item.path}
+        className={`rd-admin-nav-link ${
+          active ? "active" : ""
         }`}
+        aria-current={active ? "page" : undefined}
+        onClick={closeMenus}
       >
+        <Icon size={18} strokeWidth={1.9} />
 
-        {/* ======================================
-            BRAND
-        ====================================== */}
+        <span>{item.name}</span>
+      </Link>
+    );
+  }
 
-        <div className="sidebar-brand">
+  /* DESKTOP BOOKING DROPDOWN */
 
-          <div className="sidebar-brand-name">
-            R Dream
-          </div>
-
-          <div className="sidebar-brand-subtitle">
-            Infra Developers
-          </div>
-
-        </div>
-
-
-        {/* ======================================
-            MOBILE CLOSE BUTTON
-        ====================================== */}
-
+  function renderBookingDropdown() {
+    return (
+      <div
+        className="rd-admin-booking-wrapper"
+        key="booking-dropdown"
+      >
         <button
           type="button"
-          className="sidebar-close"
-          onClick={() =>
-            setIsOpen?.(false)
-          }
-          aria-label="Close menu"
-        >
-          <X size={20} />
-        </button>
+          className={`rd-admin-nav-link rd-admin-booking-btn ${
+            bookingActive ? "active" : ""
+          }`}
+          aria-expanded={showBookings}
+          aria-controls="rd-booking-menu"
+          onClick={() => {
+            setShowMore(false);
 
-
-        {/* ======================================
-            NAVIGATION
-        ====================================== */}
-
-        <nav
-          className="sidebar-nav"
-          aria-label="Main navigation"
-        >
-
-          {menuItems.map((item) => {
-
-            const Icon = item.icon;
-
-            const isActive =
-              location.pathname ===
-                item.path ||
-              (
-                item.path !==
-                  "/dashboard" &&
-                location.pathname.startsWith(
-                  `${item.path}/`
-                )
-              );
-
-            return (
-              <Link
-                key={item.path}
-                to={item.path}
-                onClick={
-                  closeMobileMenu
-                }
-                className={`sidebar-link ${
-                  isActive
-                    ? "active"
-                    : ""
-                }`}
-              >
-
-                <Icon
-                  size={19}
-                  strokeWidth={2}
-                />
-
-                <span>
-                  {item.name}
-                </span>
-
-              </Link>
+            setShowBookings(
+              (previous) => !previous
             );
-          })}
-
-        </nav>
-
-
-        {/* ======================================
-            LOGOUT
-        ====================================== */}
-
-        <button
-          type="button"
-          className="sidebar-logout"
-          onClick={handleLogout}
+          }}
         >
-
-          <LogOut
-            size={19}
-            strokeWidth={2}
+          <CalendarDays
+            size={18}
+            strokeWidth={1.9}
           />
 
-          <span>
-            Logout
-          </span>
+          <span>Bookings</span>
 
+          <ChevronDown
+            size={13}
+            className={
+              showBookings
+                ? "rd-booking-chevron rotated"
+                : "rd-booking-chevron"
+            }
+          />
         </button>
 
-      </aside>
-    </>
+        {showBookings && (
+          <div
+            className="rd-admin-booking-dropdown"
+            id="rd-booking-menu"
+          >
+            <div className="rd-admin-dropdown-label">
+              BOOKING MANAGEMENT
+            </div>
+
+            {bookingItems.map(renderLink)}
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  return (
+    <header
+      className="rd-admin-navigation"
+      ref={navigationRef}
+    >
+      <div className="rd-admin-nav-inner">
+
+        {/* DESKTOP NAVIGATION */}
+
+        <nav
+          className="rd-admin-desktop-nav"
+          aria-label="Main navigation"
+        >
+          {menuItems.map((item) =>
+            item.dropdown
+              ? renderBookingDropdown()
+              : renderLink(item)
+          )}
+
+          {/* MORE MENU */}
+
+          <div className="rd-admin-more-wrapper">
+            <button
+              type="button"
+              className={`rd-admin-nav-link rd-admin-more-btn ${
+                dropdownItems.some(
+                  (item) => isActive(item.path)
+                )
+                  ? "active"
+                  : ""
+              }`}
+              aria-expanded={showMore}
+              aria-controls="rd-more-menu"
+              onClick={() => {
+                setShowBookings(false);
+
+                setShowMore(
+                  (previous) => !previous
+                );
+              }}
+            >
+              <span>More</span>
+
+              <ChevronDown
+                size={16}
+                className={
+                  showMore ? "rotated" : ""
+                }
+              />
+            </button>
+
+            {showMore && (
+              <div
+                className="rd-admin-more-dropdown"
+                id="rd-more-menu"
+              >
+                <div className="rd-admin-dropdown-label">
+                  MANAGEMENT
+                </div>
+
+                {moreItems.map(renderLink)}
+
+                <div className="rd-admin-dropdown-divider" />
+
+                <div className="rd-admin-dropdown-label">
+                  SYSTEM MANAGEMENT
+                </div>
+
+                {systemItems.map(renderLink)}
+              </div>
+            )}
+          </div>
+        </nav>
+
+        {/* MOBILE CURRENT PAGE */}
+
+        <div className="rd-admin-mobile-title">
+          {currentPageName}
+        </div>
+
+        {/* MOBILE MENU BUTTON */}
+
+        <button
+          type="button"
+          className="rd-admin-mobile-toggle"
+          aria-label={
+            mobileOpen
+              ? "Close navigation"
+              : "Open navigation"
+          }
+          aria-expanded={mobileOpen}
+          aria-controls="rd-mobile-menu"
+          onClick={() => {
+            setShowMore(false);
+            setShowBookings(false);
+
+            setMobileOpen(
+              (previous) => !previous
+            );
+          }}
+        >
+          {mobileOpen ? (
+            <X size={20} />
+          ) : (
+            <Menu size={20} />
+          )}
+
+          <span>
+            {mobileOpen ? "Close" : "Menu"}
+          </span>
+        </button>
+      </div>
+
+      {/* MOBILE NAVIGATION */}
+
+      {mobileOpen && (
+        <nav
+          id="rd-mobile-menu"
+          className="rd-admin-mobile-nav"
+          aria-label="Mobile navigation"
+        >
+          <div className="rd-admin-mobile-section">
+            MAIN NAVIGATION
+          </div>
+
+          {menuItems
+            .filter((item) => !item.dropdown)
+            .map(renderLink)}
+
+          <div className="rd-admin-mobile-section">
+            BOOKING MANAGEMENT
+          </div>
+
+          {bookingItems.map(renderLink)}
+
+          <div className="rd-admin-mobile-section">
+            MANAGEMENT
+          </div>
+
+          {moreItems.map(renderLink)}
+
+          <div className="rd-admin-mobile-section">
+            SYSTEM MANAGEMENT
+          </div>
+
+          {systemItems.map(renderLink)}
+        </nav>
+      )}
+    </header>
   );
 }

@@ -983,3 +983,35 @@
     transition-duration: .01ms !important;
   }
 }
+
+/* Compact daily register — R Dream navy and champagne gold */
+.bookings-unique-page {padding:20px 24px 32px; min-height:0; background:#081421; font-family:Poppins,Inter,sans-serif; --booking-gold:#f5d58b;}
+.booking-day-panel,.booking-daily-summary {position:relative;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px;border:1px solid #354b60;border-radius:12px;background:linear-gradient(110deg,#10283b,#071725);margin-bottom:14px;}
+.booking-day-info,.booking-day-actions,.booking-daily-summary h3 {display:flex;align-items:center;gap:12px;}
+.booking-day-icon {display:grid;place-items:center;width:64px;height:64px;flex-shrink:0;border-radius:50%;background:linear-gradient(145deg,#142b3c,#70531d);color:#f5d58b;}
+.booking-day-info span {font-size:11px;font-weight:700;letter-spacing:1.2px;color:#f5d58b;}
+.booking-day-info h1 {font-size:26px;line-height:1.25;margin:3px 0;color:#fff;}
+.booking-day-info p {font-size:12px;margin:0;color:#b9c9da;}
+.booking-day-actions {flex-wrap:wrap;gap:8px;}
+.booking-day-actions button,.booking-day-actions input,.booking-error button {min-height:38px;padding:0 12px;border:1px solid #52687c;border-radius:8px;background:#0b2032;color:#e9eff6;font:600 12px Poppins,Inter,sans-serif;cursor:pointer;color-scheme:dark;}
+.booking-day-actions button.active,.booking-day-actions .new-booking {background:linear-gradient(120deg,#f8da94,#d1a04b);color:#101b26;border-color:#e5bd70;}
+.booking-overview .section-caption,.booking-filter-panel .section-caption,.stat-corner {display:none;}
+.booking-stat-grid {grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;}
+.booking-stat-card {min-height:90px;padding:13px;border-radius:11px;}
+.booking-stat-card strong {font-size:24px;overflow-wrap:anywhere;}
+.booking-stat-card small {font-size:10px;}
+.booking-stat-card.purple {background:linear-gradient(120deg,#561b37,#28172e);border-color:#9d3659;}
+.booking-filter-panel {padding:10px;border-radius:11px;margin:12px 0;}
+.booking-filter-grid {grid-template-columns:minmax(180px,2fr) repeat(3,minmax(110px,1fr)) repeat(3,auto);gap:8px;}
+.booking-records {border-radius:12px;border-color:#354b60;}
+.booking-record-header {padding:13px 16px;}
+.booking-record-header h2 {font-size:20px;color:#f5d58b;}
+.booking-table th {color:#f5d58b;background:#102638;white-space:nowrap;}
+.booking-table td {padding:10px 9px;}
+.booking-daily-summary {margin-top:14px;margin-bottom:0;border-color:#b18b4a;flex-wrap:wrap;font-size:13px;}
+.booking-daily-summary h3 {font-size:15px;color:#f5d58b;margin:0;}
+.booking-daily-summary h3 small {font-weight:400;}
+.booking-daily-summary b {margin-left:5px;color:#fff;}
+.booking-error {padding:12px;margin-bottom:12px;background:#491f2b;border-radius:8px;color:#ffd5d5;}
+@media(max-width:1200px){.booking-day-panel{flex-wrap:wrap}.booking-filter-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.booking-search{grid-column:1/-1}}
+@media(max-width:760px){.bookings-unique-page{padding:12px 10px}.booking-day-panel{padding:12px;gap:12px}.booking-day-info h1{font-size:21px}.booking-day-icon{width:45px;height:45px}.booking-day-icon svg{width:24px}.booking-day-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%}.booking-day-actions button,.booking-day-actions input{min-width:0;padding:0 6px;font-size:11px}.booking-day-actions input{grid-column:span 2;width:100%}.booking-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.booking-stat-card{min-height:85px;padding:9px;gap:7px}.booking-stat-card strong{font-size:18px}.booking-stat-card span{font-size:11px}.booking-stat-icon{width:32px;height:32px;flex:0 0 32px}.booking-filter-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.booking-search{grid-column:1/-1}.booking-daily-summary{display:grid;grid-template-columns:1fr;gap:9px}.booking-record-header{padding:10px}.booking-table-scroll{overflow-x:auto}}

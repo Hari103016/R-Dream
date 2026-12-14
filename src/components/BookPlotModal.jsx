@@ -1,1228 +1,1245 @@
-import { useMemo, useState } from "react";
 
-import { useNavigate } from "react-router-dom";
-
+import { useEffect, useState } from "react";
 import {
-
-  X,
-
-  UserRound,
-
-  Smartphone,
-
-  MapPinned,
-
-  Layers3,
-
-  Ruler,
-
-  CreditCard,
-
-  WalletCards,
-
-  IndianRupee,
-
-  ShieldCheck,
-
-  CheckCircle2,
-
-  Building2,
-
+  X, CalendarDays, Layers3, UserRound,
+  UserPlus, Users, WalletCards, CheckCircle2,
+  Building2, MapPin, Ruler, Compass,
+  IndianRupee, Coins, Pencil, Phone,
+  CreditCard, Settings, ChevronDown,
+  FileText, Scale
 } from "lucide-react";
 
 import { toast } from "react-toastify";
-
 import { supabase } from "../services/supabase";
-
+import BookingSuccessPopup from "./BookingSuccessPopup";
 import "./BookPlotModal.css";
 
-import BookingSuccessPopup from "./BookingSuccessPopup";
+const money = (value) =>
+  "₹" + Number(value || 0).toLocaleString("en-IN");
 
-const REGISTRATION_RATE = 210;
+const today = () => {
+  const date = new Date();
 
-function BookPlotModal({ plot, selectedPlots = [], onClose }) {
+  return new Date(
+    date.getTime() - date.getTimezoneOffset() * 60000
+  ).toISOString().slice(0, 10);
+};
 
-  const bookingPlots =
+const emptyCustomer = {
+  name: "",
+  mobile: "",
+  address: "",
+  alternate_mobile: "",
+  email: ""
+};
 
-    selectedPlots.length > 0
+const preparePlot = (plot) => ({
+  ...plot,
+  plot_size: plot.plot_size ?? plot.size ?? 0,
+  rate: plot.rate ?? 0,
+  price: plot.price ?? 0,
+  facing: plot.facing || "",
+  road_width: plot.road_width || ""
+});
 
-      ? selectedPlots
+export default function BookPlotModal({
+  plot,
+  selectedPlots = [],
+  onClose
+}) {
 
-      : plot
+  const initialPlots = selectedPlots.length
+    ? selectedPlots
+    : plot ? [plot] : [];
 
-        ? [plot]
-
-        : [];
-
-  const [customer, setCustomer] = useState({
-
-    name: "",
-
-    mobile: "",
-
-    address: "",
-
-    advance: "",
-
-    payment_mode: "Cash",
-
-  });
-
-  const [loading, setLoading] = useState(false);
-
-  const [confirmed, setConfirmed] = useState(false);
-
-  const [successData, setSuccessData] = useState(null);
-
-  const navigate = useNavigate();
-
-  const totalAmount = useMemo(
-
-    () =>
-
-      bookingPlots.reduce(
-
-        (sum, item) => sum + Number(item.price || 0),
-
-        0
-
-      ),
-
-    [bookingPlots]
-
+  const [rows, setRows] = useState(
+    initialPlots.map(preparePlot)
   );
 
-  const totalPlotSize = useMemo(
-
-    () =>
-
-      bookingPlots.reduce((sum, item) => {
-
-        const rawSize = String(item.plot_size ?? item.size ?? 0);
-
-        const size = Number(rawSize.replace(/[^0-9.]/g, "")) || 0;
-
-        return sum + size;
-
-      }, 0),
-
-    [bookingPlots]
-
+  const [venture, setVenture] = useState(
+    String(initialPlots[0]?.venture_id ?? "")
   );
 
-  const registrationAmount = totalPlotSize * REGISTRATION_RATE;
+  const [ventures, setVentures] = useState([]);
+  const [available, setAvailable] = useState([]);
+  const [customers, setCustomers] = useState([]);
 
-  const totalPayableAmount = totalAmount + registrationAmount;
+  const [type, setType] = useState("new");
+  const [cid, setCid] = useState("");
+  const [person, setPerson] = useState(emptyCustomer);
 
-  const advance = Number(customer.advance || 0);
+  const [date, setDate] = useState(today);
+  const [status, setStatus] = useState("Booked");
+  const [regStatus, setRegStatus] = useState("Pending");
+  const [mode, setMode] = useState("Cash");
+  const [notes, setNotes] = useState("");
 
-  const balance = Math.max(totalPayableAmount - advance, 0);
+  const [include, setInclude] = useState(true);
+  const [regRate, setRegRate] = useState("210");
+  const [discount, setDiscount] = useState("0");
+  const [advance, setAdvance] = useState("");
 
-  const plotNumbers = bookingPlots
+  const [manual, setManual] = useState(false);
+  const [agreed, setAgreed] = useState("");
 
-    .map((item) => item.plot_no)
+  const [editProperty, setEditProperty] = useState(false);
+  const [advanced, setAdvanced] = useState(false);
 
+  const [busy, setBusy] = useState(false);
+  const [success, setSuccess] = useState(false);
+  const [ready, setReady] = useState(false);
+
+  // Load database details
+
+  useEffect(() => {
+    let active = true;
+
+    async function loadData() {
+      try {
+        const results = await Promise.all([
+          supabase
+            .from("ventures")
+            .select("id,village,phase_name"),
+
+          supabase
+            .from("plots")
+            .select("*")
+            .eq("status", "Available")
+            .is("customer_id", null),
+
+          supabase
+            .from("customers")
+            .select(
+              "id,name,mobile,address,venture_id,alternate_mobile,email"
+            )
+        ]);
+
+        if (!active) return;
+
+        const failed = results.find(
+          (result) => result.error
+        );
+
+        if (failed) throw failed.error;
+
+        setVentures(results[0].data || []);
+        setAvailable(results[1].data || []);
+        setCustomers(results[2].data || []);
+        setReady(true);
+
+      } catch (error) {
+        if (active) {
+          toast.error(error.message);
+        }
+      }
+    }
+
+    loadData();
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  // Payment calculations
+
+  const size = rows.reduce(
+    (sum, item) => sum + Number(item.plot_size || 0),
+    0
+  );
+
+  const base = rows.reduce(
+    (sum, item) => sum + Number(item.price || 0),
+    0
+  );
+
+  const registration = include
+    ? size * Number(regRate)
+    : 0;
+
+  const total = manual
+    ? Number(agreed)
+    : base + registration - Number(discount);
+
+  const advanceAmount = Number(advance || 0);
+  const balance = total - advanceAmount;
+
+  const currentVenture = ventures.find(
+    (item) => String(item.id) === venture
+  );
+
+  const ventureName = currentVenture
+    ? `${currentVenture.village || ""} – ${
+        currentVenture.phase_name || ""
+      }`
+    : "Selected venture";
+
+  const plotNumbers = rows
+    .map((item) => `#${item.plot_no}`)
     .join(", ");
 
-  const plotSizes = bookingPlots
+  const facing = [
+    ...new Set(
+      rows.map((item) => item.facing).filter(Boolean)
+    )
+  ].join(", ");
 
-    .map((item) => {
+  const rates = [
+    ...new Set(
+      rows.map((item) => Number(item.rate || 0))
+    )
+  ];
 
-      const size = item.plot_size ?? item.size ?? "-";
+  const rateDisplay = rates.length === 1
+    ? money(rates[0])
+    : rates.length ? "Multiple rates" : "—";
 
-      return /sq\.?\s*yd/i.test(String(size))
+  // Customer details
 
-        ? String(size)
-
-        : `${size} Sq.Yds`;
-
-    })
-
-    .join(", ");
-
-  function handleChange(event) {
-
-    const { name, value } = event.target;
-
-    setCustomer((previous) => ({
-
+  function updatePerson(key, value) {
+    setPerson((previous) => ({
       ...previous,
-
-      [name]:
-
-        name === "advance"
-
-          ? value.replace(/[^0-9]/g, "")
-
-          : value,
-
+      [key]: value
     }));
-
   }
 
-  async function bookPlot() {
+  function pickCustomer(id) {
+    setCid(id);
 
-    if (loading || successData) return;
+    const customer = customers.find(
+      (item) => String(item.id) === id
+    );
 
-    const name = customer.name.trim();
+    setPerson(
+      customer
+        ? {
+            name: customer.name || "",
+            mobile: customer.mobile || "",
+            address: customer.address || "",
+            alternate_mobile:
+              customer.alternate_mobile || "",
+            email: customer.email || ""
+          }
+        : { ...emptyCustomer }
+    );
+  }
 
-    const mobile = customer.mobile.trim();
+  // Edit property details
 
-    if (!name) {
+  function changePlot(id, key, value) {
+    setRows((previous) =>
+      previous.map((item) => {
 
-      toast.error("Enter Customer Name");
+        if (String(item.id) !== String(id)) {
+          return item;
+        }
 
+        const updated = {
+          ...item,
+          [key]: value
+        };
+
+        if (key === "rate" || key === "plot_size") {
+          updated.price =
+            Number(updated.rate) *
+            Number(updated.plot_size);
+        }
+
+        return updated;
+      })
+    );
+  }
+
+  function addPlot(id) {
+    const selected = available.find(
+      (item) => String(item.id) === id
+    );
+
+    if (!selected) return;
+
+    setRows((previous) => {
+      if (
+        previous.some(
+          (item) => String(item.id) === id
+        )
+      ) {
+        return previous;
+      }
+
+      return [...previous, preparePlot(selected)];
+    });
+  }
+
+  // Reusable input
+
+  const field = (
+    label,
+    value,
+    onChange,
+    options = {},
+    Icon = null
+  ) => (
+    <label className="qb-field">
+      <span>{label}</span>
+
+      <div className="qb-input-wrap">
+        {Icon && <Icon size={17} />}
+
+        <input
+          value={value}
+          onChange={(event) =>
+            onChange(event.target.value)
+          }
+          {...options}
+        />
+      </div>
+    </label>
+  );
+
+  // Reusable dropdown
+
+  const select = (
+    label,
+    value,
+    onChange,
+    options,
+    Icon = null
+  ) => (
+    <label className="qb-field">
+      <span>{label}</span>
+
+      <div className="qb-input-wrap">
+        {Icon && <Icon size={17} />}
+
+        <select
+          value={value}
+          onChange={(event) =>
+            onChange(event.target.value)
+          }
+        >
+          {options.map(([key, text]) => (
+            <option key={key} value={key}>
+              {text}
+            </option>
+          ))}
+        </select>
+      </div>
+    </label>
+  );
+
+  const choices = (items) =>
+    items.map((item) => [item, item]);
+
+  // Property information card
+
+  const propertyItem = (Icon, label, value) => (
+    <div className="qb-property-item">
+      <div className="qb-property-icon">
+        <Icon size={20} />
+      </div>
+
+      <div>
+        <span>{label}</span>
+        <strong>{value}</strong>
+      </div>
+    </div>
+  );
+
+  // Confirm booking
+
+  async function saveBooking() {
+    if (busy) return;
+
+    if (!ready) {
+      toast.error("Booking details are not loaded");
       return;
-
     }
 
-    if (!mobile) {
-
-      toast.error("Enter Mobile Number");
-
-      return;
-
-    }
-
-    if (!/^[0-9]{10}$/.test(mobile)) {
-
-      toast.error("Enter a valid 10-digit mobile number");
-
-      return;
-
-    }
-
-    if (bookingPlots.length === 0) {
-
+    if (!rows.length || !venture) {
       toast.error("Select at least one plot");
-
       return;
-
     }
 
-    if (advance > totalPayableAmount) {
-
-      toast.error("Advance cannot be greater than Total Payable Amount");
-
+    if (type === "existing" && !cid) {
+      toast.error("Select an existing customer");
       return;
-
     }
 
-    if (!confirmed) {
-
-      toast.error("Please confirm the booking details.");
-
+    if (!person.name.trim()) {
+      toast.error("Enter customer name");
       return;
-
     }
 
-    setLoading(true);
+    if (!/^\d{10}$/.test(person.mobile)) {
+      toast.error("Enter a valid 10-digit mobile number");
+      return;
+    }
+
+    if (
+      person.alternate_mobile &&
+      !/^\d{10}$/.test(person.alternate_mobile)
+    ) {
+      toast.error("Invalid alternate mobile number");
+      return;
+    }
+
+    if (
+      person.email &&
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(person.email)
+    ) {
+      toast.error("Invalid email address");
+      return;
+    }
+
+    if (!date || !mode || !regStatus.trim()) {
+      toast.error("Complete booking settings");
+      return;
+    }
+
+    const invalidPlot = rows.some(
+      (item) =>
+        !Number.isInteger(Number(item.plot_size)) ||
+        Number(item.plot_size) <= 0 ||
+        !Number.isFinite(Number(item.rate)) ||
+        Number(item.rate) < 0 ||
+        !Number.isFinite(Number(item.price)) ||
+        Number(item.price) < 0 ||
+        String(item.venture_id) !== venture
+    );
+
+    if (invalidPlot) {
+      toast.error("Check property details");
+      return;
+    }
+
+    const invalidAmount = [
+      registration,
+      total,
+      advanceAmount,
+      Number(discount),
+      Number(regRate)
+    ].some(
+      (amount) =>
+        !Number.isFinite(amount) || amount < 0
+    );
+
+    if (invalidAmount) {
+      toast.error("Enter valid payment amounts");
+      return;
+    }
+
+    if (advanceAmount > total) {
+      toast.error("Advance cannot exceed total payable");
+      return;
+    }
+
+    setBusy(true);
 
     try {
-
-      const now = new Date().toISOString();
-
-      const plotIds = bookingPlots.map((item) => item.id);
-
-      const newStatus = balance === 0 ? "Sold" : "Booked";
-
-      // Check availability before booking.
-
-      const { data: latestPlots, error: availabilityError } =
-
-        await supabase
-
-          .from("plots")
-
-          .select("id, status")
-
-          .in("id", plotIds);
-
-      if (availabilityError) throw availabilityError;
-
-      if (!latestPlots || latestPlots.length !== plotIds.length) {
-
-        throw new Error(
-
-          "One or more selected plots could not be found."
-
-        );
-
-      }
-
-      const unavailable = latestPlots.some((item) => {
-
-        const status = String(item.status || "").toLowerCase();
-
-        return status === "booked" || status === "sold";
-
-      });
-
-      if (unavailable) {
-
-        toast.error(
-
-          "One or more selected plots are already booked or sold."
-
-        );
-
-        return;
-
-      }
-
-      // Create the customer record.
-
-      const { data: customerData, error: customerError } =
-
-        await supabase
-
-          .from("customers")
-
-          .insert([
-
-            {
-
-              name,
-
-              mobile,
-
-              address: customer.address.trim() || null,
-
-              plot_no: plotNumbers,
-
-              plot_size: plotSizes,
-
-              facing: bookingPlots
-
-                .map((item) => item.facing)
-
-                .join(", "),
-
-              total_amount: totalPayableAmount,
-
-              registration_amount: registrationAmount,
-
-              amount_paid: advance,
-
-              balance,
-
-              booking_date: now,
-
-              venture_id: bookingPlots[0]?.venture_id ?? null,
-
-              registration_status:
-
-                newStatus === "Sold" ? "Completed" : "Pending",
-
-              status: newStatus,
-
-            },
-
-          ])
-
-          .select("id")
-
-          .single();
-
-      if (customerError) throw customerError;
-
-      if (!customerData?.id) {
-
-        throw new Error("Customer was not created.");
-
-      }
-
-      const customerId = customerData.id;
-
-      // Save the advance payment, if any.
-
-      const paymentPromise =
-
-        advance > 0
-
-          ? supabase.from("payments").insert([
-
-              {
-
-                customer_id: customerId,
-
-                amount: advance,
-
-                payment_mode: customer.payment_mode,
-
-                remarks:
-
-                  bookingPlots.length > 1
-
-                    ? "Multiple Plot Booking"
-
-                    : "Booking Advance",
-
-                payment_date: now,
-
-                venture_id: bookingPlots[0]?.venture_id ?? null,
-
-              },
-
-            ])
-
-          : Promise.resolve({ error: null });
-
-      // Update all selected plots.
-
-      const plotUpdatePromise = supabase
-
-        .from("plots")
-
-        .update({
-
-          status: newStatus,
-
-          customer_id: customerId,
-
-        })
-
-        .in("id", plotIds);
-
-      const [paymentResult, plotResult] = await Promise.all([
-
-        paymentPromise,
-
-        plotUpdatePromise,
-
-      ]);
-
-      if (paymentResult.error) throw paymentResult.error;
-
-      if (plotResult.error) throw plotResult.error;
-
-      // Log activity without blocking the confirmation popup.
+      const { error } = await supabase.rpc(
+        "admin_book_plots_full",
+        {
+          p_data: {
+            plots: rows.map((item) => ({
+              id: item.id,
+              plot_size: Number(item.plot_size),
+              facing: item.facing,
+              road_width: item.road_width,
+              rate: Number(item.rate),
+              price: Number(item.price)
+            })),
+
+            venture_id: venture,
+
+            customer_id:
+              type === "existing" ? cid : null,
+
+            ...person,
+
+            booking_date: date,
+            status,
+            registration_status: regStatus,
+            payment_mode: mode,
+            notes,
+
+            registration_amount: registration,
+            total_amount: total,
+            advance: advanceAmount
+          }
+        }
+      );
+
+      if (error) throw error;
+
+      setSuccess(true);
 
       void supabase
-
         .from("activities")
-
         .insert([
-
           {
-
             title: "Plot Booked",
-
-            description: `${name} booked Plot(s): ${plotNumbers}`,
-
-            type: "booking",
-
-          },
-
+            description:
+              `${person.name} booked Plot(s): ` +
+              rows.map((item) => item.plot_no).join(", "),
+            type: "booking"
+          }
         ])
-
         .then(({ error }) => {
-
-          if (error) console.warn("Activity log failed:", error);
-
+          if (error) console.warn(error);
         });
 
-      // Show confirmation only after successful database operations.
-
-      setSuccessData({
-
-        customerId,
-
-        name,
-
-        mobile,
-
-        plotNumbers,
-
-        plotSizes,
-
-        plotAmount: totalAmount,
-
-        registrationAmount,
-
-        totalPayableAmount,
-
-        totalPlotSize,
-
-        advance,
-
-        balance,
-
-        status: newStatus,
-
-      });
-
     } catch (error) {
-
       console.error("Booking failed:", error);
 
-      console.error("Supabase booking error details:", {
-
-        message: error?.message,
-
-        details: error?.details,
-
-        hint: error?.hint,
-
-        code: error?.code,
-
-      });
-
       toast.error(
-
-        error?.message ||
-
-          error?.details ||
-
-          "Booking Failed"
-
+        error.message || "Unable to complete booking"
       );
 
     } finally {
-
-      setLoading(false);
-
+      setBusy(false);
     }
-
   }
 
-  function handleViewCustomer() {
+  // Original success popup
 
-    if (!successData?.customerId) return;
-
-    onClose();
-
-    navigate(`/customer/${successData.customerId}`);
-
-  }
-
-  function handleWhatsApp() {
-
-    if (!successData) return;
-
-    const message = [
-
-      "R DREAM INFRA DEVELOPERS",
-
-      "",
-
-      `Hello ${successData.name},`,
-
-      "",
-
-      `Plot No: ${successData.plotNumbers}`,
-
-      `Plot Size: ${successData.plotSizes}`,
-
-      `Original Plot Amount: ₹${successData.plotAmount.toLocaleString("en-IN")}`,
-
-      `Registration Amount: ₹${successData.registrationAmount.toLocaleString("en-IN")}`,
-
-      `Total Payable Amount: ₹${successData.totalPayableAmount.toLocaleString("en-IN")}`,
-
-      `Advance Paid: ₹${successData.advance.toLocaleString("en-IN")}`,
-
-      `Balance Due: ₹${successData.balance.toLocaleString("en-IN")}`,
-
-      `Status: ${successData.status}`,
-
-      "",
-
-      "Thank You",
-
-    ].join("\n");
-
-    const cleanMobile = successData.mobile.replace(/\D/g, "");
-
-    const whatsappUrl =
-
-      `https://wa.me/91${cleanMobile}?text=${encodeURIComponent(message)}`;
-
-    window.open(whatsappUrl, "_blank", "noopener,noreferrer");
-
-  }
-
-  // Show the animated success popup only after the booking has saved successfully.
-  if (successData) {
+  if (success) {
     return <BookingSuccessPopup onClose={onClose} />;
   }
 
-  // BOOKING FORM
-
   return (
+    <div className="qb-overlay">
 
-    <div
+      <section
+        className="qb-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Book Plot"
+      >
 
-      className="booking-modal-overlay"
+        {/* HEADER */}
 
-      onMouseDown={(event) => {
+        <header className="qb-header">
 
-        if (event.target === event.currentTarget && !loading) {
+          <div className="qb-header-icon">
+            <CalendarDays size={29} />
+          </div>
 
-          onClose();
+          <div className="qb-header-title">
+            <h2>
+              {rows.length === 1
+                ? `Book Plot – #${rows[0].plot_no}`
+                : `Book ${rows.length} Plots`}
+            </h2>
 
-        }
-
-      }}
-
-    >
-
-      <section className="booking-modal" role="dialog" aria-modal="true">
-
-        <header className="booking-modal-header">
-
-          <div className="booking-header-left">
-
-            <div className="booking-brand-mark">R</div>
-
-            <div className="booking-brand-copy">
-
-              <strong>R DREAM</strong>
-
-              <span>INFRA DEVELOPERS</span>
-
-              <small>PLOTS | LAND | INVESTMENTS</small>
-
-            </div>
-
-            <div className="booking-header-divider" />
-
-            <div className="booking-title-copy">
-
-              <span className="booking-kicker">
-
-                PROPERTY MANAGEMENT
-
-              </span>
-
-              <h2>
-
-                {bookingPlots.length > 1 ? (
-
-                  "Book Selected Plots"
-
-                ) : (
-
-                  <>
-
-                    Book <em>Plot</em> #{bookingPlots[0]?.plot_no}
-
-                  </>
-
-                )}
-
-              </h2>
-
-              <p>
-
-                {bookingPlots.length > 1
-
-                  ? `${bookingPlots.length} plots selected for this booking`
-
-                  : "Create a new customer booking"}
-
-              </p>
-
-            </div>
-
+            <p>
+              Register a booking and record payment details
+            </p>
           </div>
 
           <button
-
-            type="button"
-
-            className="booking-close"
-
+            className="qb-close"
             onClick={onClose}
-
-            disabled={loading}
-
-            aria-label="Close booking"
-
+            disabled={busy}
+            aria-label="Close"
           >
-
-            <X size={19} />
-
+            <X size={22} />
           </button>
 
         </header>
 
-        <div className="booking-stepbar" aria-label="Booking steps">
+        {/* MAIN BODY */}
 
-          <div className="booking-step active">
+        <div className="qb-body">
 
-            <span>1</span> Customer Information
+          <fieldset disabled={busy}>
 
-          </div>
+            {/* PROPERTY DETAILS */}
 
-          <i />
+            <section className="qb-panel qb-property">
 
-          <div className="booking-step">
+              <div className="qb-panel-heading">
 
-            <span>2</span> Payment Details
+                <h3>
+                  <Layers3 />
+                  Property Details
+                </h3>
 
-          </div>
+                <button
+                  className="qb-edit-button"
+                  type="button"
+                  onClick={() =>
+                    setEditProperty(!editProperty)
+                  }
+                >
+                  {editProperty
+                    ? <CheckCircle2 size={15} />
+                    : <Pencil size={15} />}
 
-          <i />
-
-          <div className="booking-step">
-
-            <span>3</span> Review &amp; Confirm
-
-          </div>
-
-        </div>
-
-        <div className="booking-modal-body first-style-body">
-
-          <div className="first-style-grid">
-
-            <aside className="plot-details-card">
-
-              <div className="plot-card-heading">
-
-                <div>
-
-                  <span className="plot-card-kicker">PLOT DETAILS</span>
-
-                  <h3>Selected Property</h3>
-
-                </div>
-
-                <span className="plot-status-badge">Available</span>
+                  {editProperty
+                    ? "Done"
+                    : "Edit Property Details"}
+                </button>
 
               </div>
 
-              <div className="plot-detail-list">
+              {!editProperty && (
+                <div className="qb-property-grid">
 
-                <div className="plot-detail-row">
+                  {propertyItem(
+                    Building2,
+                    "Venture / Phase",
+                    ventureName
+                  )}
 
-                  <span className="plot-detail-icon">
+                  {propertyItem(
+                    MapPin,
+                    "Plot No.",
+                    plotNumbers || "—"
+                  )}
 
-                    <MapPinned size={16} />
+                  {propertyItem(
+                    Ruler,
+                    "Size",
+                    `${size} Sq.Yds`
+                  )}
 
-                  </span>
+                  {propertyItem(
+                    Compass,
+                    "Facing",
+                    facing || "—"
+                  )}
 
-                  <div>
+                  {propertyItem(
+                    IndianRupee,
+                    "Rate / Sq.Yd",
+                    rateDisplay
+                  )}
 
-                    <small>Plot Number</small>
+                  {propertyItem(
+                    Coins,
+                    "Plot Amount",
+                    money(base)
+                  )}
 
-                    <strong>{plotNumbers || "-"}</strong>
+                </div>
+              )}
+
+              {/* PROPERTY EDITOR */}
+
+              {editProperty && (
+                <div className="qb-property-editor">
+
+                  <div className="qb-fields">
+
+                    {select(
+                      "Venture / Phase",
+                      venture,
+                      (value) => {
+                        setVenture(value);
+                        setRows([]);
+
+                        if (type === "existing") {
+                          pickCustomer("");
+                        }
+                      },
+                      [
+                        ["", "Select venture"],
+                        ...ventures.map((item) => [
+                          String(item.id),
+                          `${item.village || ""} – ${
+                            item.phase_name || ""
+                          }`
+                        ])
+                      ]
+                    )}
+
+                    {select(
+                      "Add Available Plot",
+                      "",
+                      addPlot,
+                      [
+                        ["", "Select plot"],
+                        ...available
+                          .filter(
+                            (item) =>
+                              String(item.venture_id) === venture &&
+                              !rows.some(
+                                (row) =>
+                                  String(row.id) === String(item.id)
+                              )
+                          )
+                          .map((item) => [
+                            String(item.id),
+                            `Plot #${item.plot_no}`
+                          ])
+                      ]
+                    )}
 
                   </div>
 
+                  {rows.map((item) => (
+                    <div
+                      className="qb-edit-plot"
+                      key={item.id}
+                    >
+
+                      <div className="qb-edit-plot-heading">
+
+                        <strong>
+                          Plot #{item.plot_no}
+                        </strong>
+
+                        <button
+                          type="button"
+                          aria-label="Remove plot"
+                          onClick={() =>
+                            setRows((previous) =>
+                              previous.filter(
+                                (row) => row.id !== item.id
+                              )
+                            )
+                          }
+                        >
+                          <X size={16} />
+                        </button>
+
+                      </div>
+
+                      <div className="qb-edit-fields">
+
+                        {field(
+                          "Size (Sq.Yds)",
+                          item.plot_size,
+                          (value) =>
+                            changePlot(item.id, "plot_size", value),
+                          { type: "number", min: 1 }
+                        )}
+
+                        {field(
+                          "Facing",
+                          item.facing,
+                          (value) =>
+                            changePlot(item.id, "facing", value),
+                          { list: "qb-facing-options" }
+                        )}
+
+                        {field(
+                          "Road Width",
+                          item.road_width,
+                          (value) =>
+                            changePlot(item.id, "road_width", value),
+                          { list: "qb-road-options" }
+                        )}
+
+                        {field(
+                          "Rate / Sq.Yd",
+                          item.rate,
+                          (value) =>
+                            changePlot(item.id, "rate", value),
+                          { type: "number", min: 0 }
+                        )}
+
+                        {field(
+                          "Plot Amount",
+                          item.price,
+                          (value) =>
+                            changePlot(item.id, "price", value),
+                          { type: "number", min: 0 }
+                        )}
+
+                      </div>
+
+                    </div>
+                  ))}
+
+                </div>
+              )}
+
+              <datalist id="qb-facing-options">
+                {[
+                  "North", "South", "East", "West",
+                  "North-East", "North-West",
+                  "South-East", "South-West"
+                ].map((item) => (
+                  <option key={item} value={item} />
+                ))}
+              </datalist>
+
+              <datalist id="qb-road-options">
+                {[
+                  "24 Ft", "30 Ft", "33 Ft",
+                  "40 Ft", "60 Ft"
+                ].map((item) => (
+                  <option key={item} value={item} />
+                ))}
+              </datalist>
+
+            </section>
+
+            {/* CUSTOMER AND PAYMENT SUMMARY */}
+
+            <div className="qb-main-grid">
+
+              {/* CUSTOMER DETAILS */}
+
+              <section className="qb-panel qb-customer">
+
+                <div className="qb-panel-heading">
+                  <h3>
+                    <UserRound />
+                    Customer & Booking Details
+                  </h3>
                 </div>
 
-                <div className="plot-detail-row">
+                <div className="qb-customer-switch">
 
-                  <span className="plot-detail-icon">
+                  <button
+                    type="button"
+                    className={type === "new" ? "active" : ""}
+                    onClick={() => {
+                      if (type !== "new") {
+                        setType("new");
+                        pickCustomer("");
+                      }
+                    }}
+                  >
+                    <UserPlus size={18} />
+                    New Customer
+                  </button>
 
-                    <Ruler size={16} />
-
-                  </span>
-
-                  <div>
-
-                    <small>Plot Size</small>
-
-                    <strong>{plotSizes || "-"}</strong>
-
-                  </div>
-
-                </div>
-
-                <div className="plot-detail-row">
-
-                  <span className="plot-detail-icon">
-
-                    <Layers3 size={16} />
-
-                  </span>
-
-                  <div>
-
-                    <small>Facing</small>
-
-                    <strong>
-
-                      {bookingPlots
-
-                        .map((item) => item.facing || "-")
-
-                        .join(", ")}
-
-                    </strong>
-
-                  </div>
+                  <button
+                    type="button"
+                    className={type === "existing" ? "active" : ""}
+                    onClick={() => {
+                      if (type !== "existing") {
+                        setType("existing");
+                        pickCustomer("");
+                      }
+                    }}
+                  >
+                    <Users size={18} />
+                    Existing Customer
+                  </button>
 
                 </div>
 
-                <div className="plot-detail-row">
-
-                  <span className="plot-detail-icon">
-
-                    <Building2 size={16} />
-
-                  </span>
-
-                  <div>
-
-                    <small>Road Width</small>
-
-                    <strong>
-
-                      {bookingPlots
-
-                        .map(
-
+                {type === "existing" &&
+                  select(
+                    "Select Customer",
+                    cid,
+                    pickCustomer,
+                    [
+                      ["", "Choose customer"],
+                      ...customers
+                        .filter(
                           (item) =>
-
-                            item.road_width || item.roadWidth || "24 Ft"
-
+                            !item.venture_id ||
+                            String(item.venture_id) === venture
                         )
+                        .map((item) => [
+                          String(item.id),
+                          `${item.name} – ${item.mobile}`
+                        ])
+                    ],
+                    Users
+                  )
+                }
 
-                        .join(", ")}
+                <div className="qb-fields">
 
-                    </strong>
+                  {field(
+                    "Customer Name *",
+                    person.name,
+                    (value) => updatePerson("name", value),
+                    {
+                      placeholder: "Enter customer name",
+                      autoComplete: "name"
+                    },
+                    UserRound
+                  )}
 
-                  </div>
+                  {field(
+                    "Mobile Number *",
+                    person.mobile,
+                    (value) =>
+                      updatePerson(
+                        "mobile",
+                        value.replace(/\D/g, "").slice(0, 10)
+                      ),
+                    {
+                      placeholder: "10-digit mobile number",
+                      type: "tel",
+                      inputMode: "numeric",
+                      maxLength: 10
+                    },
+                    Phone
+                  )}
 
                 </div>
 
-                <div className="plot-detail-row">
+                <label className="qb-field">
 
-                  <span className="plot-detail-icon">
+                  <span>Address</span>
 
-                    <IndianRupee size={16} />
+                  <div className="qb-input-wrap qb-textarea">
 
+                    <MapPin size={18} />
+
+                    <textarea
+                      rows={2}
+                      placeholder="Enter customer address"
+                      value={person.address}
+                      onChange={(event) =>
+                        updatePerson("address", event.target.value)
+                      }
+                    />
+
+                  </div>
+
+                </label>
+
+                <div className="qb-fields">
+
+                  {field(
+                    "Advance Amount (₹)",
+                    advance,
+                    setAdvance,
+                    {
+                      type: "number",
+                      min: 0,
+                      step: "0.01",
+                      placeholder: "Enter advance amount"
+                    },
+                    WalletCards
+                  )}
+
+                  {select(
+                    "Payment Mode",
+                    mode,
+                    setMode,
+                    choices([
+                      "Cash",
+                      "UPI",
+                      "Bank Transfer",
+                      "Cheque",
+                      "Card",
+                      "Other"
+                    ]),
+                    CreditCard
+                  )}
+
+                </div>
+
+              </section>
+
+              {/* PAYMENT SUMMARY */}
+
+              <section className="qb-panel qb-summary">
+
+                <div className="qb-panel-heading">
+                  <h3>
+                    <Coins />
+                    Payment Summary
+                  </h3>
+                </div>
+
+                <div className="qb-summary-line">
+                  <span>Plot Amount</span>
+                  <strong>{money(base)}</strong>
+                </div>
+
+                <div className="qb-summary-line">
+
+                  <span>
+                    Registration Charges
+
+                    {include && (
+                      <small>
+                        {" "}({size} × {money(regRate)})
+                      </small>
+                    )}
                   </span>
 
-                  <div>
-
-                    <small>Original Plot Amount</small>
-
-                    <strong>
-
-                      ₹{totalAmount.toLocaleString("en-IN")}
-
-                    </strong>
-
-                  </div>
+                  <strong>{money(registration)}</strong>
 
                 </div>
 
-                <div className="plot-detail-row">
+                <div className="qb-summary-line">
 
-                  <span className="plot-detail-icon">
-
-                    <CreditCard size={16} />
-
+                  <span>
+                    {manual ? "Price Adjustment" : "Discount"}
                   </span>
-
-                  <div>
-
-                    <small>Registration Amount (₹210 / Sq.Yd)</small>
-
-                    <strong>
-
-                      ₹{registrationAmount.toLocaleString("en-IN")}
-
-                    </strong>
-
-                  </div>
-
-                </div>
-
-                <div className="plot-detail-row">
-
-                  <span className="plot-detail-icon">
-
-                    <WalletCards size={16} />
-
-                  </span>
-
-                  <div>
-
-                    <small>Balance Amount</small>
-
-                    <strong>
-
-                      ₹{balance.toLocaleString("en-IN")}
-
-                    </strong>
-
-                  </div>
-
-                </div>
-
-              </div>
-
-              <div className="plot-total-card">
-
-                <span className="plot-total-icon">
-
-                  <IndianRupee size={19} />
-
-                </span>
-
-                <div>
-
-                  <small>Total Payable (Plot + Registration)</small>
 
                   <strong>
-
-                    ₹{totalPayableAmount.toLocaleString("en-IN")}
-
+                    {money(base + registration - total)}
                   </strong>
 
                 </div>
 
-              </div>
+                <div className="qb-total">
 
-            </aside>
+                  <span>Total Payable</span>
 
-            <div className="booking-form-column">
-
-              <section className="first-form-section">
-
-                <div className="first-form-heading">
-
-                  <span className="first-form-icon blue">
-
-                    <UserRound size={16} />
-
-                  </span>
-
-                  <div>
-
-                    <strong>Customer Information</strong>
-
-                    <small>Enter customer details</small>
-
-                  </div>
+                  <strong>{money(total)}</strong>
 
                 </div>
 
-                <div className="first-form-grid">
+                <div className="qb-payment-grid">
 
-                  <BookingField
+                  <div className="qb-paid">
 
-                    icon={<UserRound size={15} />}
+                    <WalletCards size={26} />
 
-                    label="Customer Name"
-
-                    required
-
-                  >
-
-                    <input
-
-                      type="text"
-
-                      name="name"
-
-                      placeholder="Enter customer name"
-
-                      value={customer.name}
-
-                      onChange={handleChange}
-
-                      autoComplete="name"
-
-                      disabled={loading}
-
-                    />
-
-                  </BookingField>
-
-                  <BookingField
-
-                    icon={<Smartphone size={15} />}
-
-                    label="Mobile Number"
-
-                    required
-
-                  >
-
-                    <input
-
-                      type="tel"
-
-                      name="mobile"
-
-                      placeholder="Enter mobile number"
-
-                      value={customer.mobile}
-
-                      onChange={handleChange}
-
-                      autoComplete="tel"
-
-                      inputMode="numeric"
-
-                      maxLength={10}
-
-                      disabled={loading}
-
-                    />
-
-                  </BookingField>
-
-                </div>
-
-                <BookingField
-
-                  icon={<MapPinned size={15} />}
-
-                  label="Address (Optional)"
-
-                >
-
-                  <textarea
-
-                    name="address"
-
-                    placeholder="Enter complete address"
-
-                    value={customer.address}
-
-                    onChange={handleChange}
-
-                    rows={2}
-
-                    disabled={loading}
-
-                  />
-
-                </BookingField>
-
-              </section>
-
-              <section className="first-form-section payment-section">
-
-                <div className="first-form-heading">
-
-                  <span className="first-form-icon gold">
-
-                    <WalletCards size={16} />
-
-                  </span>
-
-                  <div>
-
-                    <strong>Payment Details</strong>
-
-                    <small>Enter advance and payment method</small>
-
-                  </div>
-
-                </div>
-
-                <div className="first-form-grid">
-
-                  <BookingField
-
-                    icon={<CreditCard size={15} />}
-
-                    label="Payment Mode"
-
-                  >
-
-                    <select
-
-                      name="payment_mode"
-
-                      value={customer.payment_mode}
-
-                      onChange={handleChange}
-
-                      disabled={loading}
-
-                    >
-
-                      <option value="Cash">Cash</option>
-
-                      <option value="UPI">UPI</option>
-
-                      <option value="Bank Transfer">Bank Transfer</option>
-
-                      <option value="Cheque">Cheque</option>
-
-                    </select>
-
-                  </BookingField>
-
-                  <BookingField
-
-                    icon={<IndianRupee size={15} />}
-
-                    label="Advance Amount"
-
-                  >
-
-                    <div className="booking-money-input">
-
-                      <IndianRupee size={15} />
-
-                      <input
-
-                        type="text"
-
-                        name="advance"
-
-                        inputMode="numeric"
-
-                        placeholder="0"
-
-                        value={customer.advance}
-
-                        onChange={handleChange}
-
-                        disabled={loading}
-
-                      />
-
+                    <div>
+                      <span>Advance Paid</span>
+                      <strong>{money(advanceAmount)}</strong>
                     </div>
 
-                  </BookingField>
+                  </div>
+
+                  <div className="qb-balance">
+
+                    <Scale size={26} />
+
+                    <div>
+                      <span>Balance Due</span>
+                      <strong>{money(balance)}</strong>
+                    </div>
+
+                  </div>
 
                 </div>
 
-                <label className="booking-confirm-check">
+                <div className="qb-status-strip">
 
-                  <input
+                  <div>
+                    <CalendarDays size={19} />
 
-                    type="checkbox"
+                    <span>
+                      Booking Status: <b>{status}</b>
+                    </span>
+                  </div>
 
-                    checked={confirmed}
+                  <div>
+                    <FileText size={19} />
 
-                    onChange={(event) =>
+                    <span>
+                      Registration: <b>{regStatus}</b>
+                    </span>
+                  </div>
 
-                      setConfirmed(event.target.checked)
+                </div>
 
-                    }
-
-                    disabled={loading}
-
-                  />
-
-                  <span>
-
-                    I confirm that the customer and payment details are
-
-                    correct.
-
-                  </span>
-
-                </label>
+                {type === "existing" && (
+                  <small className="qb-existing-note">
+                    Amounts shown apply to this additional booking only.
+                  </small>
+                )}
 
               </section>
 
             </div>
 
-          </div>
+            {/* ADVANCED SETTINGS */}
+
+            <section className="qb-panel qb-advanced">
+
+              <button
+                className="qb-advanced-toggle"
+                type="button"
+                aria-expanded={advanced}
+                onClick={() => setAdvanced(!advanced)}
+              >
+
+                <Settings size={22} />
+
+                <span>
+                  Advanced Booking Settings (Optional)
+                </span>
+
+                <ChevronDown
+                  size={21}
+                  className={advanced ? "rotated" : ""}
+                />
+
+              </button>
+
+              {advanced && (
+                <div className="qb-advanced-body">
+
+                  <div className="qb-advanced-grid">
+
+                    {field(
+                      "Booking Date",
+                      date,
+                      setDate,
+                      { type: "date" }
+                    )}
+
+                    {select(
+                      "Plot Status",
+                      status,
+                      setStatus,
+                      choices(["Booked", "Sold"])
+                    )}
+
+                    {field(
+                      "Registration Status",
+                      regStatus,
+                      setRegStatus,
+                      { list: "qb-registration-options" }
+                    )}
+
+                    {field(
+                      "Discount (₹)",
+                      discount,
+                      setDiscount,
+                      {
+                        type: "number",
+                        min: 0,
+                        disabled: manual
+                      }
+                    )}
+
+                    {field(
+                      "Registration Rate / Sq.Yd",
+                      regRate,
+                      setRegRate,
+                      {
+                        type: "number",
+                        min: 0,
+                        disabled: !include
+                      }
+                    )}
+
+                    {field(
+                      "Alternate Mobile",
+                      person.alternate_mobile,
+                      (value) =>
+                        updatePerson(
+                          "alternate_mobile",
+                          value.replace(/\D/g, "").slice(0, 10)
+                        ),
+                      {
+                        type: "tel",
+                        maxLength: 10
+                      }
+                    )}
+
+                    {field(
+                      "Email Address",
+                      person.email,
+                      (value) => updatePerson("email", value),
+                      { type: "email" }
+                    )}
+
+                  </div>
+
+                  <datalist id="qb-registration-options">
+                    {[
+                      "Pending",
+                      "In Progress",
+                      "Completed"
+                    ].map((item) => (
+                      <option key={item} value={item} />
+                    ))}
+                  </datalist>
+
+                  <div className="qb-checkbox-row">
+
+                    <label>
+                      <input
+                        type="checkbox"
+                        checked={include}
+                        onChange={(event) =>
+                          setInclude(event.target.checked)
+                        }
+                      />
+                      Include registration charges
+                    </label>
+
+                    <label>
+                      <input
+                        type="checkbox"
+                        checked={manual}
+                        onChange={(event) => {
+                          setAgreed(String(total));
+                          setManual(event.target.checked);
+                        }}
+                      />
+                      Manual total payable
+                    </label>
+
+                  </div>
+
+                  {manual &&
+                    field(
+                      "Agreed Total Amount (₹)",
+                      agreed,
+                      setAgreed,
+                      {
+                        type: "number",
+                        min: 0
+                      }
+                    )
+                  }
+
+                  <label className="qb-field">
+
+                    <span>Booking Notes</span>
+
+                    <div className="qb-input-wrap">
+
+                      <textarea
+                        rows={2}
+                        value={notes}
+                        placeholder="Enter optional notes"
+                        onChange={(event) =>
+                          setNotes(event.target.value)
+                        }
+                      />
+
+                    </div>
+
+                  </label>
+
+                </div>
+              )}
+
+            </section>
+
+          </fieldset>
 
         </div>
 
-        <footer className="booking-modal-footer first-style-footer">
+        {/* FOOTER */}
 
-          <div className="booking-footer-note">
+        <footer className="qb-footer">
 
-            <ShieldCheck size={15} />
+          <button
+            className="qb-cancel"
+            onClick={onClose}
+            disabled={busy}
+          >
+            Cancel
+          </button>
 
-            <span>Review details before booking.</span>
+          <button
+            className="qb-confirm"
+            onClick={saveBooking}
+            disabled={busy || !ready}
+          >
 
-          </div>
+            <CheckCircle2 size={20} />
 
-          <div className="booking-footer-actions">
+            {busy ? "Booking..." : "Confirm Booking"}
 
-            <button
-
-              type="button"
-
-              className="booking-cancel-btn"
-
-              onClick={onClose}
-
-              disabled={loading}
-
-            >
-
-              Cancel
-
-            </button>
-
-            <button
-
-              type="button"
-
-              className="booking-save-btn"
-
-              onClick={bookPlot}
-
-              disabled={loading}
-
-            >
-
-              {loading ? (
-
-                <>
-
-                  <span className="booking-spinner" />
-
-                  Booking...
-
-                </>
-
-              ) : (
-
-                <>
-
-                  <CheckCircle2 size={16} />
-
-                  Confirm Booking
-
-                </>
-
-              )}
-
-            </button>
-
-          </div>
+          </button>
 
         </footer>
 
       </section>
 
     </div>
-
   );
-
 }
-
-function BookingField({ icon, label, required = false, children }) {
-
-  return (
-
-    <label className="booking-field">
-
-      <span>
-
-        <i>{icon}</i>
-
-        {label}
-
-        {required && <b>*</b>}
-
-      </span>
-
-      {children}
-
-    </label>
-
-  );
-
-}
-
-export default BookPlotModal;

@@ -1,110 +1,243 @@
 
-import React, { useEffect, useState } from "react";
+import { useEffect, useRef } from "react";
+import { createPortal } from "react-dom";
+import confetti from "canvas-confetti";
+
 import "./BookingSuccessPopup.css";
 
-export default function BookingSuccessPopup({ onClose }) {
-  const [seconds, setSeconds] = useState(3);
+export default function BookingSuccessPopup({
+  isOpen = true,
+  onClose,
+  message = "Booking Successful!",
+}) {
+  const closeRef = useRef(onClose);
+  const canvasRef = useRef(null);
 
   useEffect(() => {
-    const countdown = setInterval(() => {
-      setSeconds((previous) => Math.max(0, previous - 1));
-    }, 1000);
-
-    const closeTimer = setTimeout(() => {
-      onClose?.();
-    }, 3000);
-
-    return () => {
-      clearInterval(countdown);
-      clearTimeout(closeTimer);
-    };
+    closeRef.current = onClose;
   }, [onClose]);
 
-  return (
-    <div className="luxury-success-overlay">
-      <div
-        className="luxury-success-modal"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="booking-success-title"
+  useEffect(() => {
+    if (!isOpen || !canvasRef.current) return;
+
+    const previousOverflow = document.body.style.overflow;
+
+    document.body.style.overflow = "hidden";
+
+    const celebrate = confetti.create(canvasRef.current, {
+      resize: true,
+      useWorker: false,
+    });
+
+    const reducedMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)"
+    ).matches;
+
+    const colors = [
+      "#22c55e",
+      "#16a34a",
+      "#facc15",
+      "#f59e0b",
+      "#ef4444",
+      "#ec4899",
+      "#3b82f6",
+      "#a855f7",
+      "#fb923c",
+    ];
+
+    let celebrationTimer;
+    let interval;
+
+    if (!reducedMotion) {
+      celebrationTimer = window.setTimeout(() => {
+
+        // MAIN CELEBRATION
+
+        celebrate({
+          particleCount: 150,
+          spread: 120,
+          startVelocity: 45,
+          gravity: 0.9,
+          ticks: 220,
+          scalar: 1,
+          colors,
+          origin: {
+            x: 0.5,
+            y: 0.55,
+          },
+        });
+
+        // LEFT SIDE CELEBRATION
+
+        celebrate({
+          particleCount: 80,
+          angle: 60,
+          spread: 85,
+          startVelocity: 55,
+          gravity: 0.9,
+          ticks: 220,
+          colors,
+          origin: {
+            x: 0.05,
+            y: 0.65,
+          },
+        });
+
+        // RIGHT SIDE CELEBRATION
+
+        celebrate({
+          particleCount: 80,
+          angle: 120,
+          spread: 85,
+          startVelocity: 55,
+          gravity: 0.9,
+          ticks: 220,
+          colors,
+          origin: {
+            x: 0.95,
+            y: 0.65,
+          },
+        });
+
+        // CONTINUING CELEBRATION
+
+        const endTime = Date.now() + 2800;
+
+        interval = window.setInterval(() => {
+          if (Date.now() >= endTime) {
+            window.clearInterval(interval);
+            return;
+          }
+
+          celebrate({
+            particleCount: 12,
+            spread: 100,
+            startVelocity: 30,
+            gravity: 0.8,
+            ticks: 160,
+            scalar: 0.9,
+            colors,
+            origin: {
+              x: Math.random(),
+              y: 0.55,
+            },
+          });
+        }, 200);
+
+      }, 450);
+    }
+
+    // AUTOMATICALLY CLOSE AFTER 5 SECONDS
+
+    const closeTimer = window.setTimeout(() => {
+      closeRef.current?.();
+    }, 5000);
+
+    // CLEANUP
+
+    return () => {
+      window.clearTimeout(celebrationTimer);
+      window.clearTimeout(closeTimer);
+      window.clearInterval(interval);
+
+      celebrate.reset();
+
+      document.body.style.overflow = previousOverflow;
+    };
+
+  }, [isOpen]);
+
+  if (!isOpen) return null;
+
+  return createPortal(
+    <div className="rd-celebration-overlay">
+
+      {/* FULL SCREEN CONFETTI */}
+
+      <canvas
+        ref={canvasRef}
+        className="rd-celebration-canvas"
+        aria-hidden="true"
+      />
+
+      {/* SUCCESS POPUP */}
+
+      <section
+        className="rd-celebration-popup"
+        role="status"
+        aria-live="polite"
       >
-        <button
-          className="luxury-success-close"
-          type="button"
-          aria-label="Close confirmation"
-          onClick={onClose}
-        >
-          ×
-        </button>
 
-        <div className="luxury-success-content">
-          <div className="luxury-success-emblem">
-            <div className="luxury-success-ring">
-              <svg
-                className="luxury-success-check"
-                viewBox="0 0 100 100"
-                aria-hidden="true"
-              >
-                <circle
-                  className="luxury-check-circle"
-                  cx="50"
-                  cy="50"
-                  r="37"
-                />
-                <path
-                  className="luxury-check-path"
-                  d="M30 51 L44 65 L72 36"
-                />
-              </svg>
-            </div>
+        {/* ANIMATED SUCCESS ICON */}
 
-            <div className="luxury-success-pedestal" />
-            <div className="luxury-success-glow" />
-          </div>
+        <div className="rd-celebration-emblem">
 
-          <div className="luxury-company-name">R DREAM</div>
-          <div className="luxury-company-subtitle">
-            INFRA DEVELOPERS
-          </div>
-
-          <div className="luxury-divider">
-            <span />
-            <i>◆</i>
-            <span />
-          </div>
-
-          <h1 id="booking-success-title">
-            Booking <span>Confirmed!</span>
-          </h1>
-
-          <p className="luxury-success-message">
-            Your plot has been successfully booked.
-          </p>
-
-          <div
-            className="luxury-countdown-track"
-            role="progressbar"
-            aria-label="Time remaining before automatic close"
-            aria-valuemin={0}
-            aria-valuemax={3}
-            aria-valuenow={seconds}
+          <svg
+            className="rd-celebration-svg"
+            viewBox="0 0 120 120"
+            aria-hidden="true"
           >
-            <div
-              className="luxury-countdown-fill"
-              style={{ width: `${(seconds / 3) * 100}%` }}
-            />
-          </div>
 
-          <p className="luxury-countdown-text">
-            Closing automatically in{" "}
-            <strong>{seconds}</strong>{" "}
-            {seconds === 1 ? "second" : "seconds"}...
-          </p>
+            {/* OUTER GREEN RIPPLE */}
+
+            <circle
+              className="rd-celebration-ripple"
+              cx="60"
+              cy="60"
+              r="55"
+            />
+
+            {/* LIGHT GREEN HALO */}
+
+            <circle
+              className="rd-celebration-halo"
+              cx="60"
+              cy="60"
+              r="46"
+            />
+
+            {/* MAIN GREEN CIRCLE */}
+
+            <circle
+              className="rd-celebration-circle"
+              cx="60"
+              cy="60"
+              r="38"
+            />
+
+            {/* ANIMATED WHITE TICK */}
+
+            <path
+              className="rd-celebration-tick"
+              d="M40 60 L54 74 L80 47"
+              pathLength="100"
+              fill="none"
+              stroke="#ffffff"
+              strokeWidth="7"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+
+          </svg>
+
         </div>
 
-        <div className="luxury-corner luxury-corner-top" />
-        <div className="luxury-corner luxury-corner-bottom" />
-      </div>
-    </div>
+        {/* CONGRATULATIONS TITLE */}
+
+        <h2 className="rd-celebration-title">
+          Congratulations!
+        </h2>
+
+        {/* DYNAMIC SUCCESS MESSAGE */}
+
+        <p className="rd-celebration-message">
+          {message}
+        </p>
+
+      </section>
+
+    </div>,
+
+    document.body
   );
 }

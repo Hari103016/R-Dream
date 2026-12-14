@@ -1,398 +1,82 @@
-import { useEffect, useMemo, useState } from "react";
-import Swal from "sweetalert2";
+import {useEffect,useState} from 'react';
+import { Pencil, X, Layers, Calculator, Save, Trash2, RefreshCw, ArrowLeftRight } from 'lucide-react';
+import Swal from 'sweetalert2';
+import {supabase} from '../services/supabase';
+import './EditPlotModal.css';
+export default function EditPlotModal({plot,onClose,onSuccess}) {
+ const [form,setForm]=useState({plot_no:plot.plot_no,plot_size:plot.plot_size??'',facing:plot.facing??'',road_width:plot.road_width??'',rate:plot.rate??'',price:plot.price??'',status:plot.status||'Available',venture_id:plot.venture_id||'',customer_id:plot.customer_id==null?'':String(plot.customer_id),premium:!!plot.premium,dtcp:!!plot.dtcp,registration_status:plot.registration_status||'Pending'});
+ const [ventures,setVentures]=useState([]),[customers,setCustomers]=useState([]),[loading,setLoading]=useState(true),[saving,setSaving]=useState(false),[error,setError]=useState('');
+ useEffect(()=>{let active=true; Promise.all([supabase.from('ventures').select('id,village,phase_name'),supabase.from('customers').select('id,name,mobile').order('name')]).then(([v,c])=>{if(!active)return;if(v.error||c.error)setError((v.error||c.error).message);else{setVentures(v.data||[]);setCustomers(c.data||[]);}setLoading(false);}).catch(e=>{if(active){setError(e.message);setLoading(false);}});return()=>{active=false;};},[]);
+ function change(e){const {name,value,type,checked}=e.target;setForm(p=>({...p,[name]:type==='checkbox'?checked:value}));}
+ async function save(e) {
+   e.preventDefault();
+   if (saving || loading) return;
+   setError('');
+   if (form.status !== 'Available' && !form.customer_id) {
+     setError('Select a customer for this booking.');
+     return;
+   }
+   const bookingChanged =
+     String(form.status === 'Available' ? '' : form.customer_id || '') !== String(plot.customer_id || '') ||
+     form.status !== (plot.status || 'Available');
+   setSaving(true);
+   try {
+     if (bookingChanged) {
+       const result = await Swal.fire({
+         title: 'Confirm booking changes?',
+         text: 'Customer property details will be synchronized. Existing payments and agreed amounts remain unchanged. Review affected customer accounts after a transfer or cancellation.',
+         icon: 'warning',
+         showCancelButton: true,
+         confirmButtonText: 'Confirm Changes',
+       });
+       if (!result.isConfirmed) return;
+     }
+     const { error } = await supabase.rpc('admin_plot_control', {
+       p_id: plot.id,
+       p_data: {
+         ...form,
+         plot_no: Number(form.plot_no),
+         plot_size: Number(form.plot_size),
+         rate: Number(form.rate),
+         price: Number(form.price),
+         customer_id: form.status === 'Available' ? null : form.customer_id,
+       },
+       p_delete: false,
+     });
+     if (error) throw error;
+     onSuccess('update');
+   } catch (e) {
+     setError(e.message);
+   } finally {
+     setSaving(false);
+   }
+ }
 
-import { supabase } from "../services/supabase";
-import "./EditPlotModal.css";
+ const field=(label,name,type='text',min)=> <div className="edit-form-group" key={name}><label htmlFor={'ep-'+name}>{label}</label><input id={'ep-'+name} name={name} type={type} min={min} step={type==='number'?(name==='plot_no'||name==='plot_size'?1:'0.01'):undefined} required={type==='number'} value={form[name]} onChange={change}/></div>;
+ const venture=ventures.find(v=>String(v.id)===String(form.venture_id));
+ const money=n=>Number(n||0).toLocaleString('en-IN');
+ const calculate=()=>setForm(p=>({...p,price:Math.round(Number(p.rate)*Number(p.plot_size)*100)/100}));
+ const select=(label,name,options)=> <div className="edit-form-group"><label htmlFor={'ep-'+name}>{label}</label><select id={'ep-'+name} name={name} value={form[name]} onChange={change}>{options}</select></div>;
+ const [custom,setCustom]=useState({});
+ const combo=(label,name,choices)=>{
+   const manual=custom[name] ?? (!!form[name] && !choices.includes(form[name]));
+   return <div className="edit-form-group ep-combo"><label htmlFor={'ep-'+name}>{label}</label><select id={'ep-'+name} value={manual?'__custom__':form[name]} onChange={e=>{const value=e.target.value;setCustom(p=>({...p,[name]:value==='__custom__'}));if(value!=='__custom__')setForm(p=>({...p,[name]:value}));}}><option value="">Select {label}</option>{choices.map(v=><option key={v} value={v}>{v}</option>)}<option value="__custom__">Custom / Manual entry</option></select>{manual&&<input aria-label={label+' manual entry'} name={name} value={form[name]} onChange={change} placeholder={'Enter '+label.toLowerCase()} />}</div>;
+ };
+ const toggle=(label,name)=><label className="ep-toggle-row"><span>{label}</span><input type="checkbox" name={name} checked={form[name]} onChange={change}/><span className="ep-switch" aria-hidden="true"/></label>;
+ async function remove(){const result=await Swal.fire({title:'Delete this plot?',text:'Existing payments are preserved. Review the affected customer account.',icon:'warning',showCancelButton:true,confirmButtonText:'Delete Plot',confirmButtonColor:'#b91c1c'});if(!result.isConfirmed)return;setSaving(true);try{const {error}=await supabase.rpc('admin_plot_control',{p_id:plot.id,p_data:{},p_delete:true});if(error)throw error;onSuccess('delete');}catch(e){setError(e.message);}finally{setSaving(false);}}
+ return <div className="edit-plot-overlay"><form className="edit-plot-modal ep-royal" onSubmit={save} role="dialog" aria-modal="true" aria-label="Edit plot">
+ <header className="edit-modal-header"><div className="ep-heading"><Pencil size={24}/><div><h2>Edit Plot – #{plot.plot_no}</h2><p>Update property, pricing and booking details</p></div></div><button type="button" className="edit-close-btn" onClick={onClose} disabled={saving} aria-label="Close"><X size={22}/></button></header>
+ <div className="ep-body"><div className="ep-summary"><div><small>Venture / Phase</small><strong>{venture?`${venture.village} — ${venture.phase_name}`:'—'}</strong></div><div><small>Plot No.</small><strong>{form.plot_no}</strong></div><div><small>Size</small><strong>{form.plot_size} Sq.Yds</strong></div><div><small>Facing</small><strong>{form.facing||'—'}</strong></div><span className={'ep-status '+form.status.toLowerCase()}>{form.status}</span></div>
+ <fieldset disabled={saving||loading} className="ep-fields"><div className="ep-column"><h3><Layers size={19}/> Property Details</h3>
+ {select('Venture / Phase','venture_id',[<option key="empty" value="">Select venture</option>,...ventures.map(v=><option key={v.id} value={v.id}>{v.village} — {v.phase_name}</option>)])}
+ {field('Plot Number','plot_no','number',1)}{field('Plot Size (Sq.Yds)','plot_size','number',1)}{combo('Facing','facing',['East','West','North','South','North-East','North-West','South-East','South-West','Corner'])}{combo('Road Width','road_width',['20 Ft','24 Ft','30 Ft','33 Ft','40 Ft','50 Ft','60 Ft'])}
+ </div><div className="ep-column"><h3><Calculator size={19}/> Pricing &amp; Booking Details</h3>
+ <div className="edit-form-group"><label htmlFor="ep-rate">Rate / Sq.Yd (₹)</label><div className="ep-rate"><input id="ep-rate" name="rate" type="number" min="0" step="0.01" required value={form.rate} onChange={change}/><button type="button" onClick={calculate} className="ep-calculate"><Calculator size={15}/> Calculate</button></div></div>
+ {select('Assigned Customer','customer_id',[<option key="empty" value="">No customer</option>,...customers.map(c=><option key={c.id} value={String(c.id)}>{c.name} — {c.mobile} (#{c.id})</option>)])}
+ {select('Plot Status','status',['Available','Booked','Sold'].map(s=><option key={s}>{s}</option>))}
+ {combo('Registration Status','registration_status',['Pending','In Progress','Completed'])}
+ </div><div className="ep-price-row">{field('Total Price (₹)','price','number',0)}<strong>₹{money(form.price)}</strong></div><div className="ep-flags">{toggle('Premium Plot','premium')}{toggle('DTCP Approved','dtcp')}</div></fieldset>
 
-const DEFAULT_RATES = {
-  East: 2300,
-  West: 2000,
-  Corner: 2700,
-  "North East": 3000,
-};
-
-const THOTARAVULAPADU_RATES = {
-  East: 2300,
-  West: 2000,
-  Corner: 2500,
-  "North East": 2700,
-};
-
-const THOTARAVULAPADU_SPECIAL_PLOTS = {
-  "73": 3000,
-  "74": 3000,
-  "75": 3000,
-  "76": 3000,
-};
-
-function isThotaravulapadu(venture) {
-  const village = String(venture?.village || "")
-    .trim()
-    .toLowerCase();
-
-  return (
-    village === "thotaravulapadu" ||
-    village.includes("thotaravulapadu")
-  );
+ <p className="ep-note">Available releases the plot. Booked or Sold requires a customer. Existing payments and agreed amounts are preserved.</p>{error&&<p role="alert" className="ep-error">{error}</p>}</div>
+ <footer className="edit-modal-buttons"><button type="button" className="ep-delete" disabled={saving||loading} onClick={remove}><Trash2 size={16}/> Delete Plot</button><button type="button" className="ep-secondary" disabled={saving||loading||!plot.customer_id} onClick={()=>setForm(p=>({...p,status:'Available',customer_id:''}))}><RefreshCw size={16}/> Cancel Booking</button><button type="button" className="ep-secondary" disabled={saving||loading||!plot.customer_id} onClick={()=>{setForm(p=>({...p,customer_id:'',status:p.status==='Available'?'Booked':p.status}));document.getElementById('ep-customer_id')?.focus();}}><ArrowLeftRight size={16}/> Transfer Booking</button><div className="ep-spacer"/><button type="button" className="edit-cancel-btn" onClick={onClose} disabled={saving}>Cancel</button><button type="submit" className="edit-save-btn" disabled={saving||loading}><Save size={17}/> {saving?'Saving...':'Save Changes'}</button></footer></form></div>;
 }
-
-function getRateByPlotAndFacing(plotNo, facing, venture) {
-  if (isThotaravulapadu(venture)) {
-    const normalizedPlotNo = String(plotNo || "").trim();
-
-    if (
-      Object.prototype.hasOwnProperty.call(
-        THOTARAVULAPADU_SPECIAL_PLOTS,
-        normalizedPlotNo
-      )
-    ) {
-      return THOTARAVULAPADU_SPECIAL_PLOTS[normalizedPlotNo];
-    }
-
-    return THOTARAVULAPADU_RATES[facing] || 2300;
-  }
-
-  return DEFAULT_RATES[facing] || 2300;
-}
-
-function EditPlotModal({ plot, onClose, selectedVenture = null }) {
-  const [ventures, setVentures] = useState([]);
-
-  const [ventureId, setVentureId] = useState(
-    plot?.venture_id || selectedVenture?.id || ""
-  );
-
-  const [formData, setFormData] = useState({
-    plot_size: plot?.plot_size ?? "",
-    facing: plot?.facing || "East",
-    road_width: plot?.road_width || "24 Ft",
-    status: plot?.status || "Available",
-  });
-
-  const [saving, setSaving] = useState(false);
-  const [loadingVentures, setLoadingVentures] = useState(true);
-
-  const selectedVentureData = useMemo(
-    () =>
-      ventures.find(
-        (v) => String(v.id) === String(ventureId)
-      ),
-    [ventures, ventureId]
-  );
-
-  const effectiveVenture =
-    selectedVentureData ||
-    (selectedVenture?.id &&
-    String(selectedVenture.id) === String(ventureId)
-      ? selectedVenture
-      : null);
-
-  const rate = getRateByPlotAndFacing(
-    plot?.plot_no,
-    formData.facing,
-    effectiveVenture
-  );
-
-  const price =
-    (Number(formData.plot_size) || 0) * rate;
-
-  const specialPlot =
-    isThotaravulapadu(effectiveVenture) &&
-    ["73", "74", "75", "76"].includes(
-      String(plot?.plot_no || "").trim()
-    );
-
-  useEffect(() => {
-    let active = true;
-
-    async function loadVentures() {
-      setLoadingVentures(true);
-
-      const { data, error } = await supabase
-        .from("ventures")
-        .select("id, village, phase_name, total_plots")
-        .order("village", { ascending: true })
-        .order("phase_name", { ascending: true });
-
-      if (!active) return;
-
-      if (error) {
-        console.error("Load Ventures Error:", error);
-
-        Swal.fire({
-          title: "Unable to Load Ventures",
-          text: error.message,
-          icon: "error",
-          confirmButtonColor: "#2563eb",
-        });
-
-        setVentures([]);
-      } else {
-        const rows = data || [];
-        setVentures(rows);
-
-        if (plot?.venture_id) {
-          setVentureId(plot.venture_id);
-        } else if (!ventureId && selectedVenture?.id) {
-          setVentureId(selectedVenture.id);
-        } else if (!ventureId && rows.length === 1) {
-          setVentureId(rows[0].id);
-        }
-      }
-
-      setLoadingVentures(false);
-    }
-
-    loadVentures();
-
-    return () => {
-      active = false;
-    };
-
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [plot?.id]);
-
-  function handleChange(e) {
-    const { name, value } = e.target;
-
-    setFormData((prev) => ({
-      ...prev,
-      [name]: value,
-    }));
-  }
-
-  async function savePlot() {
-    if (!ventureId) {
-      Swal.fire({
-        title: "Select Venture / Phase",
-        text: "Please select the venture and phase for this plot.",
-        icon: "warning",
-        confirmButtonColor: "#2563eb",
-      });
-      return;
-    }
-
-    if (!formData.plot_size || Number(formData.plot_size) <= 0) {
-      Swal.fire({
-        title: "Invalid Plot Size",
-        text: "Please enter a valid plot size.",
-        icon: "warning",
-        confirmButtonColor: "#2563eb",
-      });
-      return;
-    }
-
-    setSaving(true);
-
-    const finalRate = getRateByPlotAndFacing(
-      plot?.plot_no,
-      formData.facing,
-      effectiveVenture
-    );
-
-    const finalPrice =
-      Number(formData.plot_size) * finalRate;
-
-    const { error } = await supabase
-      .from("plots")
-      .update({
-        venture_id: ventureId,
-        plot_size: Number(formData.plot_size),
-        facing: formData.facing,
-        road_width: formData.road_width,
-        rate: finalRate,
-        price: finalPrice,
-        status: formData.status,
-      })
-      .eq("id", plot.id);
-
-    setSaving(false);
-
-    if (error) {
-      console.error("Update Plot Error:", error);
-
-      Swal.fire({
-        title: "Update Failed",
-        text: error.message,
-        icon: "error",
-        confirmButtonColor: "#ef4444",
-      });
-      return;
-    }
-
-    await Swal.fire({
-      title: "Plot Updated Successfully!",
-      text: "Plot details and venture assignment have been saved.",
-      icon: "success",
-      confirmButtonText: "OK",
-      confirmButtonColor: "#10b981",
-      background: "#111827",
-      color: "#ffffff",
-    });
-
-    onClose();
-  }
-
-  return (
-    <div className="edit-plot-overlay">
-      <div className="edit-plot-modal">
-        <div className="edit-modal-header">
-          <div>
-            <h2>Edit Plot #{plot.plot_no}</h2>
-            <p>Update plot, pricing, venture and status information.</p>
-          </div>
-
-          <button
-            type="button"
-            className="edit-close-btn"
-            onClick={onClose}
-            disabled={saving}
-          >
-            ×
-          </button>
-        </div>
-
-        <div className="edit-form-grid">
-          <div className="edit-form-group edit-form-full">
-            <label>Venture / Phase</label>
-
-            <select
-              value={ventureId}
-              onChange={(e) => setVentureId(e.target.value)}
-              disabled={loadingVentures || saving}
-            >
-              <option value="">
-                {loadingVentures
-                  ? "Loading ventures..."
-                  : "Select Venture / Phase"}
-              </option>
-
-              {ventures.map((venture) => (
-                <option key={venture.id} value={venture.id}>
-                  {venture.village} — {venture.phase_name}
-                </option>
-              ))}
-            </select>
-
-            {effectiveVenture && (
-              <small>
-                {effectiveVenture.village} • {effectiveVenture.phase_name}
-                {effectiveVenture.total_plots
-                  ? ` • ${effectiveVenture.total_plots} plots`
-                  : ""}
-              </small>
-            )}
-          </div>
-
-          <div className="edit-form-group">
-            <label>Plot Size (Sq.Yds)</label>
-
-            <input
-              type="number"
-              name="plot_size"
-              min="0"
-              step="0.01"
-              value={formData.plot_size}
-              onChange={handleChange}
-              disabled={saving}
-            />
-          </div>
-
-          <div className="edit-form-group">
-            <label>Facing</label>
-
-            <select
-              name="facing"
-              value={formData.facing}
-              onChange={handleChange}
-              disabled={saving}
-            >
-              <option value="East">East</option>
-              <option value="West">West</option>
-              <option value="Corner">Corner</option>
-              <option value="North East">North East</option>
-            </select>
-          </div>
-
-          <div className="edit-form-group">
-            <label>Road Width</label>
-
-            <select
-              name="road_width"
-              value={formData.road_width}
-              onChange={handleChange}
-              disabled={saving}
-            >
-              <option value="24 Ft">24 Ft</option>
-              <option value="30 Ft">30 Ft</option>
-              <option value="40 Ft">40 Ft</option>
-            </select>
-          </div>
-
-          <div className="edit-form-group">
-            <label>Rate / Sq.Yd</label>
-
-            <div className="edit-readonly-field green">
-              ₹{rate.toLocaleString("en-IN")}
-            </div>
-
-            <small>
-              {specialPlot
-                ? "Special rate • ₹3,000 / Sq.Yd"
-                : isThotaravulapadu(effectiveVenture)
-                ? "Thotaravulapadu rate • Based on facing"
-                : "Standard venture rate • Based on facing"}
-            </small>
-          </div>
-
-          <div className="edit-form-group">
-            <label>Total Price</label>
-
-            <div className="edit-readonly-field yellow">
-              ₹{price.toLocaleString("en-IN")}
-            </div>
-
-            <small>Plot Size × Rate</small>
-          </div>
-
-          <div className="edit-form-group">
-            <label>Status</label>
-
-            <select
-              name="status"
-              value={formData.status}
-              onChange={handleChange}
-              disabled={saving}
-            >
-              <option value="Available">Available</option>
-              <option value="Booked">Booked</option>
-              <option value="Sold">Sold</option>
-            </select>
-          </div>
-        </div>
-
-        <div className="edit-modal-buttons">
-          <button
-            type="button"
-            className="edit-cancel-btn"
-            onClick={onClose}
-            disabled={saving}
-          >
-            Cancel
-          </button>
-
-          <button
-            type="button"
-            className="edit-save-btn"
-            onClick={savePlot}
-            disabled={saving || loadingVentures}
-          >
-            {saving ? "Saving..." : "Save Changes"}
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-export default EditPlotModal;

@@ -1,270 +1,36 @@
-import { useEffect, useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
-import {
-  ArrowLeft, CheckCircle2, Download, FileCheck2, FileText, FileUp,
-  FolderOpen, Plus, Search, ShieldCheck, Trash2, Upload, UserRound, X
-} from "lucide-react";
-import { supabase } from "../services/supabase";
-import "./Documents.css";
-
-const TYPES = ["ID Proof","PAN Card","Booking Form","Sale Agreement","Payment Receipt","Registration Document","Other"];
-
-function Documents() {
-  const navigate = useNavigate();
-  const [docs,setDocs]=useState([]);
-  const [customers,setCustomers]=useState([]);
-  const [search,setSearch]=useState("");
-  const [showForm,setShowForm]=useState(false);
-  const [form,setForm]=useState({customer_name:"",customer_id:"",document_type:"ID Proof"});
-  const [file,setFile]=useState(null);
-  const [loading,setLoading]=useState(true);
-  const [uploading,setUploading]=useState(false);
-  const [notice,setNotice]=useState({open:false,type:"success",title:"",message:""});
-  const [deleteTarget,setDeleteTarget]=useState(null);
-
-  useEffect(()=>{load();},[]);
-
-  async function load(){
-    setLoading(true);
-    const [c,d]=await Promise.all([
-      supabase.from("customers").select("id,name,mobile,plot_no").order("name"),
-      supabase.from("documents").select("*, customers(name,mobile,plot_no)").order("created_at",{ascending:false}),
-    ]);
-    if(c.error) console.error("Customers:",c.error);
-    if(d.error) {
-      console.error("Documents:",d.error);
-      setNotice({open:true,type:"error",title:"Unable to load documents",message:d.error.message});
-    }
-    setCustomers(c.data||[]);
-    setDocs(d.data||[]);
-    setLoading(false);
-  }
-
-  function openForm(){setForm({customer_name:"",customer_id:"",document_type:"ID Proof"});setFile(null);setShowForm(true);}
-  function closeForm(){if(uploading)return;setShowForm(false);setFile(null);}
-
-  async function uploadDocument(e){
-    e.preventDefault();
-    if(!form.customer_name.trim()){
-      setNotice({open:true,type:"warning",title:"Customer Name Required",message:"Please enter the customer name before uploading the document."});return;
-    }
-    if(!file){
-      setNotice({open:true,type:"warning",title:"File Required",message:"Please choose a document file before uploading."});return;
-    }
-
-    setUploading(true);
-    try{
-      const customer=customers.find(c=>String(c.id)===String(form.customer_id));
-      const safe=file.name.replace(/[^a-zA-Z0-9._-]/g,"_");
-      const customerFolder=(customer?.id || form.customer_name.trim().replace(/[^a-zA-Z0-9_-]/g,"_")).slice(0,80);
-      const path=`${customerFolder}/${Date.now()}_${safe}`;
-
-      const {error:up}=await supabase.storage.from("customer-documents").upload(path,file,{
-        upsert:false,contentType:file.type||"application/octet-stream"
-      });
-      if(up) throw up;
-
-      const {error:db}=await supabase.from("documents").insert([{
-        customer_name:form.customer_name.trim(),
-        customer_id:customer?.id || null,
-        document_type:form.document_type,
-        file_name:file.name,
-        storage_path:path,file_size:file.size,mime_type:file.type||null
-      }]);
-      if(db){
-        await supabase.storage.from("customer-documents").remove([path]);
-        throw db;
-      }
-
-      const name=file.name;
-      closeForm();
-      await load();
-      setNotice({open:true,type:"success",title:"Document Uploaded",message:`${name} has been uploaded successfully.`});
-    }catch(error){
-      setNotice({open:true,type:"error",title:"Upload Failed",message:error.message||"The document could not be uploaded."});
-    }finally{setUploading(false);}
-  }
-
-  async function downloadDocument(doc){
-    const {data,error}=await supabase.storage.from("customer-documents").createSignedUrl(doc.storage_path,300);
-    if(error){
-      setNotice({open:true,type:"error",title:"Download Failed",message:error.message});return;
-    }
-    window.open(data.signedUrl,"_blank","noopener,noreferrer");
-  }
-
-  function removeDocument(doc){
-    setDeleteTarget({id:doc.id,path:doc.storage_path,name:doc.file_name});
-    setNotice({open:true,type:"confirm-delete",title:"Delete Document?",message:`Are you sure you want to delete ${doc.file_name}? This action cannot be undone.`});
-  }
-
-  async function confirmDelete(){
-    if(!deleteTarget?.id)return;
-    const target={...deleteTarget};
-    setNotice(x=>({...x,open:false}));
-
-    const {error:storageError}=await supabase.storage.from("customer-documents").remove([target.path]);
-    if(storageError){
-      setDeleteTarget(null);
-      setNotice({open:true,type:"error",title:"Delete Failed",message:storageError.message});return;
-    }
-    const {error}=await supabase.from("documents").delete().eq("id",target.id);
-    if(error){
-      setDeleteTarget(null);
-      setNotice({open:true,type:"error",title:"Delete Failed",message:error.message});return;
-    }
-
-    setDeleteTarget(null);
-    await load();
-    setNotice({open:true,type:"success",title:"Document Deleted",message:`${target.name} has been deleted successfully.`});
-  }
-
-  const filtered=useMemo(()=>{
-    const q=search.trim().toLowerCase();
-    if(!q)return docs;
-    return docs.filter(d=>[
-      d.customer_name,d.customers?.name,d.customers?.mobile,d.customers?.plot_no,d.file_name,d.document_type
-    ].filter(Boolean).some(v=>String(v).toLowerCase().includes(q)));
-  },[docs,search]);
-
-  const stats=useMemo(()=>{
-    const today=new Date().toISOString().slice(0,10);
-    return {
-      total:docs.length,
-      today:docs.filter(d=>d.created_at?.slice(0,10)===today).length,
-      registration:docs.filter(d=>d.document_type==="Registration Document").length,
-      customers:new Set(docs.map(d=>d.customer_name||d.customers?.name).filter(Boolean)).size,
-    };
-  },[docs]);
-
-  function size(bytes){
-    if(!bytes)return "—";
-    if(bytes<1024)return `${bytes} B`;
-    if(bytes<1024*1024)return `${(bytes/1024).toFixed(1)} KB`;
-    return `${(bytes/(1024*1024)).toFixed(1)} MB`;
-  }
-
-  return (
-    <div className="documents-page">
-      <button className="documents-back" type="button" onClick={()=>navigate(-1)}><ArrowLeft size={18}/> Back</button>
-
-      <section className="documents-hero">
-        <div><div className="documents-kicker">R DREAM INFRA DEVELOPERS</div><h1>Documents</h1>
-          <p>Upload, organize and manage customer documents from one place.</p></div>
-        <div className="documents-hero-mark"><FolderOpen size={32}/></div>
-      </section>
-
-      <section className="documents-stats">
-        {[
-          ["blue",<FileText size={20}/>,"Total Documents",stats.total],
-          ["orange",<FileUp size={20}/>,"Uploaded Today",stats.today],
-          ["green",<ShieldCheck size={20}/>,"Registration Docs",stats.registration],
-          ["purple",<UserRound size={20}/>,"Customers",stats.customers],
-        ].map(([color,icon,label,value])=><div className="document-stat" key={label}>
-          <div className={`document-stat-icon ${color}`}>{icon}</div><div><span>{label}</span><strong>{value}</strong></div>
-        </div>)}
-      </section>
-
-      <section className="documents-panel">
-        <div className="documents-toolbar">
-          <div className="documents-search"><Search size={19}/>
-            <input placeholder="Search customer, plot, document or type..." value={search} onChange={e=>setSearch(e.target.value)}/>
-            {search&&<button type="button" onClick={()=>setSearch("")}><X size={15}/></button>}
-          </div>
-          <button className="documents-primary" type="button" onClick={openForm}><Plus size={18}/> Upload Document</button>
-        </div>
-
-        {loading ? <div className="documents-empty"><FileText size={34}/><h3>Loading documents...</h3></div> :
-        filtered.length===0 ? <div className="documents-empty">
-          <div className="documents-empty-icon"><FolderOpen size={28}/></div>
-          <h3>{search?"No matching documents":"No documents yet"}</h3>
-          <p>{search?"Try another customer, plot or document type.":"Upload your first customer document to get started."}</p>
-          {!search&&<button className="documents-primary" type="button" onClick={openForm}><Plus size={17}/> Upload Document</button>}
-        </div> :
-        <div className="documents-table-wrap"><table className="documents-table">
-          <thead><tr><th>Customer</th><th>Plot</th><th>Document</th><th>Type</th><th>Size</th><th>Date</th><th>Action</th></tr></thead>
-          <tbody>{filtered.map(d=><tr key={d.id}>
-            <td><div className="document-customer"><div className="document-avatar"><UserRound size={17}/></div><div><strong>{d.customer_name||d.customers?.name||"Unknown"}</strong><small>{d.customers?.mobile||"Manual entry"}</small></div></div></td>
-            <td><span className="document-plot">#{d.customers?.plot_no||"—"}</span></td>
-            <td><div className="document-file"><FileCheck2 size={18}/><span>{d.file_name}</span></div></td>
-            <td><span className="document-type">{d.document_type}</span></td>
-            <td>{size(d.file_size)}</td>
-            <td>{d.created_at?new Date(d.created_at).toLocaleDateString("en-IN"):"—"}</td>
-            <td><div className="document-actions">
-              <button className="document-download" type="button" title="Download" onClick={()=>downloadDocument(d)}><Download size={16}/></button>
-              <button className="document-delete" type="button" title="Delete" onClick={()=>removeDocument(d)}><Trash2 size={16}/></button>
-            </div></td>
-          </tr>)}</tbody>
-        </table></div>}
-      </section>
-
-      {showForm&&<div className="documents-modal-overlay" onMouseDown={closeForm}>
-        <div className="documents-modal" onMouseDown={e=>e.stopPropagation()}>
-          <div className="documents-modal-header"><div><div className="documents-modal-kicker">NEW DOCUMENT</div><h2>Upload Document</h2><p>Enter the customer name manually or link an existing CRM customer.</p></div>
-            <button className="documents-close" type="button" onClick={closeForm}><X size={19}/></button>
-          </div>
-          <form className="documents-form" onSubmit={uploadDocument}>
-            <div className="documents-section-title"><ShieldCheck size={17}/> Document Details</div>
-            <div className="documents-form-grid">
-              <label className="documents-field full"><span>Customer Name <b>*</b></span>
-                <div className="documents-input-icon">
-                  <UserRound size={16}/>
-                  <input
-                    type="text"
-                    placeholder="Enter customer name manually"
-                    value={form.customer_name}
-                    onChange={e=>setForm({...form,customer_name:e.target.value})}
-                    autoFocus
-                  />
-                </div>
-              </label>
-              <label className="documents-field full"><span>Existing Customer (Optional)</span>
-                <select value={form.customer_id} onChange={e=>setForm({...form,customer_id:e.target.value})}>
-                  <option value="">Select existing customer</option>
-                  {customers.map(c=><option key={c.id} value={c.id}>{c.name} — Plot {c.plot_no} — {c.mobile}</option>)}
-                </select>
-                <small className="documents-help">Enter the name manually. If the person already exists in your CRM, you can link the existing customer here.</small>
-              </label>
-              <label className="documents-field"><span>Document Type</span>
-                <select value={form.document_type} onChange={e=>setForm({...form,document_type:e.target.value})}>{TYPES.map(t=><option key={t}>{t}</option>)}</select>
-              </label>
-              <label className="documents-field"><span>Choose File <b>*</b></span>
-                <input type="file" onChange={e=>setFile(e.target.files?.[0]||null)}/>
-              </label>
-              {file&&<div className="documents-selected-file full"><FileCheck2 size={18}/><div><strong>{file.name}</strong><span>{size(file.size)}</span></div></div>}
-            </div>
-            <div className="documents-modal-footer">
-              <button className="documents-secondary" type="button" onClick={closeForm} disabled={uploading}>Cancel</button>
-              <button className="documents-primary" type="submit" disabled={uploading}><Upload size={18}/>{uploading?"Uploading...":"Upload Document"}</button>
-            </div>
-          </form>
-        </div>
-      </div>}
-
-      {notice.open&&<div className="document-notice-overlay" onMouseDown={()=>{setDeleteTarget(null);setNotice(x=>({...x,open:false}))}}>
-        <div className={`document-notice-modal ${notice.type}`} onMouseDown={e=>e.stopPropagation()}>
-          <div className="document-notice-glow"/>
-          <div className="document-notice-icon">
-            {notice.type==="success"&&<CheckCircle2 size={28}/>}
-            {notice.type==="warning"&&<ShieldCheck size={28}/>}
-            {notice.type==="error"&&<X size={28}/>}
-            {notice.type==="confirm-delete"&&<Trash2 size={28}/>}
-          </div>
-          <div className="document-notice-content">
-            <div className="document-notice-label">{notice.type==="success"?"R DREAM CRM":notice.type==="confirm-delete"?"CONFIRM ACTION":notice.type==="warning"?"ACTION REQUIRED":"SYSTEM ERROR"}</div>
-            <h3>{notice.title}</h3><p>{notice.message}</p>
-            {notice.type==="confirm-delete"?
-              <div className="document-notice-actions">
-                <button className="document-notice-cancel" type="button" onClick={()=>{setDeleteTarget(null);setNotice(x=>({...x,open:false}))}}>Cancel</button>
-                <button className="document-notice-delete" type="button" onClick={confirmDelete}><Trash2 size={16}/> Delete Document</button>
-              </div>:
-              <button className="document-notice-ok" type="button" onClick={()=>setNotice(x=>({...x,open:false}))}><CheckCircle2 size={17}/> Continue</button>}
-          </div>
-          <button className="document-notice-close" type="button" onClick={()=>{setDeleteTarget(null);setNotice(x=>({...x,open:false}))}}><X size={17}/></button>
-        </div>
-      </div>}
-    </div>
-  );
+import {useEffect,useState,useMemo} from 'react';
+import {FolderOpen,FileText,Upload,ShieldCheck,Users,Search,RefreshCw,Eye,Pencil,Repeat,Download,Trash2,X,AlertCircle,ChevronLeft,ChevronRight} from 'lucide-react';
+import Topbar from '../components/Topbar';
+import Sidebar from '../components/Sidebar';
+import {supabase} from '../services/supabase';
+import './Documents.css';
+const TYPES=['ID Proof','PAN Card','Booking Form','Sale Agreement','Payment Receipt','Registration Document','Other'];
+const bucket=()=>supabase.storage.from('customer-documents');
+const day=v=>v?new Date(v).toLocaleDateString('en-CA',{timeZone:'Asia/Kolkata'}):'';
+const date=v=>v?new Date(v).toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric',timeZone:'Asia/Kolkata'}):'—';
+const size=v=>v==null?'—':v<1024?`${v} B`:v<1048576?`${(v/1024).toFixed(1)} KB`:`${(v/1048576).toFixed(1)} MB`;
+const name=d=>d.customer_name||d.customers?.name||'Unknown';
+export default function Documents(){
+ const [sidebarOpen,setSidebarOpen]=useState(false),[docs,setDocs]=useState([]),[customers,setCustomers]=useState([]),[loading,setLoading]=useState(true),[loadError,setLoadError]=useState(''),[busy,setBusy]=useState(false),[search,setSearch]=useState(''),[type,setType]=useState(''),[from,setFrom]=useState(''),[to,setTo]=useState(''),[page,setPage]=useState(1),[modal,setModal]=useState(null),[form,setForm]=useState({}),[file,setFile]=useState(null),[notice,setNotice]=useState(null);
+ async function load(){setLoading(true);setLoadError('');try{const [c,d]=await Promise.all([supabase.from('customers').select('id,name,mobile,plot_no').order('name'),supabase.from('documents').select('*, customers(name,mobile,plot_no)').order('created_at',{ascending:false})]);if(c.error)throw c.error;if(d.error)throw d.error;setCustomers(c.data||[]);setDocs(d.data||[]);}catch(e){setLoadError(e.message||'Unable to load documents');}finally{setLoading(false);}}
+ useEffect(()=>{load();},[]);
+ useEffect(()=>{setPage(1);},[search,type,from,to]);
+ const filtered=useMemo(()=>docs.filter(d=>[name(d),d.customers?.mobile,d.customers?.plot_no,d.file_name,d.document_type].some(v=>String(v||'').toLowerCase().includes(search.trim().toLowerCase()))&&(!type||d.document_type===type)&&(!from||day(d.created_at)>=from)&&(!to||day(d.created_at)<=to)),[docs,search,type,from,to]);
+ const pages=Math.max(1,Math.ceil(filtered.length/5)),current=Math.min(page,pages),rows=filtered.slice((current-1)*5,current*5);
+ function open(mode,d){setForm({customer_name:d?name(d):'',customer_id:d?.customer_id?String(d.customer_id):'',document_type:d?.document_type||TYPES[0]});setFile(null);setModal({mode,d});}
+ function close(){if(!busy)setModal(null);}
+ async function upload(){const folder=String(form.customer_id||form.customer_name||'manual').replace(/[^a-zA-Z0-9_-]/g,'_').slice(0,80);const path=`${folder}/${crypto.randomUUID()}_${file.name.replace(/[^a-zA-Z0-9._-]/g,'_')}`;const {error}=await bucket().upload(path,file,{upsert:false,contentType:file.type||'application/octet-stream'});if(error)throw error;return {storage_path:path,file_name:file.name,file_size:file.size,mime_type:file.type||null};}
+ async function save(e){e.preventDefault();if(busy)return;const {mode,d}=modal;if(!form.customer_name.trim()||((mode==='add'||mode==='replace')&&!file)){setNotice({title:'Required details',message:'Enter a customer name and select a file when required.'});return;}setBusy(true);let uploaded=null,committed=false;try{let payload={customer_name:form.customer_name.trim(),customer_id:customers.find(c=>String(c.id)===form.customer_id)?.id||null,document_type:form.document_type};if(mode==='add'||mode==='replace'){uploaded=await upload();payload={...payload,...uploaded};}const result=mode==='add'?await supabase.from('documents').insert(payload).select('id').single():await supabase.from('documents').update(payload).eq('id',d.id).select('id').single();if(result.error)throw result.error;committed=true;let warning='';if(mode==='replace'){const r=await bucket().remove([d.storage_path]);if(r.error)warning=' Old file cleanup failed: '+r.error.message;}setModal(null);await load();setNotice({title:warning?'Saved with warning':'Document saved',message:warning||'Changes saved successfully.',success:!warning});}catch(err){let message=err.message;if(uploaded&&!committed){const r=await bucket().remove([uploaded.storage_path]);if(r.error)message+='; uploaded file cleanup failed.';}setNotice({title:'Save failed',message});}finally{setBusy(false);}}
+ async function remove(){if(busy)return;setBusy(true);try{const d=modal.d;const r=await supabase.from('documents').delete().eq('id',d.id).select('id').single();if(r.error)throw r.error;const s=await bucket().remove([d.storage_path]);setModal(null);await load();setNotice({title:s.error?'Record removed; file cleanup failed':'Document deleted',message:s.error?.message||'Document removed successfully.',success:!s.error});}catch(e){setNotice({title:'Delete failed',message:e.message});}finally{setBusy(false);}}
+ async function access(d,download){try{const {data,error}=await bucket().createSignedUrl(d.storage_path,300,download?{download:d.file_name}:{});if(error)throw error;const a=document.createElement('a');a.href=data.signedUrl;a.target='_blank';a.rel='noopener noreferrer';a.click();}catch(e){setNotice({title:'Unable to open file',message:e.message});}}
+ const actions=d=><div className="rd-doc-actions">{[[Eye,'View','view',()=>access(d,false)],[Pencil,'Edit','edit',()=>open('edit',d)],[Repeat,'Replace file','replace',()=>open('replace',d)],[Download,'Download','download',()=>access(d,true)],[Trash2,'Delete','delete',()=>open('delete',d)]].map(([Icon,label,cls,fn])=><button key={label} className={cls} title={label} aria-label={label} onClick={fn}><Icon size={17}/></button>)}</div>;
+ const badge=d=><span className={'rd-doc-type t'+TYPES.indexOf(d.document_type)}>{d.document_type}</span>;
+ return <><Topbar setSidebarOpen={setSidebarOpen}/><Sidebar sidebarOpen={sidebarOpen} setSidebarOpen={setSidebarOpen}/><main className="rd-doc-page">
+ <header className="rd-doc-header"><div className="rd-doc-heading"><span><FolderOpen size={29}/></span><div><h1>Documents</h1><p>Upload, manage and organize customer documents.</p></div></div><div className="rd-doc-header-actions"><button disabled={loading||busy} onClick={load}><RefreshCw size={17} className={loading?'rd-doc-spin':''}/> Refresh</button><button className="rd-doc-gold" disabled={loading||!!loadError} onClick={()=>open('add')}><Upload size={18}/> Upload Document</button></div></header>
+ <section className="rd-doc-stats">{[[FileText,'Total Documents',docs.length],[Upload,'Uploaded Today',docs.filter(d=>day(d.created_at)===day(new Date())).length],[ShieldCheck,'Registration Docs',docs.filter(d=>d.document_type==='Registration Document').length],[Users,'Customers with Documents',new Set(docs.filter(d=>d.customer_id!=null).map(d=>String(d.customer_id))).size]].map(([Icon,label,value],i)=><div key={label} className={'rd-doc-stat s'+i}><span><Icon size={25}/></span><div>{label}<strong>{loadError?'—':value}</strong></div></div>)}</section>
+ <section className="rd-doc-filters"><label className="rd-doc-search"><Search size={18}/><input aria-label="Search documents" placeholder="Search customer, file or plot..." value={search} onChange={e=>setSearch(e.target.value)}/></label><select aria-label="Document type" value={type} onChange={e=>setType(e.target.value)}><option value="">All Document Types</option>{TYPES.map(t=><option key={t}>{t}</option>)}</select><label className="rd-doc-date">From<input aria-label="From date" type="date" value={from} onChange={e=>setFrom(e.target.value)}/></label><label className="rd-doc-date">To<input aria-label="To date" type="date" value={to} onChange={e=>setTo(e.target.value)}/></label><button onClick={()=>{setSearch('');setType('');setFrom('');setTo('');}}><RefreshCw size={16}/> Reset</button></section>
+ {loading?<div className="rd-doc-empty">Loading documents...</div>:loadError?<div className="rd-doc-empty" role="alert"><AlertCircle size={36}/><h3>Unable to load documents</h3><p>{loadError}</p><button onClick={load}><RefreshCw size={16}/> Retry</button></div>:!rows.length?<div className="rd-doc-empty"><span className="rd-doc-empty-icon"><FolderOpen size={32}/></span><h3>{docs.length?'No matching documents':'No documents uploaded yet'}</h3><p>{docs.length?'Try changing your search or filters.':'Upload your first customer document to get started.'}</p>{docs.length?<button onClick={()=>{setSearch('');setType('');setFrom('');setTo('');}}>Clear filters</button>:<button className="rd-doc-gold" onClick={()=>open('add')}><Upload size={17}/> Upload Document</button>}</div>:<><div className="rd-doc-table"><table><thead><tr>{['#','Customer','Plot','Document','Type','Size','Date','Actions'].map(t=><th key={t}>{t}</th>)}</tr></thead><tbody>{rows.map((d,i)=><tr key={d.id}><td>{(current-1)*5+i+1}</td><td><div className="rd-doc-person"><span>{name(d).split(/\s+/).slice(0,2).map(s=>s[0]).join('').toUpperCase()}</span><div><b>{name(d)}</b><small>{d.customers?.mobile||'Manual entry'}</small></div></div></td><td>{d.customers?.plot_no||'—'}</td><td><div className="rd-doc-file"><FileText size={21}/>{d.file_name}</div></td><td>{badge(d)}</td><td>{size(d.file_size)}</td><td>{date(d.created_at)}</td><td>{actions(d)}</td></tr>)}</tbody></table></div><div className="rd-doc-mobile">{rows.map(d=><article key={d.id}><div className="rd-doc-file"><FileText size={26}/><div><b>{d.file_name}</b><small>{name(d)} · Plot {d.customers?.plot_no||'—'}</small></div></div>{badge(d)}<p>{size(d.file_size)} · {date(d.created_at)}</p>{actions(d)}</article>)}</div></>}
+ {!loading&&!loadError&&filtered.length>0&&<footer className="rd-doc-pagination"><span>Showing {filtered.length?(current-1)*5+1:0}–{Math.min(current*5,filtered.length)} of {filtered.length} documents</span><div><button disabled={current===1} onClick={()=>setPage(current-1)} aria-label="Previous"><ChevronLeft size={18}/></button><span>{current} / {pages}</span><button disabled={current===pages} onClick={()=>setPage(current+1)} aria-label="Next"><ChevronRight size={18}/></button></div></footer>}
+ <section className="rd-doc-legend" aria-label="Document action guide">{[[Eye,'View','Preview document','view'],[Pencil,'Edit','Update details','edit'],[Repeat,'Replace File','Upload a new file','replace'],[Download,'Download','Get a copy','download'],[Trash2,'Delete','Remove document','delete']].map(([Icon,title,description,cls])=><div key={title}><span className={cls}><Icon size={20}/></span><div><b>{title}</b><small>{description}</small></div></div>)}</section>
+ </main>{modal&&<div className="rd-doc-overlay" onClick={close}><section role="dialog" aria-modal="true" className={'rd-doc-modal '+(modal.mode==='delete'?'rd-doc-warning':'')} onClick={e=>e.stopPropagation()}>{modal.mode==='delete'?<><AlertCircle size={64}/><h2>Delete Document?</h2><p>{modal.d.file_name}</p><p>This permanently removes the document.</p><footer><button disabled={busy} onClick={close}>Cancel</button><button className="delete" disabled={busy} onClick={remove}>{busy?'Deleting...':'Delete Document'}</button></footer></>:<><header><h2>{modal.mode==='add'?'Upload Document':modal.mode==='edit'?'Edit Document':'Replace File'}</h2><button aria-label="Close" onClick={close}><X size={20}/></button></header><form onSubmit={save}><div className="rd-doc-fields"><label>Customer Name *<input required value={form.customer_name} onChange={e=>setForm({...form,customer_name:e.target.value})}/></label><label>Existing Customer (Optional)<select value={form.customer_id} onChange={e=>{const c=customers.find(c=>String(c.id)===e.target.value);setForm({...form,customer_id:e.target.value,customer_name:c?.name||form.customer_name});}}><option value="">Manual entry</option>{customers.map(c=><option key={c.id} value={c.id}>{c.name} — Plot {c.plot_no||'—'}</option>)}</select></label><label>Document Type<select value={form.document_type} onChange={e=>setForm({...form,document_type:e.target.value})}>{TYPES.map(t=><option key={t}>{t}</option>)}</select></label>{modal.mode!=='edit'&&<label className="rd-doc-drop"><Upload size={25}/>Choose document<input type="file" required onChange={e=>setFile(e.target.files?.[0]||null)}/>{file&&<small>{file.name} · {size(file.size)}</small>}</label>}</div><footer><button type="button" disabled={busy} onClick={close}>Cancel</button><button className="rd-doc-gold" disabled={busy} type="submit">{busy?'Saving...':modal.mode==='add'?'Upload Document':modal.mode==='edit'?'Update Document':'Replace File'}</button></footer></form></>}</section></div>}{notice&&<div className="rd-doc-overlay rd-doc-notice"><section role="alertdialog" aria-modal="true" className="rd-doc-modal rd-doc-warning"><AlertCircle size={42} style={{color:notice.success?'#4ade80':'#ff4b55'}}/><h2>{notice.title}</h2><p>{notice.message}</p><button className="rd-doc-gold" onClick={()=>setNotice(null)}>OK</button></section></div>}</>;
 }
-
-export default Documents;

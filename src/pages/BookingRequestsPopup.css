@@ -1,0 +1,114 @@
+/* Loaded after BookingRequests.css. Only affects the review popup. */
+.br-page .br-overlay { padding: 14px; }
+.br-page .br-modal { width: min(1320px, 96vw); max-width: none; max-height: calc(100dvh - 28px); border: 1px solid #c7a65e; border-radius: 16px; background: #0d2034; }
+.br-page .br-modal-header { flex: 0 0 auto; padding: 15px 22px; gap: 14px; background: linear-gradient(110deg,#112c46,#0b2035); }
+.br-page .br-header-icon { color: #f5d58b; flex-shrink: 0; }
+.br-page .br-header-copy { flex: 1; min-width: 0; }
+.br-page .br-modal-header h2 { font-size: 23px; margin: 0 0 5px; }
+.br-page .br-modal-body { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); align-items: stretch; gap: 10px; padding: 14px 20px; min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #49617a #0d2034; }
+.br-page .br-modal .br-section { padding: 12px 16px; background: linear-gradient(120deg,#10283f,#102438); border: 1px solid #344b61; border-radius: 10px; }
+.br-page .br-modal .br-section h3 { font-size: 16px; margin: 0 0 10px; padding-bottom: 7px; }
+.br-page .br-section-customer,.br-page .br-section-address { grid-column: 1 / -1; }
+.br-page .br-section-customer .br-detail-grid { grid-template-columns: 1fr 1fr 1fr 1.65fr; gap: 0; }
+.br-page .br-section-address .br-detail-grid { grid-template-columns: 1.4fr 1.1fr .85fr 1.15fr .65fr; gap: 0; }
+.br-page .br-section-customer .br-detail,.br-page .br-section-address .br-detail { padding: 0 14px; border-left: 1px solid #344b61; }
+.br-page .br-section-customer .br-detail:first-child,.br-page .br-section-address .br-detail:first-child { padding-left: 0; border-left: 0; }
+.br-page .br-modal .br-detail { gap: 4px; }
+.br-page .br-modal .br-detail strong { font-size: 13px; line-height: 1.45; }
+.br-page .br-modal .br-detail > span:first-child { font-size: 12px; }
+.br-page .br-section-plot .br-detail-grid { grid-template-columns: 1fr; gap: 6px; }
+.br-page .br-section-plot .br-detail { display: grid; grid-template-columns: minmax(110px, 34%) minmax(0,1fr); align-items: center; }
+.br-page .br-section-payment .br-price-grid { gap: 0; border: 1px solid #344b61; border-radius: 8px; overflow: hidden; }
+.br-page .br-section-payment .br-price-box { border: 0; border-radius: 0; background: transparent; padding: 10px 14px; gap: 5px; }
+.br-page .br-section-payment .br-price-box + .br-price-box { border-left: 1px solid #344b61; }
+.br-page .br-section-payment .br-price-box strong { font-size: 21px; }
+.br-page .br-section-payment .br-total { margin-top: 9px; padding: 9px 12px; border-color: #ad8b48; }
+.br-page .br-section-payment .br-total strong { font-size: 21px; }
+.br-page .br-section-payment .br-price-note { margin-top: 8px; }
+.br-page .br-section-request .br-detail-grid { gap: 10px; }
+.br-page .br-section-remarks textarea { min-height: 58px; padding: 10px; resize: vertical; }
+.br-page .br-modal-footer { flex: 0 0 auto; padding: 12px 20px; }
+.br-page .br-modal-footer button { min-height: 40px; padding: 9px 17px; font-size: 13px; }
+@media(max-width: 1000px) {
+ .br-page .br-section-customer .br-detail-grid,.br-page .br-section-address .br-detail-grid { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; }
+ .br-page .br-section-customer .br-detail,.br-page .br-section-address .br-detail { border: 0; padding: 0; }
+}
+@media(max-width: 700px) {
+ .br-page .br-overlay { padding: 8px; }
+ .br-page .br-modal { width: 100%; max-height: calc(100dvh - 16px); }
+ .br-page .br-modal-header { padding: 12px; gap: 8px; }
+ .br-page .br-header-icon { width: 23px; }
+ .br-page .br-modal-header h2 { font-size: 16px; }
+ .br-page .br-modal-body { grid-template-columns: 1fr; padding: 10px; }
+ .br-page .br-modal .br-section { padding: 12px; }
+ .br-page .br-section-payment .br-price-box strong,.br-page .br-section-payment .br-total strong { font-size: 16px; }
+ .br-page .br-modal-footer { padding: 10px; }
+ .br-page .br-modal-footer button { padding: 8px; font-size: 11px; }
+}
+
+/* Compact review layout: retain natural scrolling for smaller viewports. */
+.br-page .br-modal-header { padding: 10px 20px; }
+.br-page .br-modal-body { grid-template-columns: minmax(0,1fr); gap: 8px; padding: 10px 16px; align-content: start; }
+.br-page .br-modal .br-section { padding: 9px 14px; }
+.br-page .br-modal .br-section h3 { margin-bottom: 7px; padding-bottom: 5px; line-height: 1.25; }
+.br-page .br-section-plot .br-detail-grid { grid-template-columns: 1.7fr 1fr 1fr; gap: 8px 18px; }
+.br-page .br-section-plot .br-detail { display: flex; flex-direction: column; align-items: flex-start; }
+.br-page .br-section-payment .br-price-grid { grid-template-columns: repeat(3,minmax(0,1fr)); }
+.br-page .br-section-payment .br-price-box { padding: 8px 12px; gap: 3px; }
+.br-page .br-section-payment .br-total { margin: 0; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; background: #d6b46b12; border-left: 1px solid #ad8b48; }
+.br-page .br-section-payment .br-price-note { margin-top: 5px; }
+.br-page .br-section-request { display: grid; grid-template-columns: minmax(180px,1fr) minmax(0,3fr); gap: 6px 20px; align-items: center; }
+.br-page .br-section-request h3 { grid-column: 1 / -1; }
+.br-page .br-section-request .br-detail-grid { grid-template-columns: repeat(auto-fit,minmax(105px,1fr)); }
+.br-page .br-review-remarks { min-width: 0; display: grid; grid-template-columns: auto minmax(0,1fr); align-items: center; gap: 12px; }
+.br-page .br-review-remarks label { font-size: 12px; color: #f5d58b; }
+.br-page .br-review-remarks textarea { min-height: 44px; height: 44px; padding: 8px 10px; resize: vertical; }
+.br-page .br-modal-footer { padding: 9px 16px; }
+@media(max-width: 700px) {
+ .br-page .br-section-plot .br-detail-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+ .br-page .br-section-payment .br-price-grid { grid-template-columns: 1fr; }
+ .br-page .br-section-payment .br-price-box + .br-price-box { border-left: 0; border-top: 1px solid #344b61; }
+ .br-page .br-section-request,.br-page .br-review-remarks { grid-template-columns: 1fr; }
+ .br-page .br-modal-header { padding: 10px; }
+}
+
+/* Medium centered review dialog */
+.br-page .br-modal {
+  width: 90vw;
+  max-width: 1000px;
+  max-height: 85vh;
+  max-height: 85dvh;
+  border-radius: 12px;
+}
+.br-page .br-modal-header { padding: 12px 16px; }
+.br-page .br-modal-header h2 { font-size: 21px; }
+.br-page .br-modal-body {
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: 10px;
+  padding: 12px;
+  align-items: stretch;
+}
+.br-page .br-modal .br-section { padding: 12px; }
+.br-page .br-section-customer .br-detail-grid { grid-template-columns: 1fr 1fr .9fr 1.6fr; gap: 10px; }
+.br-page .br-section-address .br-detail-grid { grid-template-columns: 1.3fr 1fr .8fr 1.1fr .7fr; gap: 10px; }
+.br-page .br-section-customer .br-detail,.br-page .br-section-address .br-detail { padding: 0; border: 0; }
+.br-page .br-section-plot .br-detail-grid { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; }
+.br-page .br-section-payment .br-price-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+.br-page .br-section-payment .br-price-box { padding: 8px 10px; }
+.br-page .br-section-payment .br-price-box strong { font-size: 18px; }
+.br-page .br-section-payment .br-total { grid-column: 1 / -1; flex-direction: row; align-items: center; justify-content: space-between; border: 0; border-top: 1px solid #ad8b48; border-radius: 0; }
+.br-page .br-section-request { grid-column: 1 / -1; }
+.br-page .br-modal-footer { padding: 10px 14px; }
+@media(max-width: 800px) {
+ .br-page .br-section-customer .br-detail-grid,.br-page .br-section-address .br-detail-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+ .br-page .br-modal-body { grid-template-columns: minmax(0,1fr); }
+ .br-page .br-section-request,.br-page .br-review-remarks { grid-template-columns: minmax(0,1fr); }
+}
+@media(max-width: 700px) {
+ .br-page .br-modal { width: 100%; max-height: 92dvh; }
+ .br-page .br-modal-header h2 { font-size: 16px; }
+ .br-page .br-modal-header { padding: 10px; }
+ .br-page .br-modal-body { padding: 8px; }
+ .br-page .br-section-payment .br-price-box strong { font-size: 16px; }
+ .br-page .br-modal-footer { padding: 8px; }
+}

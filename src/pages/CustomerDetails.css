@@ -2544,3 +2544,1436 @@ button {
     font-size: 13px;
   }
 }
+
+/* Customer 360 — compact layout, existing palette */
+.customer-page [hidden] { display: none !important; }
+.customer-page { padding: 14px 20px 28px; }
+.customer-page .customer-topbar { min-height: 34px; margin-bottom: 10px; }
+.customer-page .profile-hero { min-height: 0; padding: 14px; grid-template-columns: minmax(0,1fr); gap: 12px; }
+.customer-page .hero-customer { grid-template-columns: 58px minmax(0,1fr) auto; gap: 12px; }
+.customer-page .hero-avatar { width:58px; height:58px; font-size:24px; }
+.customer-page .hero-identity h1 { font-size:24px; }
+.customer-page .customer-id { margin-bottom:6px; overflow-wrap:anywhere; }
+.customer-page .hero-facts { display:flex; flex-wrap:wrap; gap:8px 16px; }
+.customer-page .finance-grid { grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; }
+.customer-page .finance-card { min-height:64px; padding:10px; gap:9px; }
+.customer-page .finance-card.total { background:linear-gradient(135deg,#10285c,#073d98); }
+.customer-page .finance-card.paid { background:linear-gradient(135deg,#092c28,#04553e); }
+.customer-page .finance-card.balance { background:linear-gradient(135deg,#30151d,#4a0f1a); }
+.customer-page .finance-card.registration { background:linear-gradient(135deg,#302710,#3a2e0c); }
+.customer-page .finance-card.registration .finance-icon { color:#ffbf39; }
+.customer-page .finance-card small { color:#dce8f7; font-size:11px; }
+.customer-page .finance-card strong { font-size:19px; white-space:normal; overflow-wrap:anywhere; }
+.customer-page .progress-block { margin-top:10px; }
+.customer-page .information-section,.customer-page .quick-actions-section,.customer-page .data-section { margin-top:12px; }
+.customer-page .action { min-height:36px; }
+.customer-page .info-card { padding:10px; }
+.customer-page .info-line { min-height:28px; font-size:12px; }
+.customer-page .info-line strong { font-size:12px; }
+.customer-page .payment-row { min-height:44px; }
+.customer-page .payment-summary-card { min-height:48px; }
+.customer-page .payment-empty { min-height:76px; padding:12px; }
+.customer-page .timeline { min-height:0; padding-bottom:8px; }
+.customer-page .c360-tabs { display:flex; flex-wrap:wrap; gap:6px; margin-top:14px; border-bottom:1px solid #273c57; }
+.customer-page .c360-tabs button { background:transparent; color:#a6bad4; border:0; border-bottom:2px solid transparent; padding:10px 14px; font-size:13px; }
+.customer-page .c360-tabs button[aria-pressed=true] { color:#ffbf39; border-bottom-color:#ffbf39; }
+.customer-page .c360-notes { padding:14px; border:1px solid #273c57; border-radius:12px; background:#0b1728; }
+.customer-page .c360-notes p { margin:6px 0; color:#d9e5f5; font-size:13px; white-space:pre-wrap; overflow-wrap:anywhere; }
+.customer-page .c360-note { border-top:1px solid #273c57; padding:8px 0; }
+.customer-page .c360-note small { color:#9eb0c9; }
+@media(max-width:900px){.customer-page .finance-grid {grid-template-columns:repeat(2,minmax(0,1fr));}.customer-page .information-grid{grid-template-columns:repeat(2,minmax(0,1fr));}}
+@media(max-width:600px){.customer-page{padding:10px 10px 24px;}.customer-page .hero-customer{grid-template-columns:44px minmax(0,1fr);}.customer-page .hero-avatar{width:44px;height:44px;font-size:19px;}.customer-page .hero-status{grid-column:1/-1;flex-direction:row;flex-wrap:wrap;}.customer-page .finance-card{padding:8px;gap:6px;}.customer-page .finance-icon{width:28px;height:28px;flex-basis:28px;}.customer-page .finance-card strong{font-size:15px;}.customer-page .information-grid{grid-template-columns:1fr;}.customer-page .c360-tabs button{padding:8px;font-size:12px;}}
+
+/* Reference-based Customer 360 layout */
+.customer-page.c360-page {position:relative;inset:auto;z-index:auto;width:100%;height:auto;min-height:calc(100vh - 140px);overflow:visible;padding:12px 22px 24px;background:#06101f;}
+.c360-page .customer-topbar{display:flex;justify-content:flex-start;gap:10px;min-height:28px;margin:0 0 10px;font-size:13px;color:#ffc44e;}
+.c360-back{display:flex;align-items:center;gap:8px;background:none;border:0;color:#e6edf7;padding:4px 0;font-size:13px;}
+.c360-profile{display:flex;align-items:center;gap:14px;padding:12px;border:1px solid #20354b;border-radius:12px;background:#081727;margin-bottom:10px;}
+.c360-profile .hero-identity{flex:1;min-width:0;}
+.c360-profile .hero-identity h1{font-size:24px;margin:3px 0 5px;}
+.c360-eyebrow{font-size:10px;font-weight:800;letter-spacing:1px;color:#ffc44e;}
+.c360-profile .hero-facts{font-size:11px;gap:7px 13px;}
+.c360-profile .hero-avatar{flex-shrink:0;box-shadow:none;border:0;}
+.c360-actions{display:flex;align-items:center;gap:7px;flex-wrap:wrap;}
+.c360-actions .action{padding:7px 10px;min-height:32px;font-size:12px;white-space:nowrap;gap:6px;box-shadow:none;}
+.c360-actions .status-pill{background:#49370b;color:#ffc44e;box-shadow:none;}
+.c360-actions .action.edit{background:#10285c;color:#7dbaff;}
+.c360-actions .action.payment{background:#064c39;color:#d9fff0;}
+.c360-actions .action.whatsapp,.c360-actions .action.receipt{background:#102238;border:1px solid #34485c;}
+.c360-actions .action.delete{background:#4a0f1a;color:#ff8995;}
+.c360-page .finance-card{min-height:68px;padding:10px 13px;}
+.c360-page .finance-icon{width:42px;height:42px;flex-basis:42px;color:white;background:#1463ec;}
+.c360-page .finance-card.paid .finance-icon{background:#079c60;color:white;}
+.c360-page .finance-card.registration .finance-icon{background:#956600;color:#ffdb77;}
+.c360-page .finance-card.balance .finance-icon{background:#d82d46;color:white;}
+.c360-page .c360-progress{border:1px solid #20354b;border-radius:10px;background:#081727;padding:10px 14px;margin-top:10px;}
+.c360-page .progress-value{background:#10b981;box-shadow:none;}
+.c360-page .progress-label strong{color:#20db8a;}
+.c360-progress-footer{display:flex;justify-content:space-between;gap:8px;font-size:11px;color:#c4d2e3;margin-top:6px;}
+.c360-page .c360-tabs{border:1px solid #20354b;border-radius:9px;background:#081727;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;padding:3px;margin-top:10px;}
+.c360-page .c360-tabs button{display:flex;align-items:center;justify-content:center;gap:7px;border:1px solid transparent;border-radius:7px;padding:8px 4px;font-size:12px;white-space:nowrap;}
+.c360-page .c360-tabs button[aria-pressed=true]{border-color:#ffc44e;background:#18202b;}
+.c360-page .information-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:stretch;}
+.c360-page .info-card{background:#081727;border:1px solid #20354b;padding:12px;}
+.c360-page .info-card-title{font-size:15px;min-height:26px;}
+.c360-page .info-card-icon{background:transparent!important;color:#ffc44e;box-shadow:none!important;width:24px;height:24px;flex-basis:24px;}
+.c360-page .info-arrow{display:none;}
+.c360-page .info-card-body{background:transparent;border:0;padding:0;margin-top:6px;}
+.c360-page .info-line{grid-template-columns:minmax(0, .85fr) minmax(0,1.15fr);min-height:29px;font-size:12px;}
+.c360-page .info-line strong{font-weight:600;font-size:12px;}
+.c360-bottom{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);gap:12px;align-items:start;}
+.c360-page .timeline-section,.c360-page .c360-notes{background:#081727;border:1px solid #20354b;border-radius:10px;padding:12px;}
+.c360-page .heading-left h2{font-size:16px;}
+.c360-page .timeline-copy strong{font-size:11px;}
+.c360-page .timeline-copy span{font-size:10px;}
+@media(max-width:1100px){.c360-profile{flex-wrap:wrap;}.c360-actions{width:100%;}.c360-page .c360-tabs{display:flex;overflow-x:auto;flex-wrap:nowrap;}.c360-page .c360-tabs button{flex:0 0 auto;padding:8px 12px;}.c360-bottom{grid-template-columns:1fr;}}
+@media(max-width:600px){.customer-page.c360-page{padding:10px;}.c360-profile{gap:9px;}.c360-profile .hero-identity h1{font-size:19px;}.c360-profile .hero-facts{font-size:10px;}.c360-actions .action{font-size:11px;padding:7px;}.c360-page .information-grid{grid-template-columns:1fr;}.c360-page .finance-card{padding:8px;min-height:64px;}.c360-page .finance-icon{width:28px;height:28px;flex-basis:28px;}.c360-page .finance-card strong{font-size:15px;}.c360-page .finance-card small{font-size:10px;}.c360-page .progress-label{font-size:12px;}}
+
+/* Compact spacing refinement — existing colours retained */
+.customer-page.c360-page {padding-top:8px;padding-bottom:16px;}
+.c360-page .customer-topbar {margin-bottom:7px;min-height:24px;}
+.c360-page .c360-profile {padding:8px 12px;gap:10px;margin-bottom:8px;}
+.c360-page .c360-profile .hero-avatar {width:48px;height:48px;font-size:21px;}
+.c360-page .c360-profile .hero-identity h1 {font-size:21px;margin:2px 0 3px;}
+.c360-page .c360-actions .action {min-height:30px;padding:5px 9px;}
+.c360-page .c360-progress {padding:8px 12px;margin-top:8px;}
+.c360-page .c360-tabs {margin-top:8px;}
+.c360-page .c360-tabs button {padding-block:6px;}
+.c360-page .information-section,.c360-page .data-section {margin-top:8px;}
+.c360-page .info-card {padding:9px 12px;}
+.c360-page .info-card-body {margin-top:3px;}
+.c360-page .info-line {min-height:24px;padding-block:2px;}
+.c360-page .c360-bottom {align-items:stretch;gap:10px;}
+.c360-page .timeline-section,.c360-page .c360-notes {padding:9px 12px;min-height:0;}
+.c360-page .timeline {padding:6px 4px 2px;min-height:0;}
+.c360-page .timeline::before {top:22px;}
+.c360-page .timeline-marker {width:32px;height:32px;}
+.c360-page .timeline-copy {margin-top:6px;}
+.c360-page .data-section-header {margin-bottom:6px;min-height:28px;}
+.c360-note-edit,.c360-note-form button {display:inline-flex;align-items:center;gap:5px;padding:5px 9px;border:1px solid #34485c;border-radius:6px;background:#102238;color:#e6edf7;font-size:12px;}
+.c360-note-form textarea {display:block;width:100%;min-height:70px;resize:vertical;background:#0b1728;color:#e6edf7;border:1px solid #34485c;border-radius:6px;padding:8px;margin:6px 0;font:inherit;}
+.c360-note-form button {margin-right:6px;}
+@media(max-width:600px){.c360-page .c360-profile .hero-avatar{width:40px;height:40px;}.c360-page .timeline::before{display:none;}}
+/* =========================================
+   CUSTOMER 360 PROFILE HEADER REFINEMENT
+========================================= */
+
+.c360-page .c360-profile {
+  display: grid;
+  grid-template-columns: 68px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px 16px;
+  padding: 14px 18px;
+}
+
+/* Larger customer avatar */
+
+.c360-page .c360-profile .hero-avatar {
+  width: 68px !important;
+  height: 68px !important;
+  font-size: 30px !important;
+}
+
+/* Larger customer name */
+
+.c360-page .c360-profile .hero-identity h1 {
+  font-size: 32px !important;
+  font-weight: 800;
+  line-height: 1.2;
+  margin: 4px 0 7px;
+}
+
+/* Customer information */
+
+.c360-page .c360-profile .hero-facts {
+  display: flex;
+  flex-wrap: wrap;
+  font-size: 13px;
+  gap: 10px 20px;
+}
+
+/* Equally distributed action buttons */
+
+.c360-page .c360-actions {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  width: 100%;
+  gap: 10px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.c360-page .c360-actions .action,
+.c360-page .c360-actions .status-pill {
+  width: 100%;
+  min-height: 36px;
+  justify-content: center;
+  font-size: 13px;
+  padding: 7px 12px;
+}
+
+/* Mobile responsive */
+
+@media (max-width: 600px) {
+
+  .c360-page .c360-profile {
+    grid-template-columns: 48px minmax(0, 1fr);
+    padding: 12px;
+    gap: 10px;
+  }
+
+  .c360-page .c360-profile .hero-avatar {
+    width: 48px !important;
+    height: 48px !important;
+    font-size: 23px !important;
+  }
+
+  .c360-page .c360-profile .hero-identity h1 {
+    font-size: 25px !important;
+  }
+
+  .c360-page .c360-profile .hero-facts {
+    font-size: 11px;
+    gap: 6px 10px;
+  }
+
+  .c360-page .c360-actions {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 7px;
+  }
+
+  .c360-page .c360-actions .action {
+    font-size: 11px;
+    padding: 6px;
+  }
+}
+/* =========================================
+   CUSTOMER 360 - COMPACT OVERVIEW LAYOUT
+========================================= */
+
+/* First row: Personal, Property and Notes */
+
+.c360-page .information-grid.c360-three {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  align-items: stretch;
+}
+
+/* Remove unnecessary card height */
+
+.c360-page .information-grid.c360-three .info-card,
+.c360-page .information-grid.c360-three .c360-notes {
+  min-height: 0 !important;
+  height: auto !important;
+  padding: 10px 12px !important;
+  margin: 0 !important;
+}
+
+/* Compact card headings */
+
+.c360-page .info-card-title {
+  min-height: 24px !important;
+  margin-bottom: 4px;
+  font-size: 15px;
+}
+
+.c360-page .info-card-body {
+  margin-top: 3px !important;
+  padding: 0 !important;
+  min-height: 0 !important;
+}
+
+/* Compact information rows */
+
+.c360-page .info-line {
+  min-height: 22px !important;
+  height: auto !important;
+  padding: 3px 0 !important;
+  gap: 8px;
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+.c360-page .info-line strong {
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+/* Compact notes */
+
+.c360-page .c360-notes p {
+  margin: 5px 0 !important;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.c360-page .c360-note {
+  padding: 6px 0 !important;
+}
+
+.c360-page .c360-note small {
+  font-size: 11px;
+}
+
+/* Second row: Payment Progress and Journey */
+
+.c360-page .c360-bottom {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  gap: 10px;
+  margin-top: 10px;
+  align-items: stretch;
+}
+
+.c360-page .c360-bottom > section {
+  min-height: 0 !important;
+  height: auto !important;
+  margin: 0 !important;
+  padding: 10px 12px !important;
+}
+
+/* Payment progress */
+
+.c360-page .c360-bottom .c360-progress {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 10px;
+}
+
+.c360-page .c360-bottom .progress-label {
+  margin: 0 !important;
+  align-items: center;
+  font-size: 14px;
+}
+
+.c360-page .c360-bottom .progress-label strong {
+  font-size: 22px;
+}
+
+.c360-page .c360-bottom .progress-track {
+  height: 8px;
+  margin: 0;
+}
+
+.c360-page .c360-progress-footer {
+  margin-top: 0;
+  font-size: 11px;
+  gap: 8px;
+}
+
+/* Compact customer journey */
+
+.c360-page .timeline-section {
+  min-height: 0 !important;
+  padding: 10px 12px !important;
+}
+
+.c360-page .timeline-section .data-section-header {
+  min-height: 26px !important;
+  margin-bottom: 6px !important;
+}
+
+.c360-page .timeline {
+  min-height: 0 !important;
+  height: auto !important;
+  padding: 6px 0 0 !important;
+}
+
+.c360-page .timeline-marker {
+  width: 30px !important;
+  height: 30px !important;
+}
+
+.c360-page .timeline-marker svg {
+  width: 15px;
+  height: 15px;
+}
+
+.c360-page .timeline::before {
+  top: 21px;
+}
+
+.c360-page .timeline-copy {
+  margin-top: 6px !important;
+  padding: 0 3px;
+}
+
+.c360-page .timeline-copy strong {
+  font-size: 11px;
+  line-height: 1.3;
+}
+
+.c360-page .timeline-copy span {
+  font-size: 10px;
+  line-height: 1.3;
+}
+
+/* Remove unnecessary page height */
+
+.customer-page.c360-page {
+  min-height: 0 !important;
+  padding-bottom: 12px !important;
+}
+
+/* Tablet */
+
+@media (max-width: 1100px) {
+  .c360-page .information-grid.c360-three {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .c360-page .information-grid.c360-three > .c360-notes {
+    grid-column: 1 / -1;
+  }
+
+  .c360-page .c360-bottom {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Mobile */
+
+@media (max-width: 600px) {
+  .c360-page .information-grid.c360-three {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+
+  .c360-page .c360-bottom {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+
+  .c360-page .info-line {
+    font-size: 12px;
+    min-height: 25px !important;
+  }
+
+  .c360-page .timeline::before {
+    display: none;
+  }
+}
+/* Final lower-section layout only. Profile and finance styles unchanged. */
+.c360-page .information-grid.c360-activity-notes {grid-template-columns:minmax(0,1fr);}
+.c360-page .information-grid.c360-three > *,
+.c360-page .c360-bottom > section {min-width:0; overflow-wrap:anywhere;}
+.c360-page .information-grid.c360-three .c360-notes .data-section-header {min-height:24px;margin-bottom:4px;}
+.c360-page .c360-bottom .c360-progress {justify-content:center;}
+.c360-page .c360-bottom .timeline-section .data-section-header {flex-wrap:wrap;gap:6px;}
+.c360-page .c360-bottom .timeline-status {white-space:normal;}
+.c360-page .c360-bottom .c360-progress-footer {flex-wrap:wrap;}
+@media(max-width:600px){
+ .c360-page .c360-bottom .timeline {grid-template-columns:1fr;gap:10px;}
+ .c360-page .c360-bottom .timeline-step {flex-direction:row;gap:10px;text-align:left;}
+ .c360-page .c360-bottom .timeline-marker {flex:0 0 30px;}
+ .c360-page .c360-bottom .timeline-copy {margin:0!important;padding:0;}
+}
+
+/* Customer edit popup only */
+.c360-edit-overlay .c360-edit-dialog {width:min(820px,100%);max-height:calc(100dvh - 32px);border:1px solid #526b94;border-radius:16px;background:#0c182b;color:#f4f7ff;}
+.c360-edit-heading {display:flex;align-items:center;gap:12px;padding:20px 24px;border-bottom:1px solid #30405a;color:#f5c65c;}
+.c360-edit-heading h2 {font-size:24px;color:#fff;margin:0;flex:1;}
+.c360-edit-heading button {background:transparent;color:#fff;border:0;cursor:pointer;}
+.c360-edit-tabs {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;padding:14px 20px;}
+.c360-edit-tabs button {display:flex;align-items:center;justify-content:center;gap:7px;padding:10px 6px;border:1px solid #34445e;border-radius:8px;background:#101d31;color:#dbe7f5;font-size:13px;cursor:pointer;}
+.c360-edit-tabs button[aria-pressed=true] {background:#123b78;border-color:#418cff;color:#fff;}
+.c360-edit-form {display:flex;flex-direction:column;min-height:0;overflow:hidden;}
+.c360-edit-fields {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;padding:18px;margin:0 20px 12px;border:1px solid #30405a;border-radius:12px;overflow:auto;}
+.c360-edit-fields label {display:flex;flex-direction:column;gap:8px;font-size:14px;font-weight:600;min-width:0;}
+.c360-edit-fields .wide {grid-column:1/-1;}
+.c360-edit-fields input,.c360-edit-fields select,.c360-edit-fields textarea {width:100%;box-sizing:border-box;min-height:42px;padding:10px 12px;border:1px solid #52617c;border-radius:8px;background:#142239;color:#fff;font:inherit;font-weight:400;}
+.c360-edit-fields textarea {min-height:80px;resize:vertical;}
+.c360-edit-fields input:read-only,.c360-edit-fields :disabled {opacity:.65;}
+.c360-edit-fields small {color:#aabbd0;font-size:12px;}
+.c360-edit-footer {display:flex;align-items:center;justify-content:flex-end;gap:10px;padding:14px 20px;border-top:1px solid #30405a;}
+.c360-edit-footer small {margin-right:auto;color:#aabbd0;font-size:12px;}
+.c360-edit-footer button {min-height:40px;min-width:110px;font-size:14px;}
+.c360-panel-edit {margin-left:auto;display:inline-flex;align-items:center;gap:5px;background:transparent;border:1px solid #b58a39;border-radius:6px;color:#f5c65c;padding:4px 9px;cursor:pointer;font-size:12px;}
+@media(max-width:600px){.c360-edit-heading{padding:14px}.c360-edit-heading h2{font-size:19px}.c360-edit-tabs{grid-template-columns:repeat(2,minmax(0,1fr));padding:10px}.c360-edit-fields{grid-template-columns:1fr;margin:0 10px 10px;padding:12px;gap:12px}.c360-edit-footer{flex-wrap:wrap;padding:10px}.c360-edit-footer small{width:100%}.c360-edit-footer button{flex:1}}
+
+@media(min-width:601px){.c360-edit-tabs{grid-template-columns:repeat(3,minmax(0,1fr));}}
+
+.c360-property-section{display:grid;gap:12px;min-width:0}.c360-property-section h3{font-size:16px;margin:0}.c360-booked-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.c360-assign-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}.c360-assign-heading button{flex-shrink:0}.c360-plot-options{max-height:180px;overflow:auto;display:grid;gap:6px}.c360-plot-options label{display:flex;flex-direction:row;align-items:center;padding:6px;gap:8px}.c360-plot-options input[type=checkbox]{width:16px;min-height:16px;height:16px;accent-color:#245be5}@media(max-width:600px){.c360-booked-grid{grid-template-columns:1fr}.c360-assign-heading{flex-wrap:wrap}}
+
+/* R Dream — champagne gold edit dialog only */
+.c360-edit-overlay.edit-modal-backdrop{padding:16px;background:rgba(2,8,18,.78);backdrop-filter:blur(8px)}
+.c360-edit-overlay .c360-edit-dialog{width:min(1080px,100%);max-height:calc(100dvh - 32px);border:1px solid #d7ae60;border-radius:16px;background:#0a1628;color:#f5f1e9;box-shadow:0 24px 80px #0008;font-family:Arial,sans-serif;}
+.c360-edit-dialog .c360-edit-heading{padding:22px 26px;gap:14px;border-bottom:1px solid #394353;color:#eac477;flex-shrink:0;}
+.c360-edit-dialog .c360-edit-heading h2{font-family:Georgia,'Times New Roman',serif;font-size:30px;font-weight:600;line-height:1.2;color:#fff;}
+.c360-edit-dialog .c360-edit-heading button{display:grid;place-items:center;width:34px;height:34px;border-radius:6px;}
+.c360-edit-dialog .c360-edit-heading button:hover{background:#ffffff10;}
+.c360-edit-dialog .c360-edit-tabs{grid-template-columns:repeat(6,minmax(0,1fr));padding:12px 24px;gap:6px;border-bottom:1px solid #394353;flex-shrink:0;}
+.c360-edit-dialog .c360-edit-tabs button{min-height:43px;padding:8px 5px;gap:6px;background:transparent;border:1px solid transparent;border-radius:7px;color:#e3e7ee;font-family:Arial,sans-serif;font-size:13px;font-weight:500;white-space:normal;}
+.c360-edit-dialog .c360-edit-tabs button svg{flex-shrink:0;}
+.c360-edit-dialog .c360-edit-tabs button[aria-pressed=true]{background:linear-gradient(135deg,#ffe2a0,#d9a344);border-color:#f0cd83;color:#101827;font-weight:600;}
+.c360-edit-dialog .c360-edit-tabs button:hover:not([aria-pressed=true]){background:#ffffff08;color:#f4d38d;}
+.c360-edit-dialog .c360-edit-fields{margin:0;padding:22px 26px;gap:18px 24px;border:0;border-radius:0;min-height:0;align-content:start;}
+.c360-edit-dialog .c360-edit-fields label{font-family:Arial,sans-serif;font-size:14px;font-weight:600;color:#f5f1e9;gap:8px;}
+.c360-edit-dialog .c360-edit-fields input,.c360-edit-dialog .c360-edit-fields select,.c360-edit-dialog .c360-edit-fields textarea{background:#111f33;border:1px solid #64748b;border-radius:8px;min-height:44px;padding:10px 13px;color:#f5f1e9;font-family:Arial,sans-serif;font-size:15px;font-weight:400;outline:none;color-scheme:dark;}
+.c360-edit-dialog .c360-edit-fields input:focus,.c360-edit-dialog .c360-edit-fields select:focus,.c360-edit-dialog .c360-edit-fields textarea:focus{border-color:#f1c878;box-shadow:0 0 0 2px #eac47720;}
+.c360-edit-dialog .c360-edit-fields ::placeholder{color:#92a0b4;}
+.c360-edit-dialog .c360-edit-fields textarea{min-height:76px;}
+.c360-edit-dialog .c360-edit-fields input[readonly]{opacity:1;color:#aebbd0;background:#101b2c;}
+.c360-edit-dialog .c360-edit-fields small,.c360-edit-dialog .c360-edit-footer small{color:#aebbd0;font-size:12px;line-height:1.5;}
+.c360-edit-dialog .c360-edit-footer{padding:16px 26px;border-top:1px solid #394353;flex-shrink:0;}
+.c360-edit-dialog .edit-cancel-btn,.c360-edit-dialog .edit-save-btn{font-family:Arial,sans-serif;font-size:14px;font-weight:600;min-height:44px;border-radius:8px;padding:10px 20px;box-shadow:none;}
+.c360-edit-dialog .edit-cancel-btn{background:transparent;border:1px solid #d7ae60;color:#f5e5c1;}
+.c360-edit-dialog .edit-save-btn{background:linear-gradient(135deg,#ffe2a0,#d9a344);border:1px solid #f0cd83;color:#111827;}
+.c360-edit-dialog button:disabled{opacity:.5;cursor:not-allowed;transform:none;}
+.c360-edit-dialog button:focus-visible{outline:2px solid #f1c878;outline-offset:2px;}
+.c360-edit-dialog .c360-property-section{padding:14px;border:1px solid #394353;border-radius:9px;}
+.c360-edit-dialog .c360-property-section h3{color:#eac477;}
+.c360-edit-dialog .c360-plot-options input[type=checkbox]{width:16px;height:16px;min-height:16px;padding:0;accent-color:#eac477;flex-shrink:0;}
+@media(max-width:950px){.c360-edit-dialog .c360-edit-tabs{grid-template-columns:repeat(3,minmax(0,1fr));}}
+@media(max-width:600px){.c360-edit-overlay.edit-modal-backdrop{padding:10px;}.c360-edit-overlay .c360-edit-dialog{max-height:calc(100dvh - 20px);border-radius:12px;}.c360-edit-dialog .c360-edit-heading{padding:15px;gap:8px;}.c360-edit-dialog .c360-edit-heading h2{font-size:22px;}.c360-edit-dialog .c360-edit-tabs{grid-template-columns:repeat(2,minmax(0,1fr));padding:8px 12px;gap:4px;}.c360-edit-dialog .c360-edit-tabs button{min-height:36px;font-size:12px;}.c360-edit-dialog .c360-edit-fields{grid-template-columns:1fr;padding:14px;gap:12px;}.c360-edit-dialog .c360-edit-footer{padding:12px 14px;}.c360-edit-dialog .c360-edit-footer button{min-width:0;flex:1;}.c360-edit-dialog .c360-edit-fields input,.c360-edit-dialog .c360-edit-fields select,.c360-edit-dialog .c360-edit-fields textarea{font-size:16px;}}
+
+/* R Dream Customer 360 — reference layout */
+.customer-page.c360-page{position:relative!important;inset:auto!important;z-index:auto!important;width:100%!important;max-width:none!important;margin:0!important;height:auto!important;overflow:visible!important;padding:12px 20px 24px!important;background:#041523;color:#e9eff5;}
+.rd360-title{display:grid;grid-template-columns:1fr 2fr 1fr;align-items:center;gap:12px;margin-bottom:16px;text-align:center}.rd360-title h1{display:flex;align-items:center;justify-content:center;gap:9px;color:#f5d58b;font-size:27px;margin:0 0 4px}.rd360-title small{color:#aebdcc;font-size:12px}.rd360-title>button{justify-self:start}.rd360-title>button:last-child{justify-self:end}.rd360-layout{display:grid;grid-template-columns:minmax(215px,19%) minmax(0,1fr);gap:14px;align-items:start}.rd360-main{min-width:0;display:grid;gap:12px}.rd360-panel{min-width:0;border:1px solid #a88a48;border-radius:13px;padding:13px;background:linear-gradient(145deg,#0c2638,#061725);overflow-wrap:anywhere}.rd360-panel h3{display:flex;align-items:center;gap:7px;font-size:15px;color:#f5d58b;margin:0 0 10px;padding-bottom:9px;border-bottom:1px solid #294354}.rd360-panel h3 button{margin-left:auto}.rd360-panel button:not(.action){background:#0b2537;color:#f5d58b;border:1px solid #665a40;border-radius:5px;padding:4px 7px;font-size:11px;cursor:pointer}.rd360-panel p{font-size:12px;color:#b4c4d3;margin:8px 0}.rd360-profile{text-align:center;padding:16px;display:flex;flex-direction:column;gap:10px}.rd360-avatar{display:grid;place-items:center;width:64px;height:64px;border:2px solid #eac477;border-radius:50%;color:#f5d58b;margin:auto;background:#0c2233}.rd360-profile h2{font-size:22px;margin:0;color:#f5f1e9}.rd360-id,.rd360-status{align-self:center;padding:5px 12px;border:1px solid #2f6485;border-radius:20px;font-size:12px}.rd360-status{color:#83e5ad;background:#103c2b;border-color:#26774b}.rd360-contact,.rd360-meta{display:grid;gap:10px;text-align:left;font-size:12px;min-width:0}.rd360-contact,.rd360-profile .rd360-meta{border-top:1px solid #365064;padding-top:13px;margin-top:3px}.rd360-contact span{display:flex;align-items:center;gap:8px;overflow-wrap:anywhere}.rd360-contact svg{flex-shrink:0;color:#d9c08b}.rd360-meta span{display:flex;justify-content:space-between;gap:8px;color:#aebdcc}.rd360-meta b{color:#f0f4f8;text-align:right}.rd360-actions{display:grid;gap:8px;border-top:1px solid #365064;padding-top:13px}.rd360-actions .action{width:100%;min-height:38px;font-size:12px;border:1px solid #b99958;background:#10283a;color:#f5d58b}.rd360-actions .payment{color:#e5f0fa;border-color:#54768c}.rd360-actions .whatsapp{color:#72e9a0;border-color:#25814b;background:#0b3026}.rd360-actions .receipt{color:#b7d7ff;border-color:#396da2}.rd360-actions .delete{color:#ffb1b8;border-color:#a94a55;background:#3c1724}.rd360-main .finance-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:0}.rd360-main .finance-card{min-height:86px;padding:12px;gap:9px;border-radius:12px;min-width:0}.rd360-main .finance-card.total{background:linear-gradient(135deg,#12558a,#08243d);border-color:#3288c7}.rd360-main .finance-card.paid{background:linear-gradient(135deg,#146844,#092d25);border-color:#2b9d68}.rd360-main .finance-card.balance{background:linear-gradient(135deg,#7b293e,#331523);border-color:#bb4a5d}.rd360-main .finance-card.registration{background:linear-gradient(135deg,#795717,#30250e);border-color:#b58a38}.rd360-main .finance-card strong{font-size:clamp(15px,1.55vw,25px);white-space:normal;overflow-wrap:anywhere}.rd360-main .finance-card small{color:#e1e9f2;font-size:11px}.rd360-main .finance-icon{background:#ffffff12;border:0;color:#fff}.rd360-main .c360-tabs{margin:0;display:flex;flex-wrap:wrap;gap:3px;padding:4px;background:#0b2233;border:1px solid #385367;border-radius:10px}.rd360-main .c360-tabs button{flex:1 0 auto;min-height:35px;padding:6px 9px;font-size:11px;color:#dce6ee}.rd360-main .c360-tabs button[aria-pressed=true]{background:#4a3a1b;color:#f5d58b;border-color:#d6b369}.rd360-topgrid{display:grid;grid-template-columns:1fr 1.35fr;gap:12px}.rd360-progress{display:grid;grid-template-columns:112px minmax(0,1fr);align-items:center;gap:14px}.rd360-ring{width:112px;aspect-ratio:1;border-radius:50%;background:conic-gradient(#f5d58b var(--paid),#24475e 0);display:grid;place-items:center}.rd360-ring>div{width:83%;height:83%;border-radius:50%;background:#071b2b;display:flex;flex-direction:column;align-items:center;justify-content:center}.rd360-ring strong{font-size:22px}.rd360-ring small{color:#aebdcc}.rd360-meta .rd360-green{color:#58dfa0}.rd360-meta .rd360-red{color:#ff8b96}.rd360-property{display:grid;grid-template-columns:1fr 1fr;gap:10px 18px}.rd360-property div{display:flex;justify-content:space-between;gap:8px;font-size:12px}.rd360-property small{color:#aebdcc;font-size:11px}.rd360-property b{text-align:right}.rd360-lower{display:grid;grid-template-columns:1fr 1.15fr 1fr;gap:12px;align-items:start}.rd360-stack{display:grid;gap:12px;min-width:0}.rd360-journey{display:grid;gap:0}.rd360-journey>div{display:flex;align-items:center;gap:10px;position:relative;min-height:38px;font-size:12px}.rd360-journey>div:not(:last-child):before{content:"";position:absolute;left:11px;top:28px;bottom:-10px;width:1px;background:#4b6575}.rd360-journey i{display:grid;place-items:center;flex:0 0 24px;height:24px;border:1px solid #668094;border-radius:50%;background:#10283a;z-index:1;color:#aebdcc}.rd360-journey i.done{background:#12633e;border-color:#38b975;color:#fff}.rd360-journey small,.rd360-row small{display:block;color:#aebdcc;font-size:10px;margin-top:3px}.rd360-row{display:flex;align-items:center;gap:7px;justify-content:space-between;border-bottom:1px solid #294354;padding:9px 0;font-size:11px;min-width:0}.rd360-row:last-child{border-bottom:0}.rd360-row span{min-width:0;overflow-wrap:anywhere}.rd360-main [hidden]{display:none!important}.rd360-main .payment-history{margin:0}.rd360-notes textarea{width:100%;background:#0b2233;color:#fff;border:1px solid #665a40;border-radius:7px;padding:8px}.rd360-main .info-card{background:#0b2233;border-color:#a88a48}.rd360-main .info-line{font-size:12px}.rd360-main .info-line strong{font-size:12px}.rd360-main .payment-list{overflow-x:auto}.rd360-main .payment-row,.rd360-main .payment-list-head{min-width:660px}.rd360-main .payment-summary{min-width:0}.rd360-main button:focus-visible,.rd360-profile button:focus-visible{outline:2px solid #f5d58b;outline-offset:2px}
+@media(max-width:1150px){.rd360-layout{grid-template-columns:210px minmax(0,1fr)}.rd360-main .finance-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.rd360-topgrid{grid-template-columns:1fr}.rd360-lower{grid-template-columns:1fr 1fr}.rd360-lower>.rd360-stack:last-child{grid-column:1/-1;grid-template-columns:1fr 1fr}}
+@media(max-width:720px){.customer-page.c360-page{padding:10px!important}.rd360-title{grid-template-columns:1fr 1fr;text-align:left;gap:8px}.rd360-title>div{grid-column:1/-1;grid-row:1}.rd360-title h1{justify-content:flex-start;font-size:22px}.rd360-layout{grid-template-columns:1fr}.rd360-profile{padding:12px;gap:7px}.rd360-avatar{width:48px;height:48px}.rd360-profile h2{font-size:19px}.rd360-actions{grid-template-columns:1fr 1fr}.rd360-actions .delete{grid-column:1/-1}.rd360-contact{grid-template-columns:1fr 1fr;font-size:11px}.rd360-main .finance-card{min-height:68px;padding:8px}.rd360-main .finance-card strong{font-size:16px}.rd360-main .finance-card small{font-size:10px}.rd360-main .finance-icon{width:29px;height:29px;flex-basis:29px}.rd360-main .c360-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}.rd360-main .c360-tabs button{flex-direction:column;font-size:10px;gap:4px;padding:5px 2px;white-space:normal}.rd360-lower,.rd360-lower>.rd360-stack:last-child{grid-template-columns:1fr;grid-column:auto}.rd360-property{grid-template-columns:1fr 1fr;gap:10px}.rd360-property div{flex-direction:column;gap:3px}.rd360-property b{text-align:left}.rd360-progress{grid-template-columns:96px minmax(0,1fr)}.rd360-ring{width:96px}.rd360-main .payment-summary{grid-template-columns:1fr}.rd360-main .payment-row{min-width:0;display:flex;flex-wrap:wrap;gap:8px}.rd360-main .payment-list-head{display:none}.rd360-main .payment-row>*{min-width:0;white-space:normal}.rd360-main .payment-remarks{flex-basis:100%}}
+
+/* Compact overview refinement — scoped to Customer 360. */
+.customer-page.c360-page{padding:10px 16px 16px!important;min-height:0!important;}
+.rd360-title{margin-bottom:10px}.rd360-title h1{font-size:23px}.rd360-title small{font-size:11px}
+.rd360-layout{gap:10px;grid-template-columns:minmax(205px,17%) minmax(0,1fr)}
+.rd360-main,.rd360-stack,.rd360-topgrid,.rd360-lower{gap:9px}
+.rd360-panel{padding:10px;border-radius:10px}.rd360-panel h3{font-size:14px;padding-bottom:7px;margin-bottom:7px;font-weight:650}.rd360-panel p{margin:5px 0}
+.rd360-profile{gap:6px;padding:12px}.rd360-avatar{width:48px;height:48px}.rd360-profile h2{font-size:19px;font-weight:650}.rd360-id,.rd360-status{padding:3px 9px}.rd360-contact,.rd360-meta{gap:7px}.rd360-contact,.rd360-profile .rd360-meta{padding-top:9px}.rd360-actions{gap:5px;padding-top:9px}.rd360-actions .action{min-height:33px;font-weight:600}
+.rd360-main .finance-card{min-height:70px;padding:9px}.rd360-main .finance-card strong{font-size:clamp(15px,1.4vw,23px);font-weight:700}.rd360-main .finance-card small{font-size:11px}.rd360-main .c360-tabs button{min-height:32px}
+.rd360-progress{grid-template-columns:96px minmax(0,1fr);gap:12px}.rd360-ring{width:96px}.rd360-ring strong{font-size:19px;font-weight:700}.rd360-ring small{font-size:11px}.rd360-property{gap:8px 16px}.rd360-property div{display:grid;grid-template-columns:minmax(75px,.8fr) minmax(0,1fr);align-items:center}.rd360-property b{text-align:left;font-weight:600;overflow-wrap:anywhere}.rd360-meta b{font-weight:600}
+.rd360-journey>div{min-height:32px}.rd360-journey small,.rd360-row small{margin-top:1px}.rd360-row{padding:7px 0}.rd360-row>svg{color:#eac477;flex-shrink:0}.rd360-row>span{flex:1}.rd360-row>small{flex-shrink:0}.rd360-payment-mini{display:grid;grid-template-columns:1fr .7fr 1fr auto;align-items:center;gap:5px;font-size:11px;padding:7px 0;border-bottom:1px solid #294354}.rd360-payment-mini:last-child{border:0}.rd360-payment-mini b{text-align:right;font-weight:650}.rd360-mode{color:#b6b5ff}.rd360-empty{display:flex;align-items:center;gap:8px;color:#aebdcc;font-size:11px;flex-wrap:wrap;padding:5px 0}.rd360-empty svg{color:#bda36c}.rd360-empty button{margin-left:auto}.rd360-notes{min-height:0!important}
+@media(max-width:1150px){.rd360-layout{grid-template-columns:200px minmax(0,1fr)}}
+@media(max-width:720px){.rd360-layout{grid-template-columns:minmax(0,1fr)}.rd360-property div{display:flex;flex-direction:column;align-items:flex-start}.rd360-main .finance-card strong{font-size:15px}.rd360-main .finance-card{min-height:64px}.rd360-profile .rd360-contact{grid-template-columns:1fr}.rd360-row>small{flex-shrink:1}.rd360-payment-mini{font-size:10px}}
+
+/* Aligned horizontal Customer 360 — desktop and responsive layouts. */
+.customer-page.c360-page .rd360-layout{grid-template-columns:minmax(0,1fr);gap:16px;align-items:stretch}
+.customer-page.c360-page .rd360-profile{display:grid;grid-template-columns:minmax(170px,1fr) minmax(130px,.85fr) minmax(180px,1fr) minmax(340px,2fr);align-items:center;text-align:left;gap:20px;padding:20px}
+.rd360-identity{display:flex;align-items:center;gap:14px;min-width:0}.rd360-identity .rd360-avatar{margin:0;flex:0 0 62px;width:62px;height:62px}.rd360-identity h2{margin:0 0 8px;font-size:24px;overflow-wrap:anywhere}.rd360-identity .rd360-id,.rd360-identity .rd360-status{display:inline-block;margin:0 5px 4px 0;font-size:11px}
+.customer-page.c360-page .rd360-profile .rd360-contact,.customer-page.c360-page .rd360-profile .rd360-meta,.customer-page.c360-page .rd360-actions{border-top:0;border-left:1px solid #365064;padding:0 0 0 16px;margin:0;gap:9px}
+.customer-page.c360-page .rd360-actions{display:flex;flex-wrap:wrap;align-items:center}.customer-page.c360-page .rd360-actions .action{width:auto;flex:1 0 auto;min-height:38px;padding:8px 12px;font-size:12px}
+.customer-page.c360-page .rd360-main{gap:16px}.customer-page.c360-page .rd360-main .finance-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}.customer-page.c360-page .rd360-main .finance-card{min-height:92px;padding:16px;gap:14px}.customer-page.c360-page .rd360-main .finance-card strong{font-size:clamp(17px,1.65vw,26px)}.customer-page.c360-page .rd360-main .finance-card small{font-size:13px}.customer-page.c360-page .rd360-main .finance-icon{width:48px;height:48px;flex-basis:48px;border-radius:50%}
+.customer-page.c360-page .rd360-main .c360-tabs button{min-height:42px;font-size:13px}.customer-page.c360-page .rd360-main .c360-tabs button[aria-pressed=true]{background:linear-gradient(135deg,#f5d58b,#dba33c);color:#14202a}
+.customer-page.c360-page .rd360-panel{border-radius:12px;background:linear-gradient(145deg,#0c2638,#081c2b);border-color:#a88a48}.customer-page.c360-page .rd360-main .rd360-panel{padding:18px}.customer-page.c360-page .rd360-panel h3{font-size:17px;padding-bottom:12px;margin-bottom:12px}.customer-page.c360-page .rd360-topgrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:stretch}.rd360-progress{grid-template-columns:128px minmax(0,1fr);gap:24px}.rd360-ring{width:128px}.rd360-ring strong{font-size:23px}.rd360-progress .rd360-meta{gap:14px;font-size:14px}.rd360-property{gap:14px 24px}.rd360-property div,.rd360-property small{font-size:13px}
+.customer-page.c360-page .rd360-lower{grid-template-columns:repeat(6,minmax(0,1fr));gap:16px;align-items:stretch}.rd360-lower>.rd360-panel{grid-column:span 2}.rd360-lower>.rd360-journey-panel,.rd360-lower>.rd360-recent-payments{grid-column:span 3}.rd360-journey{grid-template-columns:repeat(6,minmax(0,1fr));gap:5px}.rd360-journey>div{flex-direction:column;text-align:center;gap:9px;min-height:88px;align-items:center;font-size:12px}.rd360-journey>div:not(:last-child):before{left:50%;top:15px;width:calc(100% + 5px);height:1px;bottom:auto}.rd360-journey i{width:30px;height:30px;flex:0 0 30px}.rd360-journey small{margin-top:5px}.rd360-payment-mini{font-size:13px;gap:10px;padding:10px 5px}.rd360-payment-head{background:#17364a;border-radius:6px;color:#c5d5e4;font-weight:600}.rd360-row{font-size:13px;padding:10px 0}.rd360-empty{font-size:13px;padding:10px 0}.rd360-panel p{font-size:13px}.rd360-notes{margin:0}
+@media(max-width:1200px){.customer-page.c360-page .rd360-profile{grid-template-columns:repeat(3,minmax(0,1fr))}.customer-page.c360-page .rd360-actions{grid-column:1/-1;border-left:0;border-top:1px solid #365064;padding:12px 0 0}.rd360-journey>div{font-size:11px}}
+@media(max-width:850px){.customer-page.c360-page .rd360-main .finance-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.customer-page.c360-page .rd360-topgrid{grid-template-columns:1fr}.rd360-lower>.rd360-journey-panel,.rd360-lower>.rd360-recent-payments{grid-column:1/-1}.rd360-lower>.rd360-panel:not(.rd360-journey-panel):not(.rd360-recent-payments){grid-column:1/-1}}
+@media(max-width:600px){.customer-page.c360-page .rd360-profile{grid-template-columns:1fr;padding:14px;gap:12px}.customer-page.c360-page .rd360-profile .rd360-contact,.customer-page.c360-page .rd360-profile .rd360-meta{border-left:0;border-top:1px solid #365064;padding:10px 0 0}.customer-page.c360-page .rd360-main .finance-grid{gap:8px}.customer-page.c360-page .rd360-main .finance-card{min-height:78px;padding:9px;gap:7px}.customer-page.c360-page .rd360-main .finance-card strong{font-size:15px}.customer-page.c360-page .rd360-main .finance-card small{font-size:10px}.customer-page.c360-page .rd360-main .finance-icon{width:30px;height:30px;flex-basis:30px}.customer-page.c360-page .rd360-main .c360-tabs button{font-size:10px}.customer-page.c360-page .rd360-main .rd360-panel{padding:13px}.rd360-progress{grid-template-columns:90px minmax(0,1fr);gap:12px}.rd360-ring{width:90px}.rd360-ring strong{font-size:17px}.rd360-progress .rd360-meta{font-size:11px}.rd360-journey{grid-template-columns:1fr;gap:0}.rd360-journey>div{flex-direction:row;text-align:left;min-height:44px}.rd360-journey>div:not(:last-child):before{left:15px;top:30px;width:1px;height:28px}.rd360-payment-mini{font-size:10px;gap:4px}.rd360-property{gap:10px}.customer-page.c360-page .rd360-main{gap:12px}}
+
+/* Final spacing refinement: scoped to Customer 360, not shared navigation or dialogs. */
+.customer-page.c360-page .rd360-title{margin-bottom:12px}
+.customer-page.c360-page .rd360-layout,.customer-page.c360-page .rd360-main,.customer-page.c360-page .rd360-topgrid,.customer-page.c360-page .rd360-lower{gap:12px}
+.customer-page.c360-page .rd360-profile{grid-template-columns:minmax(155px,1fr) minmax(125px,.8fr) minmax(165px,1fr);gap:12px;padding:14px 16px;align-items:center}
+.customer-page.c360-page .rd360-profile .rd360-contact,.customer-page.c360-page .rd360-profile .rd360-meta{padding-left:14px;gap:6px}
+.customer-page.c360-page .rd360-profile .rd360-meta span{justify-content:flex-start;gap:14px}
+.customer-page.c360-page .rd360-profile .rd360-meta span b{margin-left:auto}
+.customer-page.c360-page .rd360-actions{grid-column:1/-1;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border-left:0;border-top:1px solid #365064;padding:10px 0 0;gap:8px}
+.customer-page.c360-page .rd360-actions .action{width:100%;min-width:0;min-height:36px;padding:7px 8px;white-space:normal;line-height:1.3}
+.customer-page.c360-page .rd360-main .finance-grid{gap:12px}
+.customer-page.c360-page .rd360-main .finance-card{min-height:78px;padding:12px;gap:11px}
+.customer-page.c360-page .rd360-main .finance-card strong{font-size:clamp(16px,1.45vw,23px);font-weight:700;white-space:normal;overflow-wrap:anywhere}
+.customer-page.c360-page .rd360-main .finance-icon{width:40px;height:40px;flex-basis:40px}
+.customer-page.c360-page .rd360-main .rd360-panel{padding:14px 16px;border-color:#a88a48;min-height:0}
+.customer-page.c360-page .rd360-panel h3{padding-bottom:9px;margin-bottom:10px;font-size:16px}
+.customer-page.c360-page .rd360-progress{grid-template-columns:108px minmax(0,1fr);gap:18px;max-width:470px;margin:auto}
+.customer-page.c360-page .rd360-ring{width:108px}
+.customer-page.c360-page .rd360-progress .rd360-meta{gap:9px;font-size:13px}
+.customer-page.c360-page .rd360-property{gap:10px 18px}
+.customer-page.c360-page .rd360-property div{grid-template-columns:minmax(78px,105px) minmax(0,1fr);gap:8px}
+.customer-page.c360-page .rd360-journey>div{min-height:0;gap:6px}
+.customer-page.c360-page .rd360-payment-mini{padding:7px 5px}
+.customer-page.c360-page .rd360-empty{padding:5px 0;min-height:0;flex-wrap:wrap}
+.customer-page.c360-page .rd360-row{padding:7px 0}
+.customer-page.c360-page .rd360-notes p{margin:0;line-height:1.5}
+@media(min-width:1350px){.customer-page.c360-page .rd360-profile{grid-template-columns:minmax(155px,1fr) minmax(125px,.8fr) minmax(170px,1fr) minmax(580px,3.4fr)}.customer-page.c360-page .rd360-actions{grid-column:auto;border-top:0;border-left:1px solid #365064;padding:0 0 0 12px}.customer-page.c360-page .rd360-actions .action{font-size:11px}}
+@media(max-width:720px){.customer-page.c360-page .rd360-profile{grid-template-columns:1fr;gap:10px;padding:12px}.customer-page.c360-page .rd360-profile .rd360-contact,.customer-page.c360-page .rd360-profile .rd360-meta{border-left:0;padding:9px 0 0}.customer-page.c360-page .rd360-actions{grid-template-columns:repeat(2,minmax(0,1fr))}.customer-page.c360-page .rd360-actions .delete{grid-column:1/-1}.customer-page.c360-page .rd360-main .finance-grid{gap:8px}.customer-page.c360-page .rd360-main .finance-card{min-height:70px;padding:9px;gap:6px}.customer-page.c360-page .rd360-main .finance-icon{width:28px;height:28px;flex-basis:28px}.customer-page.c360-page .rd360-main .finance-icon svg{width:17px}.customer-page.c360-page .rd360-main .finance-card strong{font-size:14px}.customer-page.c360-page .rd360-main .rd360-panel{padding:12px}.customer-page.c360-page .rd360-progress{grid-template-columns:82px minmax(0,1fr);gap:10px}.customer-page.c360-page .rd360-ring{width:82px}.customer-page.c360-page .rd360-progress .rd360-meta{font-size:11px}.customer-page.c360-page .rd360-property div{display:flex;flex-direction:column;align-items:flex-start;gap:3px}.customer-page.c360-page .rd360-journey>div{min-height:44px}.customer-page.c360-page .rd360-payment-mini{font-size:10px}}
+/* Customer 360 final functional refinements */
+.customer-page.c360-page .rd360-ring{background:conic-gradient(#35d399 var(--paid),#294759 0)}
+.customer-page.c360-page .finance-card.registration-done{background:linear-gradient(135deg,#075e43,#103c32);border-color:#32966d}
+.customer-page.c360-page .finance-card.registration-done .finance-icon{background:#16865e;color:#d1fae5}
+.customer-page.c360-page .rd360-mode{justify-self:start;background:#333267;color:#ded9ff;border-radius:6px;padding:3px 9px;font-weight:600}
+.customer-page.c360-page .rd360-payment-mini{grid-template-columns:1.2fr .8fr 1fr 58px;align-items:center}
+.customer-page.c360-page .rd360-panel h3 button+button{margin-left:5px}
+.customer-page.c360-page .rd360-main .rd360-notes{padding:11px 16px}
+@media(min-width:1350px){.customer-page.c360-page .rd360-profile{grid-template-columns:minmax(170px,.85fr) minmax(125px,.65fr) minmax(175px,.95fr) minmax(580px,3.4fr);padding:12px 16px}.customer-page.c360-page .rd360-actions .action{font-size:12px}}
+.rd360-quick-overlay{position:fixed;inset:0;z-index:99999;background:#020a13bb;display:grid;place-items:center;padding:16px;backdrop-filter:blur(4px)}
+.rd360-quick-form{width:min(100%,460px);max-height:90dvh;overflow:auto;box-sizing:border-box;background:#0c2231;color:#e8edf5;border:1px solid #b99a57;border-radius:15px;padding:20px;display:grid;gap:13px;color-scheme:dark}
+.rd360-quick-form h3{display:flex;align-items:center;justify-content:space-between;color:#f5d58b;margin:0;font-size:19px}.rd360-quick-form p{margin:0;font-size:13px}.rd360-quick-form label{display:grid;gap:6px;font-size:13px}.rd360-quick-form input,.rd360-quick-form select,.rd360-quick-form textarea{width:100%;min-width:0;box-sizing:border-box;background:#081725;color:#edf3fa;border:1px solid #365064;border-radius:7px;padding:10px;font:inherit}.rd360-quick-form button{background:#142d40;color:#f5d58b;border:1px solid #8c7548;border-radius:7px;padding:8px 12px;cursor:pointer}.rd360-quick-form footer{display:flex;justify-content:flex-end;gap:8px}.rd360-quick-form footer button[type=submit]{background:#e5bf70;color:#102030;font-weight:700}.rd360-quick-form button:disabled{opacity:.5;cursor:wait}.rd360-quick-error{color:#fda4af}
+
+/* Single-window customer editor */
+.c360-edit-overlay .c360-edit-dialog{width:min(1180px,100%);max-height:calc(100dvh - 24px);background:#071c2a;display:flex;flex-direction:column;overflow:hidden;}
+.c360-edit-dialog .c360-edit-heading{padding:16px 20px;}.c360-edit-dialog .c360-edit-heading h2{font-size:24px;font-weight:700;line-height:1.2;color:#f5d58b;}
+.c360-edit-dialog .c360-single-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:14px 18px;overflow:auto;scrollbar-color:#74623d #0b2232;}
+.c360-single-panel{min-width:0;border:1px solid #927746;border-radius:12px;padding:14px;background:#081f2e;}
+.c360-single-panel h3{display:flex;align-items:center;gap:8px;color:#f5d58b;font-size:17px;margin:0 0 12px;padding-bottom:9px;border-bottom:1px solid #304858;}
+.c360-single-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 14px;align-content:start;}
+.c360-edit-dialog .c360-single-fields label{font-size:13px;gap:5px;}.c360-edit-dialog .c360-single-fields input,.c360-edit-dialog .c360-single-fields select,.c360-edit-dialog .c360-single-fields textarea{min-height:36px;padding:8px 10px;background:#102b3b;font-size:14px;border-color:#486071;}.c360-edit-dialog .c360-single-fields textarea{min-height:64px;}.c360-edit-dialog .c360-single-fields .c360-property-section{padding:0;border:0;gap:8px;}.c360-single-fields .c360-property-section h3{font-size:14px;margin:0;}.c360-single-fields .c360-booked-grid{gap:8px;}.c360-edit-dialog .c360-single-fields .c360-paid{color:#70e3a6;background:#103c30;}.c360-edit-dialog .c360-single-fields .c360-balance{color:#ff9aa5;background:#3b202b;}.c360-edit-dialog .c360-edit-footer{padding:12px 18px;}
+@media(max-width:760px){.c360-edit-dialog .c360-single-grid{grid-template-columns:1fr;padding:10px;gap:10px;}.c360-single-panel{padding:12px;}.c360-edit-dialog .c360-single-fields input,.c360-edit-dialog .c360-single-fields select,.c360-edit-dialog .c360-single-fields textarea{font-size:16px;}.c360-edit-dialog .c360-edit-heading h2{font-size:21px;}}
+@media(max-width:420px){.c360-single-fields{grid-template-columns:1fr;}.c360-edit-dialog .c360-edit-footer small{display:none;}}
+
+/* Aligned editor: two straight columns, no stretched sparse cards. */
+.c360-edit-overlay .c360-edit-dialog{width:min(1440px,100%);max-height:calc(100dvh - 24px);box-sizing:border-box;font-family:inherit;}
+.c360-edit-dialog .c360-edit-heading{padding:12px 20px;}
+.c360-edit-dialog .c360-edit-heading h2{font-family:inherit;font-size:23px;}
+.c360-edit-dialog .c360-single-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;padding:12px 16px;min-height:0;align-items:start;scrollbar-width:thin;scrollbar-color:#74623d #0b2232;}
+.c360-edit-dialog .c360-single-panel{padding:12px;min-height:0;box-sizing:border-box;}
+.c360-edit-dialog .c360-single-panel h3{font-size:16px;margin:0 0 9px;padding-bottom:7px;}
+.c360-edit-dialog .c360-single-fields{gap:8px 12px;}
+.c360-edit-dialog .c360-single-fields label{font-family:inherit;font-size:13px;gap:4px;}
+.c360-edit-dialog .c360-single-fields input,.c360-edit-dialog .c360-single-fields select,.c360-edit-dialog .c360-single-fields textarea{font-family:inherit;min-height:36px;padding:7px 10px;line-height:1.3;}
+.c360-edit-dialog .c360-personal-panel textarea{min-height:40px;height:40px;}
+.c360-edit-dialog .c360-booked-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 10px;}
+.c360-edit-dialog .c360-property-panel .c360-single-fields{grid-template-columns:minmax(0,1fr);}
+.c360-edit-dialog .c360-assign-heading{justify-content:flex-end;}
+.c360-edit-dialog .c360-assign-heading button{min-height:34px;padding:6px 12px;background:transparent;color:#f5d58b;}
+.c360-edit-dialog .c360-financial-panel .c360-single-fields{grid-template-columns:repeat(4,minmax(0,1fr));}
+.c360-edit-dialog .c360-financial-panel label:nth-child(5),.c360-edit-dialog .c360-financial-panel label:nth-child(6){grid-column:span 2;}
+.c360-edit-dialog .c360-single-fields input.c360-paid,.c360-edit-dialog .c360-single-fields select.c360-status-done{background:#103c30;color:#70e3a6;border-color:#319c72;}
+.c360-edit-dialog .c360-single-fields input.c360-balance{background:#3b202b;color:#ff9aa5;border-color:#b95165;}
+.c360-edit-dialog .c360-single-fields select.c360-status-pending{background:#382e19;color:#f5d58b;border-color:#b99a57;}
+.c360-edit-dialog .c360-notes-panel textarea{min-height:42px;height:42px;}
+.c360-edit-dialog .c360-edit-footer{padding:10px 16px;}
+.c360-edit-dialog .c360-edit-footer button{min-height:40px;}
+/* Keep short sections together instead of stretching them to match finances. */
+@media(min-width:1001px){
+.c360-edit-dialog .c360-single-grid{grid-template-columns:repeat(12,minmax(0,1fr));align-items:stretch;}
+.c360-edit-dialog .c360-personal-panel,.c360-edit-dialog .c360-property-panel{grid-column:span 6;}
+.c360-edit-dialog .c360-booking-panel,.c360-edit-dialog .c360-registration-panel{grid-column:span 6;}
+.c360-edit-dialog .c360-financial-panel,.c360-edit-dialog .c360-notes-panel{grid-column:1/-1;}
+.c360-edit-dialog .c360-financial-panel .c360-single-fields{grid-template-columns:repeat(6,minmax(0,1fr));}
+.c360-edit-dialog .c360-financial-panel label:nth-child(5),.c360-edit-dialog .c360-financial-panel label:nth-child(6){grid-column:auto;}
+.c360-edit-dialog .c360-booking-panel{grid-row:2;grid-column:1/7;}
+.c360-edit-dialog .c360-registration-panel{grid-row:2;grid-column:7/13;}
+.c360-edit-dialog .c360-financial-panel{grid-row:3;}
+.c360-edit-dialog .c360-notes-panel{grid-row:4;}
+.c360-edit-dialog .c360-personal-panel textarea{height:92px;}
+}
+@media(max-width:1000px){.c360-edit-dialog .c360-single-grid{grid-template-columns:1fr;}.c360-edit-dialog .c360-financial-panel .c360-single-fields{grid-template-columns:repeat(2,minmax(0,1fr));}.c360-edit-dialog .c360-financial-panel label:nth-child(5),.c360-edit-dialog .c360-financial-panel label:nth-child(6){grid-column:auto;}}
+@media(max-width:520px){.c360-edit-dialog .c360-single-fields,.c360-edit-dialog .c360-booked-grid,.c360-edit-dialog .c360-financial-panel .c360-single-fields{grid-template-columns:1fr;}.c360-edit-dialog .c360-single-grid{padding:8px;}.c360-edit-dialog .c360-edit-heading h2{font-size:19px;}.c360-edit-dialog .c360-single-fields input,.c360-edit-dialog .c360-single-fields select,.c360-edit-dialog .c360-single-fields textarea{font-size:16px;}.c360-edit-dialog .c360-edit-footer button{min-width:0;flex:1;}}
+
+/* Content-sized rows: never shrink a section below its fields. */
+.c360-edit-overlay .c360-edit-dialog{width:min(1440px,100%);max-height:calc(100dvh - 24px);min-height:0;}
+.c360-edit-dialog .c360-edit-form{flex:1 1 auto;min-height:0;overflow:hidden;}
+.c360-edit-dialog .c360-single-grid{flex:1 1 auto;min-height:0;max-height:none;height:auto;grid-template-rows:none;grid-auto-rows:max-content;align-content:start;overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;}
+.c360-edit-dialog .c360-single-panel{height:auto;max-height:none;min-height:max-content;overflow:visible;align-self:stretch;}
+.c360-edit-dialog .c360-single-fields,.c360-edit-dialog .c360-booked-grid{grid-auto-rows:max-content;align-content:start;min-height:0;max-height:none;height:auto;overflow:visible;}
+.c360-edit-dialog .c360-single-fields label{min-width:0;}
+.c360-edit-dialog .c360-single-fields select.c360-status-booked{background:#482b12;color:#ffc17b;border-color:#d58b38;}
+.c360-edit-dialog .c360-single-fields select.c360-status-sold{background:#42202b;color:#ff9aa5;border-color:#b95165;}
+.c360-edit-dialog .c360-single-fields select option{background:#102b3b;color:#f5f1e9;}
+.c360-edit-dialog .c360-available-label{margin-left:auto;color:#70e3a6;background:#103c30;border:1px solid #319c72;border-radius:5px;padding:3px 6px;font-size:11px;}
+.c360-edit-dialog .c360-edit-footer{flex:0 0 auto;}
+@media(min-width:1001px){.c360-edit-dialog .c360-single-grid{grid-template-rows:repeat(4,max-content);}.c360-edit-dialog .c360-personal-panel,.c360-edit-dialog .c360-property-panel{grid-row:1;}.c360-edit-dialog .c360-personal-panel textarea{height:100px;min-height:64px;}.c360-edit-dialog .c360-property-panel .c360-property-section:first-child{gap:8px;}}
+@media(max-width:1000px){.c360-edit-dialog .c360-single-grid{grid-template-columns:minmax(0,1fr);grid-template-rows:none;}.c360-edit-dialog .c360-single-panel{grid-column:1/-1;grid-row:auto;}}
+/* =====================================================
+   R DREAM - RESPONSIVE EDIT CUSTOMER POPUP
+===================================================== */
+
+.c360-edit-overlay.edit-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(2, 10, 18, 0.82);
+  backdrop-filter: blur(5px);
+}
+
+.c360-edit-overlay .c360-edit-dialog {
+  width: min(1500px, 100%);
+  max-width: 100%;
+  max-height: calc(100dvh - 32px);
+  display: flex;
+  flex-direction: column;
+  background: #071c2a;
+  border: 1px solid #a88a48;
+  border-radius: 16px;
+  overflow: hidden;
+  box-sizing: border-box;
+}
+
+/* Header */
+
+.c360-edit-dialog .c360-edit-heading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 20px;
+  flex-shrink: 0;
+  border-bottom: 1px solid #304858;
+  color: #f5d58b;
+}
+
+.c360-edit-dialog .c360-edit-heading h2 {
+  flex: 1;
+  margin: 0;
+  font-family: inherit;
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.3;
+  color: #f5d58b;
+}
+
+.c360-edit-dialog .c360-edit-heading button {
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  background: transparent;
+  border: none;
+  color: #ffffff;
+  cursor: pointer;
+}
+
+/* Main form */
+
+.c360-edit-dialog .c360-edit-form {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.c360-edit-dialog .c360-single-grid {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  grid-template-rows: none;
+  grid-auto-rows: max-content;
+  align-content: start;
+  align-items: stretch;
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  padding: 14px 16px;
+  gap: 12px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: thin;
+  scrollbar-color: #927746 #071c2a;
+}
+
+/* Section positioning */
+
+.c360-edit-dialog .c360-personal-panel {
+  grid-column: 1 / 7;
+  grid-row: 1;
+}
+
+.c360-edit-dialog .c360-property-panel {
+  grid-column: 7 / 13;
+  grid-row: 1;
+}
+
+.c360-edit-dialog .c360-booking-panel {
+  grid-column: 1 / 7;
+  grid-row: 2;
+}
+
+.c360-edit-dialog .c360-registration-panel {
+  grid-column: 7 / 13;
+  grid-row: 2;
+}
+
+.c360-edit-dialog .c360-financial-panel {
+  grid-column: 1 / -1;
+  grid-row: 3;
+}
+
+.c360-edit-dialog .c360-notes-panel {
+  grid-column: 1 / -1;
+  grid-row: 4;
+}
+
+/* Section containers */
+
+.c360-edit-dialog .c360-single-panel {
+  min-width: 0;
+  min-height: 0;
+  height: auto;
+  max-height: none;
+  padding: 14px;
+  background: #081f2e;
+  border: 1px solid #786640;
+  border-radius: 12px;
+  box-sizing: border-box;
+  overflow: visible;
+}
+
+.c360-edit-dialog .c360-single-panel h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid #304858;
+  color: #f5d58b;
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.c360-edit-dialog .c360-single-panel h3 svg {
+  flex-shrink: 0;
+}
+
+/* Input grid */
+
+.c360-edit-dialog .c360-single-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: max-content;
+  align-content: start;
+  gap: 12px;
+  min-width: 0;
+  height: auto;
+  overflow: visible;
+}
+
+.c360-edit-dialog .c360-single-fields .wide {
+  grid-column: 1 / -1;
+}
+
+.c360-edit-dialog .c360-single-fields label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: #eef3f7;
+}
+
+/* Input fields */
+
+.c360-edit-dialog .c360-single-fields input,
+.c360-edit-dialog .c360-single-fields select,
+.c360-edit-dialog .c360-single-fields textarea {
+  width: 100%;
+  min-width: 0;
+  min-height: 42px;
+  padding: 10px 12px;
+  box-sizing: border-box;
+  background: #102b3b;
+  border: 1px solid #40596b;
+  border-radius: 7px;
+  color: #f1f5f9;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 400;
+  outline: none;
+  color-scheme: dark;
+  transition: border-color 0.2s ease;
+}
+
+.c360-edit-dialog .c360-single-fields input:focus,
+.c360-edit-dialog .c360-single-fields select:focus,
+.c360-edit-dialog .c360-single-fields textarea:focus {
+  border-color: #eac477;
+  box-shadow: 0 0 0 2px rgba(234, 196, 119, 0.08);
+}
+
+.c360-edit-dialog .c360-single-fields ::placeholder {
+  color: #8ca1b1;
+}
+
+.c360-edit-dialog .c360-single-fields select option {
+  background: #102b3b;
+  color: #f1f5f9;
+}
+
+/* Address */
+
+.c360-edit-dialog .c360-personal-panel textarea {
+  height: 76px;
+  min-height: 76px;
+  resize: vertical;
+}
+
+/* Property details */
+
+.c360-edit-dialog .c360-single-fields .c360-property-section {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.c360-edit-dialog .c360-booked-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-auto-rows: max-content;
+  gap: 12px;
+  min-width: 0;
+  height: auto;
+}
+
+.c360-edit-dialog .c360-property-panel button {
+  max-width: 100%;
+  min-height: 38px;
+  white-space: normal;
+  cursor: pointer;
+}
+
+.c360-edit-dialog .c360-property-panel input[type="checkbox"] {
+  width: 17px;
+  min-height: 17px;
+  height: 17px;
+  accent-color: #eac477;
+}
+
+/* Financial details */
+
+.c360-edit-dialog .c360-financial-panel .c360-single-fields {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.c360-edit-dialog .c360-financial-panel .c360-single-fields label {
+  grid-column: auto;
+}
+
+.c360-edit-dialog .c360-financial-panel small {
+  grid-column: 1 / -1;
+  color: #aebdcc;
+  font-size: 12px;
+}
+
+/* Customer notes */
+
+.c360-edit-dialog .c360-notes-panel textarea {
+  height: 64px;
+  min-height: 64px;
+  resize: vertical;
+}
+
+/* =====================================================
+   DYNAMIC STATUS COLOURS
+===================================================== */
+
+/* Booked - Orange */
+
+.c360-edit-dialog .c360-single-fields select.c360-status-booked {
+  background: #482b12;
+  color: #ffc17b;
+  border-color: #d58b38;
+}
+
+/* Available / Completed - Green */
+
+.c360-edit-dialog .c360-single-fields select.c360-status-available,
+.c360-edit-dialog .c360-single-fields select.c360-status-done,
+.c360-edit-dialog .c360-single-fields select.c360-status-completed {
+  background: #103c30;
+  color: #70e3a6;
+  border-color: #319c72;
+}
+
+/* Sold / Cancelled - Red */
+
+.c360-edit-dialog .c360-single-fields select.c360-status-sold,
+.c360-edit-dialog .c360-single-fields select.c360-status-cancelled {
+  background: #42202b;
+  color: #ff9aa5;
+  border-color: #b95165;
+}
+
+/* Pending - Gold */
+
+.c360-edit-dialog .c360-single-fields select.c360-status-pending {
+  background: #382e19;
+  color: #f5d58b;
+  border-color: #b99a57;
+}
+
+/* Amount paid */
+
+.c360-edit-dialog .c360-single-fields input.c360-paid {
+  background: #103c30;
+  color: #70e3a6;
+  border-color: #319c72;
+}
+
+/* Pending balance */
+
+.c360-edit-dialog .c360-single-fields input.c360-balance {
+  background: #3b202b;
+  color: #ff9aa5;
+  border-color: #b95165;
+}
+
+/* Footer */
+
+.c360-edit-dialog .c360-edit-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex: 0 0 auto;
+  gap: 12px;
+  padding: 12px 18px;
+  background: #071c2a;
+  border-top: 1px solid #304858;
+}
+
+.c360-edit-dialog .edit-cancel-btn,
+.c360-edit-dialog .edit-save-btn {
+  min-height: 44px;
+  padding: 10px 22px;
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.c360-edit-dialog .edit-cancel-btn {
+  background: transparent;
+  border: 1px solid #a88a48;
+  color: #f5d58b;
+}
+
+.c360-edit-dialog .edit-save-btn {
+  background: linear-gradient(135deg, #ffe2a0, #d9a344);
+  border: 1px solid #f0cd83;
+  color: #101827;
+}
+
+.c360-edit-dialog button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* =====================================================
+   SMALL DESKTOP - 1024px to 1280px
+===================================================== */
+
+@media (min-width: 1001px) and (max-width: 1280px) {
+
+  .c360-edit-dialog .c360-single-grid {
+    padding: 12px;
+    gap: 10px;
+  }
+
+  .c360-edit-dialog .c360-single-panel {
+    padding: 12px;
+  }
+
+  .c360-edit-dialog .c360-financial-panel .c360-single-fields {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .c360-edit-dialog .c360-booked-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* =====================================================
+   TABLET - 601px to 1000px
+===================================================== */
+
+@media (min-width: 601px) and (max-width: 1000px) {
+
+  .c360-edit-overlay.edit-modal-backdrop {
+    padding: 12px;
+  }
+
+  .c360-edit-overlay .c360-edit-dialog {
+    width: 100%;
+    max-height: calc(100dvh - 24px);
+  }
+
+  .c360-edit-dialog .c360-single-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: none;
+    gap: 12px;
+    padding: 12px;
+  }
+
+  .c360-edit-dialog .c360-single-panel {
+    grid-row: auto;
+    grid-column: 1 / -1;
+  }
+
+  .c360-edit-dialog .c360-booking-panel {
+    grid-column: 1;
+  }
+
+  .c360-edit-dialog .c360-registration-panel {
+    grid-column: 2;
+  }
+
+  .c360-edit-dialog .c360-booking-panel .c360-single-fields,
+  .c360-edit-dialog .c360-registration-panel .c360-single-fields {
+    grid-template-columns: 1fr;
+  }
+
+  .c360-edit-dialog .c360-financial-panel .c360-single-fields {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .c360-edit-dialog .c360-edit-heading h2 {
+    font-size: 22px;
+  }
+}
+
+/* =====================================================
+   MOBILE - BELOW 600px
+===================================================== */
+
+@media (max-width: 600px) {
+
+  .c360-edit-overlay.edit-modal-backdrop {
+    padding: 0;
+    align-items: stretch;
+  }
+
+  .c360-edit-overlay .c360-edit-dialog {
+    width: 100%;
+    max-width: 100%;
+    height: 100dvh;
+    max-height: 100dvh;
+    border: none;
+    border-radius: 0;
+  }
+
+  /* Mobile header */
+
+  .c360-edit-dialog .c360-edit-heading {
+    padding: 14px 12px;
+    gap: 8px;
+  }
+
+  .c360-edit-dialog .c360-edit-heading h2 {
+    font-size: 18px;
+    line-height: 1.4;
+  }
+
+  .c360-edit-dialog .c360-edit-heading > svg {
+    width: 19px;
+    height: 19px;
+    flex-shrink: 0;
+  }
+
+  /* Mobile section layout */
+
+  .c360-edit-dialog .c360-single-grid {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+    grid-auto-rows: max-content;
+    padding: 10px;
+    gap: 10px;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .c360-edit-dialog .c360-single-panel {
+    grid-column: 1 / -1;
+    grid-row: auto;
+    padding: 12px;
+    border-radius: 10px;
+    min-height: 0;
+    height: auto;
+  }
+
+  .c360-edit-dialog .c360-single-panel h3 {
+    font-size: 16px;
+    margin-bottom: 12px;
+    padding-bottom: 10px;
+  }
+
+  /* All fields vertically aligned */
+
+  .c360-edit-dialog .c360-single-fields,
+  .c360-edit-dialog .c360-booked-grid,
+  .c360-edit-dialog .c360-financial-panel .c360-single-fields {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  .c360-edit-dialog .c360-single-fields label {
+    grid-column: 1 / -1;
+    font-size: 13px;
+    gap: 6px;
+  }
+
+  .c360-edit-dialog .c360-single-fields input,
+  .c360-edit-dialog .c360-single-fields select,
+  .c360-edit-dialog .c360-single-fields textarea {
+    min-height: 46px;
+    font-size: 16px;
+    padding: 11px 12px;
+  }
+
+  .c360-edit-dialog .c360-personal-panel textarea {
+    height: 84px;
+    min-height: 84px;
+  }
+
+  .c360-edit-dialog .c360-notes-panel textarea {
+    height: 90px;
+    min-height: 90px;
+  }
+
+  .c360-edit-dialog .c360-property-panel button {
+    width: 100%;
+    min-height: 44px;
+  }
+
+  /* Always visible mobile action buttons */
+
+  .c360-edit-dialog .c360-edit-footer {
+    display: flex;
+    justify-content: stretch;
+    flex-shrink: 0;
+    gap: 10px;
+    padding: 12px;
+    padding-bottom: calc(12px + env(safe-area-inset-bottom));
+    background: #071c2a;
+    border-top: 1px solid #40596b;
+  }
+
+  .c360-edit-dialog .c360-edit-footer button {
+    min-width: 0;
+    min-height: 46px;
+    padding: 10px;
+    font-size: 13px;
+  }
+
+  .c360-edit-dialog .edit-cancel-btn {
+    flex: 1;
+  }
+
+  .c360-edit-dialog .edit-save-btn {
+    flex: 2;
+  }
+}
+
+/* Extra small mobile devices */
+
+@media (max-width: 360px) {
+
+  .c360-edit-dialog .c360-edit-heading h2 {
+    font-size: 16px;
+  }
+
+  .c360-edit-dialog .c360-single-grid {
+    padding: 8px;
+  }
+
+  .c360-edit-dialog .c360-single-panel {
+    padding: 10px;
+  }
+}
+/* =========================================
+   EDIT CUSTOMER - CENTERED COMPACT POPUP
+========================================= */
+
+.c360-edit-overlay.edit-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(2, 10, 18, 0.75);
+  backdrop-filter: blur(4px);
+  box-sizing: border-box;
+}
+
+.c360-edit-overlay .c360-edit-dialog {
+  width: min(1200px, 100%);
+  max-width: 1200px;
+  height: auto;
+  max-height: 90dvh;
+  min-height: 0;
+  margin: auto;
+  border-radius: 14px;
+  overflow: hidden;
+}
+
+/* Compact header */
+
+.c360-edit-dialog .c360-edit-heading {
+  padding: 12px 18px;
+  gap: 10px;
+}
+
+.c360-edit-dialog .c360-edit-heading h2 {
+  font-size: 22px;
+}
+
+/* Reduce unnecessary spacing */
+
+.c360-edit-dialog .c360-single-grid {
+  padding: 12px;
+  gap: 10px;
+  grid-auto-rows: max-content;
+  align-content: start;
+}
+
+.c360-edit-dialog .c360-single-panel {
+  padding: 12px;
+  border-radius: 10px;
+  min-height: 0;
+  height: auto;
+}
+
+.c360-edit-dialog .c360-single-panel h3 {
+  font-size: 16px;
+  margin-bottom: 9px;
+  padding-bottom: 8px;
+}
+
+/* Compact input arrangement */
+
+.c360-edit-dialog .c360-single-fields,
+.c360-edit-dialog .c360-booked-grid {
+  gap: 8px 10px;
+}
+
+.c360-edit-dialog .c360-single-fields label {
+  font-size: 12px;
+  gap: 4px;
+}
+
+.c360-edit-dialog .c360-single-fields input,
+.c360-edit-dialog .c360-single-fields select {
+  height: 36px;
+  min-height: 36px;
+  padding: 7px 10px;
+  font-size: 13px;
+}
+
+/* Address */
+
+.c360-edit-dialog .c360-personal-panel textarea {
+  height: 56px;
+  min-height: 56px;
+  padding: 8px 10px;
+}
+
+/* Customer notes */
+
+.c360-edit-dialog .c360-notes-panel textarea {
+  height: 48px;
+  min-height: 48px;
+  padding: 8px 10px;
+}
+
+/* Assign more plots */
+
+.c360-edit-dialog .c360-property-panel button {
+  min-height: 32px;
+  padding: 6px 12px;
+  font-size: 12px;
+}
+
+/* Footer */
+
+.c360-edit-dialog .c360-edit-footer {
+  padding: 10px 14px;
+  gap: 10px;
+}
+
+.c360-edit-dialog .c360-edit-footer button {
+  min-height: 38px;
+  padding: 8px 18px;
+  font-size: 13px;
+}
+
+/* =========================================
+   TABLET RESPONSIVE
+========================================= */
+
+@media (min-width: 601px) and (max-width: 1000px) {
+
+  .c360-edit-overlay.edit-modal-backdrop {
+    padding: 16px;
+  }
+
+  .c360-edit-overlay .c360-edit-dialog {
+    width: 100%;
+    max-height: 92dvh;
+  }
+
+  .c360-edit-dialog .c360-single-fields input,
+  .c360-edit-dialog .c360-single-fields select {
+    height: 42px;
+    min-height: 42px;
+  }
+}
+
+/* =========================================
+   MOBILE RESPONSIVE
+========================================= */
+
+@media (max-width: 600px) {
+
+  .c360-edit-overlay.edit-modal-backdrop {
+    padding: 8px;
+  }
+
+  .c360-edit-overlay .c360-edit-dialog {
+    width: 100%;
+    max-width: 100%;
+    height: auto;
+    max-height: calc(100dvh - 16px);
+    border: 1px solid #927746;
+    border-radius: 12px;
+  }
+
+  .c360-edit-dialog .c360-edit-heading {
+    padding: 12px;
+  }
+
+  .c360-edit-dialog .c360-edit-heading h2 {
+    font-size: 17px;
+  }
+
+  .c360-edit-dialog .c360-single-grid {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 10px;
+    gap: 10px;
+  }
+
+  .c360-edit-dialog .c360-single-panel {
+    grid-column: 1 / -1;
+    grid-row: auto;
+  }
+
+  .c360-edit-dialog .c360-single-fields,
+  .c360-edit-dialog .c360-booked-grid,
+  .c360-edit-dialog .c360-financial-panel .c360-single-fields {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+
+  .c360-edit-dialog .c360-single-fields input,
+  .c360-edit-dialog .c360-single-fields select {
+    height: 46px;
+    min-height: 46px;
+    font-size: 16px;
+  }
+
+  .c360-edit-dialog .c360-single-fields textarea {
+    height: 70px;
+    min-height: 70px;
+    font-size: 16px;
+  }
+
+  .c360-edit-dialog .c360-edit-footer button {
+    min-height: 44px;
+    padding: 10px;
+  }
+
+  .c360-edit-dialog .c360-edit-footer {
+    padding-bottom: calc(10px + env(safe-area-inset-bottom));
+  }
+}

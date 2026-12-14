@@ -1,800 +1,410 @@
-/* ========================================
-   PLOTS PAGE
-======================================== */
+.plots-page{--pg-gold:#e8c578;--pg-border:#8d7445;min-height:100vh;padding:22px;background:#061522;color:#f2f5f8;font-family:Inter,Arial,sans-serif;box-sizing:border-box}
+.plots-page .plots-header{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:16px;margin:0 0 18px}
+.plots-page .plots-header h2{font:600 32px Georgia,serif;color:#f3d28a;margin:0 0 6px}
+.plots-page .plots-header p{font-size:13px;color:#b6c4d3;margin:0}
+.plots-page .header-actions,.plots-page .selected-right{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.plots-page button{font-family:inherit;cursor:pointer}
+.plots-page .header-actions button,.plots-page .selected-right button{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:40px;padding:9px 16px;border-radius:8px;border:1px solid #647b90;color:#eef5ff;background:#15324b;font-size:13px;font-weight:600;white-space:nowrap}
+.plots-page .header-actions .add-btn,.plots-page .selected-right .book-selected-btn{background:linear-gradient(#ffe3a0,#d7a03e);color:#17202b;border-color:#f3d28a}
+.plots-page .header-actions .select-btn,.plots-page .selected-right .select-all-btn{background:linear-gradient(#2365a4,#123e70);border-color:#5799d3}
+.plots-page .selected-right .clear-btn{background:#762c38;border-color:#b95460}
+.plots-page button:disabled{opacity:.45;cursor:not-allowed}
+.plots-page .rd-plot-filters{display:grid;grid-template-columns:minmax(180px,1fr) minmax(220px,2fr) minmax(140px,.8fr);gap:14px;padding:12px;border:1px solid var(--pg-border);border-radius:12px;background:#0a1e2e;margin-bottom:16px}
+.plots-page .rd-plot-filters select,.plots-page .rd-plot-filters .search-box{width:100%;min-width:0;height:42px;box-sizing:border-box;background:#0d2233;color:#edf3fa;border:1px solid #536778;border-radius:8px;padding:0 12px;font:inherit;font-size:13px}
+.plots-page .rd-plot-filters select option{background:#0d2233;color:white}
+.plots-page .rd-plot-filters .search-box{display:flex;align-items:center;gap:9px}
+.plots-page .rd-plot-filters .search-box input{width:100%;min-width:0;background:transparent;color:white;border:0;outline:0;font:inherit;padding:0}
+.plots-page .rd-plot-filters .search-box input::placeholder{color:#9aafc1}
+.plots-page .rd-plot-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:16px}
+.plots-page .rd-plot-metric{--tone:#e8c578;display:flex;align-items:center;gap:14px;padding:15px;border:1px solid var(--tone);border-radius:12px;background:radial-gradient(ellipse at bottom right,color-mix(in srgb,var(--tone) 13%,#0a1d2c),#0a1d2c 70%);min-width:0}
+.plots-page .rd-plot-metric.available{--tone:#43d89a}.plots-page .rd-plot-metric.booked{--tone:#e9b34f}.plots-page .rd-plot-metric.sold{--tone:#ed6874}
+.plots-page .rd-metric-icon{display:grid;place-items:center;width:46px;height:46px;flex-shrink:0;border-radius:50%;color:var(--tone);background:color-mix(in srgb,var(--tone) 14%,transparent)}
+.plots-page .rd-plot-metric div{display:flex;flex-direction:column;gap:4px}.plots-page .rd-plot-metric div span{font-size:13px;color:#d3dce5}.plots-page .rd-plot-metric strong{font-size:26px;line-height:1.1;color:white}
+.plots-page .selected-bar{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;background:#102b43;border:1px solid var(--pg-border);border-radius:10px;padding:12px 15px;margin-bottom:16px}
+.plots-page .selected-left h3{font-size:16px;margin:0 0 4px;color:#f4d58b}.plots-page .selected-left p{font-size:12px;margin:0;color:#c4d0df}
+.plots-page .plots-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:15px;align-items:stretch}
+.plots-page .empty{grid-column:1/-1;text-align:center;padding:48px 16px;border:1px dashed #526478;border-radius:12px;color:#b9c8d6}.plots-page .empty small{display:block;margin-top:8px}
+.plots-page .rd-plot-pagination{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-top:20px;color:#bac9d6;font-size:13px}.plots-page .rd-plot-pagination div{display:flex;align-items:center;gap:10px}.plots-page .rd-plot-pagination button{background:#112b40;border:1px solid #8d7445;border-radius:7px;padding:8px 12px;color:#f3d28a}
+.plots-page button:focus-visible,.plots-page select:focus-visible,.plots-page .search-box:focus-within{outline:2px solid #f3d28a;outline-offset:2px}
+@media(max-width:1250px){.plots-page .plots-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:950px){.plots-page .plots-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.plots-page .rd-plot-filters{grid-template-columns:1fr 1fr}.plots-page .rd-plot-filters .search-box{grid-column:1/-1;grid-row:2}.plots-page .rd-plot-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.plots-page{padding:12px}.plots-page .plots-header h2{font-size:25px}.plots-page .header-actions{width:100%;gap:6px}.plots-page .header-actions button{flex:1;padding:8px;font-size:11px}.plots-page .rd-plot-filters{gap:8px;padding:9px}.plots-page .rd-plot-metrics{gap:9px}.plots-page .rd-plot-metric{padding:10px;gap:8px}.plots-page .rd-metric-icon{width:34px;height:34px}.plots-page .rd-metric-icon svg{width:19px}.plots-page .rd-plot-metric strong{font-size:22px}.plots-page .plots-grid{grid-template-columns:1fr;gap:12px}.plots-page .selected-right{gap:6px}.plots-page .selected-right button{font-size:11px;padding:8px}.plots-page .rd-plot-pagination{justify-content:center}}
+.plots-page .plots-header h2{font-size:28px}
+.plots-page .rd-plot-metric{padding:10px 14px;text-align:left;font-family:inherit}
+.plots-page .rd-plot-metric[aria-pressed=true],.plots-page .rd-extra-filters button[aria-pressed=true]{outline:2px solid #e8c578;outline-offset:-2px}
+.plots-page .rd-extra-filters{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.plots-page .rd-extra-filters label{display:flex;align-items:center;gap:7px;font-size:12px;color:#b6c4d3}
+.plots-page .rd-extra-filters select,.plots-page .rd-extra-filters button{min-height:34px;padding:6px 10px;border:1px solid #536778;border-radius:7px;background:#10283b;color:#edf3fa;font:inherit;font-size:12px}
+.plots-page .rd-list-view{grid-template-columns:1fr}
+.plots-page .rd-list-view .rd-premium-plot{display:grid!important;grid-template-columns:minmax(140px,1fr) minmax(240px,2fr) minmax(150px,1fr) minmax(190px,1fr);align-items:center}
+.plots-page .rd-list-view .plot-badges{grid-column:1;grid-row:2}
+.plots-page .rd-list-view .plot-details{display:grid!important;grid-template-columns:1fr 1fr;gap:4px 12px!important}
+.plots-page .rd-list-view .plot-footer{margin:0!important}
+@media(max-width:1000px){.plots-page .rd-list-view .rd-premium-plot{grid-template-columns:1fr 1fr}.plots-page .rd-list-view .plot-badges{grid-row:auto}.plots-page .rd-list-view .plot-details{grid-template-columns:1fr}}
+@media(max-width:560px){.plots-page .rd-list-view .rd-premium-plot{display:flex!important}.plots-page .rd-extra-filters label{flex:1 1 100%}.plots-page .rd-extra-filters select{flex:1;min-width:0}}
 
-.plots-page{
-    padding:30px;
-    min-height:100vh;
-    background:#0f172a;
-    color:#fff;
-}
-
-/* ========================================
-   HEADER
-======================================== */
-/* ========================================
-   PLOTS PAGE
-======================================== */
+/* Keep the existing header above horizontal navigation on this page only. */
+.rd-plots-dashboard > .rd-plots-header-shell { display: flex; flex-direction: column; width: 100%; min-width: 0; flex-shrink: 0; }
+.rd-plots-dashboard { display: flex; flex-direction: column; }
+.rd-plots-dashboard > .main-content { min-width: 0; width: 100%; margin-left: 0; }
+/* =========================================
+   CUSTOMERS THEME - PLOTS PAGE
+========================================= */
 
 .plots-page {
-    padding: 30px;
-    min-height: 100vh;
-    background: #0f172a;
-    color: #fff;
+  --pg-gold: #ffc64c;
+  --pg-border: #25394b;
+
+  background:
+    radial-gradient(
+      circle at 84% 9%,
+      rgba(0, 103, 255, 0.13),
+      transparent 26%
+    ),
+    linear-gradient(
+      145deg,
+      #020b15 0%,
+      #061321 55%,
+      #030b14 100%
+    );
+
+  color: #f4f7fb;
+  font-family: Inter, Poppins, system-ui, sans-serif;
 }
 
-/* ========================================
-   HEADER
-======================================== */
+/* =========================================
+   PAGE HEADING
+========================================= */
 
-.plots-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-start;
-    flex-wrap: wrap;
-    gap: 25px;
-    margin-bottom: 35px;
+.plots-page .plots-header h2 {
+  font-family: Poppins, sans-serif;
+  font-size: 36px;
+  font-weight: 750;
+  letter-spacing: -0.8px;
+  color: #ffffff;
 }
 
-.plots-header h2 {
-    font-size: 36px;
-    font-weight: 700;
-    margin: 0 0 8px;
-    color: #fff;
+.plots-page .plots-header p {
+  color: #aebfd0;
+  font-size: 13px;
 }
 
-.plots-header p {
-    margin: 0;
-    color: #94a3b8;
-    font-size: 15px;
+/* =========================================
+   STATISTICS CARDS
+========================================= */
+
+.plots-page .rd-plot-metric {
+  position: relative;
+  overflow: hidden;
+
+  min-height: 76px;
+  padding: 12px 15px;
+
+  border-radius: 12px;
+  gap: 13px;
+
+  transition:
+    filter 0.2s,
+    box-shadow 0.2s;
 }
 
-/* ========================================
-   HEADER ACTIONS
-======================================== */
+.plots-page .rd-plot-metric::after {
+  content: "";
+  position: absolute;
 
-.header-actions {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    flex-wrap: wrap;
+  width: 130px;
+  height: 130px;
+
+  right: -35px;
+  bottom: -75px;
+
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 50%;
+
+  pointer-events: none;
 }
 
-/* ========================================
-   VENTURE FILTER
-======================================== */
+/* TOTAL PLOTS - BLUE */
 
-.venture-filter,
-.status-filter {
-    min-width: 180px;
-    height: 48px;
-    padding: 0 16px;
-    background: #1e293b;
-    border: 1px solid #334155;
-    color: #fff;
-    border-radius: 12px;
-    outline: none;
-    cursor: pointer;
-    transition: 0.3s;
-    font-size: 15px;
-    font-weight: 500;
+.plots-page .rd-plot-metric.total {
+  --tone: #3979ff;
+
+  background: linear-gradient(
+    135deg,
+    #10285c,
+    #073d98
+  );
+
+  border-color: rgba(37, 99, 235, 0.7);
 }
 
-.venture-filter:hover,
-.status-filter:hover,
-.venture-filter:focus,
-.status-filter:focus {
-    border-color: #2563eb;
-    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+/* AVAILABLE PLOTS - GREEN */
+
+.plots-page .rd-plot-metric.available {
+  --tone: #10b981;
+
+  background: linear-gradient(
+    135deg,
+    #092c28,
+    #04553e
+  );
+
+  border-color: rgba(16, 185, 129, 0.55);
 }
 
-.venture-filter:disabled {
-    opacity: 0.65;
-    cursor: not-allowed;
+/* BOOKED PLOTS - GOLD */
+
+.plots-page .rd-plot-metric.booked {
+  --tone: #f5b51b;
+
+  background: linear-gradient(
+    135deg,
+    #302710,
+    #3a2e0c
+  );
+
+  border-color: rgba(245, 181, 27, 0.55);
 }
 
-.venture-filter option,
-.status-filter option {
-    background: #1e293b;
-    color: #fff;
+/* SOLD PLOTS - RED */
+
+.plots-page .rd-plot-metric.sold {
+  --tone: #ef4444;
+
+  background: linear-gradient(
+    135deg,
+    #30151d,
+    #4a0f1a
+  );
+
+  border-color: rgba(239, 68, 68, 0.48);
 }
 
-/* ========================================
-   SEARCH
-======================================== */
+/* STATISTICS ICONS */
 
-.search-box {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    min-width: 300px;
-    height: 48px;
-    padding: 0 16px;
-    border-radius: 12px;
-    background: #1e293b;
-    border: 1px solid #334155;
-    transition: 0.3s;
+.plots-page .rd-metric-icon {
+  width: 42px;
+  height: 42px;
+
+  border-radius: 9px;
+  color: #ffffff;
+
+  background: var(--tone);
 }
 
-.search-box:focus-within {
-    border-color: #2563eb;
-    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+.plots-page .total .rd-metric-icon {
+  background: linear-gradient(
+    145deg,
+    #3158ff,
+    #293bd9
+  );
 }
 
-.search-box svg {
-    color: #94a3b8;
-    flex-shrink: 0;
+.plots-page .available .rd-metric-icon {
+  background: linear-gradient(
+    145deg,
+    #13b985,
+    #07845c
+  );
 }
 
-.search-box input {
-    width: 100%;
-    border: none;
-    outline: none;
-    background: transparent;
-    color: #fff;
-    font-size: 15px;
+.plots-page .booked .rd-metric-icon {
+  background: rgba(245, 181, 27, 0.1);
+  border: 1px solid #a78128;
+  color: #ffdc72;
 }
 
+.plots-page .sold .rd-metric-icon {
+  background: linear-gradient(
+    145deg,
+    #f14a61,
+    #c92540
+  );
+}
+
+.plots-page .rd-plot-metric div span {
+  color: #e2eaf5;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.plots-page .rd-plot-metric strong {
+  color: #ffffff;
+
+  font-family: Poppins, sans-serif;
+  font-size: 26px;
+  font-weight: 750;
+}
+
+.plots-page .rd-plot-metric:hover {
+  filter: brightness(1.12);
+}
+
+.plots-page .rd-plot-metric[aria-pressed="true"] {
+  outline: 2px solid var(--tone);
+  outline-offset: -2px;
+}
+
+/* =========================================
+   FILTER SECTION
+========================================= */
+
+.plots-page .rd-plot-filters {
+  background: #081725;
+  border: 1px solid #25394b;
+  border-radius: 11px;
+}
+
+.plots-page .rd-plot-filters select,
+.plots-page .rd-plot-filters .search-box,
+.plots-page .rd-extra-filters select,
+.plots-page .rd-extra-filters button {
+  background: #0b1b2a;
+  border: 1px solid #2a3c4e;
+
+  color: #e6eef7;
+  border-radius: 8px;
+}
+
+.plots-page .rd-plot-filters select option,
+.plots-page .rd-extra-filters select option {
+  background: #0b1b2a;
+  color: #ffffff;
+}
+
+.plots-page .rd-plot-filters
 .search-box input::placeholder {
-    color: #94a3b8;
+  color: #8196ad;
 }
 
-/* ========================================
-   BUTTONS
-======================================== */
-
-.export-btn,
-.add-btn,
-.select-btn {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    height: 48px;
-    border: none;
-    border-radius: 12px;
-    padding: 0 20px;
-    font-size: 15px;
-    font-weight: 600;
-    cursor: pointer;
-    transition: 0.3s;
-    white-space: nowrap;
+.plots-page .rd-extra-filters label {
+  color: #aebfd0;
 }
 
-.export-btn {
-    background: #2563eb;
-    color: #fff;
+.plots-page .rd-extra-filters
+button[aria-pressed="true"] {
+  background: #12345b;
+  border-color: #367bd6;
+  color: #8fc3ff;
+  outline: none;
 }
 
-.export-btn:hover {
-    background: #1d4ed8;
-    transform: translateY(-2px);
-    box-shadow: 0 10px 25px rgba(37, 99, 235, 0.35);
+/* =========================================
+   HEADER BUTTONS
+========================================= */
+
+.plots-page .header-actions button,
+.plots-page .selected-right button {
+  background: #0b1b2a;
+  border: 1px solid #2b4054;
+
+  color: #edf4ff;
+  border-radius: 9px;
 }
 
-.add-btn {
-    background: #16a34a;
-    color: #fff;
+.plots-page .header-actions .add-btn,
+.plots-page .selected-right .book-selected-btn {
+  background: linear-gradient(
+    135deg,
+    #ffd56c,
+    #f0ad2b
+  );
+
+  border-color: #ffc64c;
+  color: #101820;
+
+  font-weight: 650;
 }
 
-.add-btn:hover {
-    background: #15803d;
-    transform: translateY(-2px);
-    box-shadow: 0 10px 25px rgba(22, 163, 74, 0.35);
+.plots-page .header-actions .select-btn,
+.plots-page .selected-right .select-all-btn {
+  background: linear-gradient(
+    135deg,
+    #176cda,
+    #124caa
+  );
+
+  border-color: #327fdf;
+  color: #ffffff;
 }
 
-.select-btn {
-    background: #2563eb;
-    color: #fff;
+.plots-page .selected-right .clear-btn {
+  background: #8c2639;
+  border-color: #e6455e;
+  color: #ffffff;
 }
 
-.select-btn:hover {
-    background: #1d4ed8;
-    transform: translateY(-2px);
-}
-
-/* ========================================
+/* =========================================
    SELECTED PLOTS BAR
-======================================== */
+========================================= */
 
-.selected-bar {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 20px;
-    padding: 20px 24px;
-    margin-bottom: 30px;
-    background: #182235;
-    border: 1px solid #293548;
-    border-radius: 18px;
+.plots-page .selected-bar {
+  background: #0b2035;
+  border-color: #2c527c;
 }
 
-.selected-left {
-    display: flex;
-    flex-direction: column;
-    gap: 5px;
+.plots-page .selected-left h3 {
+  color: #ffffff;
 }
 
-.selected-left h3 {
-    margin: 0;
+/* =========================================
+   PAGINATION
+========================================= */
+
+.plots-page .rd-plot-pagination button {
+  background: #0b1b2a;
+  border: 1px solid #2a3c4e;
+  color: #e2ebf5;
+}
+
+.plots-page .rd-plot-pagination button:hover:not(:disabled) {
+  background: #153657;
+  border-color: #327fdf;
+}
+
+/* =========================================
+   MOBILE RESPONSIVE
+========================================= */
+
+@media (max-width: 560px) {
+
+  .plots-page .plots-header h2 {
+    font-size: 27px;
+  }
+
+  .plots-page .rd-plot-metric {
+    min-height: 68px;
+    padding: 10px;
+    gap: 9px;
+  }
+
+  .plots-page .rd-metric-icon {
+    width: 34px;
+    height: 34px;
+  }
+
+  .plots-page .rd-plot-metric strong {
     font-size: 22px;
-    color: #fff;
+  }
+
+  .plots-page .rd-plot-metric div span {
+    font-size: 11px;
+  }
 }
-
-.selected-left h3 span {
-    color: #3b82f6;
-}
-
-.selected-left p {
-    margin: 0;
-    color: #94a3b8;
-    font-size: 15px;
-}
-
-.selected-right {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    flex-wrap: wrap;
-}
-
-.select-all-btn,
-.clear-btn,
-.book-selected-btn {
-    border: none;
-    height: 46px;
-    padding: 0 22px;
-    border-radius: 10px;
-    font-size: 15px;
-    font-weight: 600;
-    color: #fff;
-    cursor: pointer;
-    transition: 0.3s;
-}
-
-.select-all-btn {
-    background: #2563eb;
-}
-
-.select-all-btn:hover {
-    background: #1d4ed8;
-}
-
-.clear-btn {
-    background: #ef4444;
-}
-
-.clear-btn:hover {
-    background: #dc2626;
-}
-
-.book-selected-btn {
-    background: #16a34a;
-}
-
-.book-selected-btn:hover {
-    background: #15803d;
-}
-
-.book-selected-btn:disabled {
-    background: #475569;
-    cursor: not-allowed;
-    opacity: 0.7;
-}
-
-/* ========================================
-   GRID
-======================================== */
-
-.plots-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
-    gap: 25px;
-}
-
-/* ========================================
-   EMPTY / LOADING
-======================================== */
-
-.empty {
-    width: 100%;
-    min-height: 220px;
-    padding: 70px 20px;
-    box-sizing: border-box;
-    text-align: center;
-    color: #94a3b8;
-    font-size: 22px;
-    background: #182235;
-    border-radius: 18px;
-    border: 1px dashed #334155;
-    grid-column: 1 / -1;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 10px;
-}
-
-.empty small {
-    color: #64748b;
-    font-size: 14px;
-}
-
-/* ========================================
-   SCROLLBAR
-======================================== */
-
-::-webkit-scrollbar {
-    width: 8px;
-}
-
-::-webkit-scrollbar-track {
-    background: #0f172a;
-}
-
-::-webkit-scrollbar-thumb {
-    background: #334155;
-    border-radius: 20px;
-}
-
-::-webkit-scrollbar-thumb:hover {
-    background: #475569;
-}
-
-/* ========================================
-   RESPONSIVE
-======================================== */
-
-@media (max-width: 1250px) {
-    .header-actions {
-        width: 100%;
-    }
-
-    .venture-filter {
-        flex: 1;
-        min-width: 220px;
-    }
-
-    .search-box {
-        flex: 1;
-        min-width: 250px;
-    }
-}
-
-@media (max-width: 1100px) {
-    .plots-header {
-        flex-direction: column;
-        align-items: flex-start;
-    }
-
-    .header-actions {
-        width: 100%;
-    }
-}
-
-@media (max-width: 768px) {
-    .plots-page {
-        padding: 18px;
-    }
-
-    .header-actions {
-        width: 100%;
-        flex-direction: column;
-        align-items: stretch;
-    }
-
-    .venture-filter,
-    .search-box,
-    .status-filter,
-    .export-btn,
-    .add-btn,
-    .select-btn {
-        width: 100%;
-        min-width: 0;
-        box-sizing: border-box;
-    }
-
-    .selected-bar {
-        flex-direction: column;
-        align-items: flex-start;
-    }
-
-    .selected-right {
-        width: 100%;
-    }
-
-    .select-all-btn,
-    .clear-btn,
-    .book-selected-btn {
-        flex: 1;
-        min-width: 150px;
-    }
-
-    .plots-grid {
-        grid-template-columns: 1fr;
-    }
-
-    .plots-header h2 {
-        font-size: 30px;
-    }
-}
-
-@media (max-width: 480px) {
-    .plots-page {
-        padding: 15px;
-    }
-
-    .plots-header h2 {
-        font-size: 26px;
-    }
-
-    .empty {
-        padding: 60px 15px;
-        font-size: 18px;
-    }
-}
-
-.plots-header{
-    display:flex;
-    justify-content:space-between;
-    align-items:center;
-    flex-wrap:wrap;
-    gap:25px;
-    margin-bottom:35px;
-}
-
-.plots-header h2{
-    font-size:36px;
-    font-weight:700;
-    margin-bottom:8px;
-    color:#fff;
-}
-
-.plots-header p{
-    color:#94a3b8;
-    font-size:15px;
-}
-
-/* ========================================
-   HEADER ACTIONS
-======================================== */
-
-.header-actions{
-    display:flex;
-    align-items:center;
-    gap:15px;
-    flex-wrap:wrap;
-}
-
-/* ========================================
-   SEARCH
-======================================== */
-
-.search-box{
-    display:flex;
-    align-items:center;
-    gap:12px;
-    min-width:320px;
-    padding:13px 16px;
-    border-radius:12px;
-    background:#1e293b;
-    border:1px solid #334155;
-    transition:.3s;
-}
-
-.search-box:focus-within{
-    border-color:#2563eb;
-    box-shadow:0 0 0 3px rgba(37,99,235,.15);
-}
-
-.search-box svg{
-    color:#94a3b8;
-}
-
-.search-box input{
-    width:100%;
-    border:none;
-    outline:none;
-    background:transparent;
-    color:#fff;
-    font-size:15px;
-}
-
-.search-box input::placeholder{
-    color:#94a3b8;
-}
-
-/* ========================================
-   FILTER
-======================================== */
-
-.status-filter{
-    min-width:140px;
-    padding:13px 16px;
-    background:#1e293b;
-    border:1px solid #334155;
-    color:#fff;
-    border-radius:12px;
-    outline:none;
-    cursor:pointer;
-    transition:.3s;
-}
-
-.status-filter:hover{
-    border-color:#2563eb;
-}
-
-/* ========================================
-   BUTTONS
-======================================== */
-
-.export-btn,
-.add-btn{
-    display:flex;
-    align-items:center;
-    justify-content:center;
-    gap:8px;
-    border:none;
-    border-radius:12px;
-    padding:13px 22px;
-    font-size:15px;
-    font-weight:600;
-    cursor:pointer;
-    transition:.3s;
-}
-
-.export-btn{
-    background:#2563eb;
-    color:#fff;
-}
-
-.export-btn:hover{
-    background:#1d4ed8;
-    transform:translateY(-2px);
-    box-shadow:0 10px 25px rgba(37,99,235,.35);
-}
-
-.add-btn{
-    background:#16a34a;
-    color:#fff;
-}
-
-.add-btn:hover{
-    background:#15803d;
-    transform:translateY(-2px);
-    box-shadow:0 10px 25px rgba(22,163,74,.35);
-}
-
-/* ========================================
-   SELECTED PLOTS BAR
-======================================== */
-
-.selected-bar{
-    display:flex;
-    justify-content:space-between;
-    align-items:center;
-    gap:20px;
-    padding:20px 24px;
-    margin-bottom:30px;
-    background:#182235;
-    border:1px solid #293548;
-    border-radius:18px;
-}
-
-.selected-left{
-    display:flex;
-    flex-direction:column;
-    gap:5px;
-}
-
-.selected-left h3{
-    margin:0;
-    font-size:22px;
-    color:#fff;
-}
-
-.selected-left h3 span{
-    color:#3b82f6;
-}
-
-.selected-left p{
-    margin:0;
-    color:#94a3b8;
-    font-size:15px;
-}
-
-.selected-right{
-    display:flex;
-    align-items:center;
-    gap:12px;
-    flex-wrap:wrap;
-}
-
-.select-all-btn,
-.clear-btn,
-.book-selected-btn{
-    border:none;
-    height:46px;
-    padding:0 22px;
-    border-radius:10px;
-    font-size:15px;
-    font-weight:600;
-    color:#fff;
-    cursor:pointer;
-    transition:.3s;
-}
-
-.select-all-btn{
-    background:#2563eb;
-}
-
-.select-all-btn:hover{
-    background:#1d4ed8;
-}
-
-.clear-btn{
-    background:#ef4444;
-}
-
-.clear-btn:hover{
-    background:#dc2626;
-}
-
-.book-selected-btn{
-    background:#16a34a;
-}
-
-.book-selected-btn:hover{
-    background:#15803d;
-}
-
-.book-selected-btn:disabled{
-    background:#475569;
-    cursor:not-allowed;
-    opacity:.7;
-}
-
-/* ========================================
-   GRID
-======================================== */
-
-.plots-grid{
-    display:grid;
-    grid-template-columns:repeat(auto-fill,minmax(340px,1fr));
-    gap:25px;
-}
-
-/* ========================================
-   EMPTY / LOADING
-======================================== */
-
-.empty{
-    width:100%;
-    padding:100px 20px;
-    text-align:center;
-    color:#94a3b8;
-    font-size:22px;
-    background:#182235;
-    border-radius:18px;
-    border:1px dashed #334155;
-}
-
-/* ========================================
-   SCROLLBAR
-======================================== */
-
-::-webkit-scrollbar{
-    width:8px;
-}
-
-::-webkit-scrollbar-track{
-    background:#0f172a;
-}
-
-::-webkit-scrollbar-thumb{
-    background:#334155;
-    border-radius:20px;
-}
-
-::-webkit-scrollbar-thumb:hover{
-    background:#475569;
-}
-
-/* ========================================
-   RESPONSIVE
-======================================== */
-
-@media(max-width:1100px){
-
-    .plots-header{
-        flex-direction:column;
-        align-items:flex-start;
-    }
-
-    .header-actions{
-        width:100%;
-    }
-
-    .search-box{
-        flex:1;
-        min-width:250px;
-    }
-
-}
-
-@media(max-width:768px){
-
-    .plots-page{
-        padding:18px;
-    }
-
-    .header-actions{
-        width:100%;
-        flex-direction:column;
-        align-items:stretch;
-    }
-
-    .search-box,
-    .status-filter,
-    .export-btn,
-    .add-btn{
-        width:100%;
-    }
-
-    .selected-bar{
-        flex-direction:column;
-        align-items:flex-start;
-    }
-
-    .selected-right{
-        width:100%;
-    }
-
-    .select-all-btn,
-    .clear-btn,
-    .book-selected-btn{
-        flex:1;
-        min-width:150px;
-    }
-
-    .plots-grid{
-        grid-template-columns:1fr;
-    }
-
-    .plots-header h2{
-        font-size:30px;
-    }
-
-}
-
-@media(max-width:480px){
-
-    .plots-page{
-        padding:15px;
-    }
-
-    .plots-header h2{
-        font-size:26px;
-    }
-
-    .empty{
-        padding:60px 15px;
-        font-size:18px;
-    }
-
-}
-.select-btn {
-  background: #2563eb;
-  color: #fff;
-  border: none;
-  border-radius: 10px;
-  padding: 10px 18px;
-  font-size: 14px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: 0.3s;
-}
-
-.select-btn:hover {
-  background: #1d4ed8;
+/* Append to existing Plots.css */
+.plots-page .rd-plot-filters{display:grid;grid-template-columns:minmax(145px,1.2fr) minmax(180px,1.7fr) minmax(105px,.8fr) minmax(105px,.8fr) minmax(110px,.85fr) auto auto;align-items:end;gap:9px;padding:10px 12px;background:#091b2b;border:1px solid #b99a58;border-radius:12px;box-shadow:inset 0 0 10px #e8c57812;margin-bottom:14px}
+.plots-page .rd-filter-field{display:flex;flex-direction:column;gap:4px;min-width:0;color:#dce7f2;font-size:11px;font-weight:500}
+.plots-page .rd-plot-filters select,.plots-page .rd-plot-filters .search-box,.plots-page .rd-plot-filters button{height:34px;min-height:34px;background:#102638;border:1px solid #3c5267;border-radius:7px;color:#eef5fc;font-size:12px;min-width:0;padding:0 9px}
+.plots-page .rd-plot-filters button{display:flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap;font-weight:600}
+.plots-page .rd-plot-filters .search-box{grid-column:auto;grid-row:auto}
+.plots-page .plots-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+@media(max-width:1250px){.plots-page .rd-plot-filters{grid-template-columns:repeat(4,minmax(0,1fr))}.plots-page .rd-plot-filters .search-box{grid-column:span 2}.plots-page .plots-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:950px){.plots-page .rd-plot-filters{grid-template-columns:repeat(2,minmax(0,1fr))}.plots-page .plots-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.plots-page .plots-grid{grid-template-columns:1fr}.plots-page .rd-plot-filters{padding:9px;gap:8px}}
+@media (max-width: 600px) {
+  .plots-page .plots-grid {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+  }
 }

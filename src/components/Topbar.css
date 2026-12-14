@@ -1,451 +1,1131 @@
-/* =========================================================
-   R DREAM INFRA DEVELOPERS — TOPBAR
-========================================================= */
+/* ==========================================
+   R DREAM INFRA DEVELOPERS
+   PREMIUM NAVY AND GOLD HEADER
+========================================== */
 
 .topbar {
   position: relative;
   z-index: 1000;
   width: 100%;
-  min-height: 82px;
+  min-height: 88px;
+
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 20px;
-  padding: 16px 30px;
-  background: #111827;
-  border-bottom: 1px solid rgba(255,255,255,.08);
-  color: #fff;
+
+  gap: 24px;
+  padding: 10px 28px;
+
+  background: linear-gradient(
+    110deg,
+    #091523 0%,
+    #0d1d30 55%,
+    #091523 100%
+  );
+
+  border-bottom: 1px solid rgba(229, 190, 107, 0.15);
+  color: #ffffff;
+  box-sizing: border-box;
 }
 
-.topbar-left {
-  min-width: 0;
-  display: flex;
-  align-items: center;
-  gap: 15px;
-}
-
-.topbar-left h2 {
-  margin: 0;
-  color: #f8fafc;
-  font-family: Poppins, Inter, sans-serif;
-  font-size: 21px;
-  font-weight: 700;
-  white-space: nowrap;
-}
-
+.topbar-left,
 .topbar-right {
-  position: relative;
-  min-width: 0;
   display: flex;
   align-items: center;
-  justify-content: flex-end;
+  min-width: 0;
   gap: 14px;
 }
 
-/* ---------- Search ---------- */
+.topbar-left {
+  flex-shrink: 0;
+}
+
+.topbar-right {
+  flex: 1;
+  justify-content: flex-end;
+}
+
+/* ==========================================
+   COMPANY BRAND
+========================================== */
+
+.topbar .rd-topbar-brand {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+  text-decoration: none;
+}
+
+/* GOLDEN R LOGO */
+
+.rd-brand-logo {
+  display: block;
+  width: 72px;
+  height: 72px;
+  flex: 0 0 72px;
+
+  object-fit: contain;
+  mix-blend-mode: screen;
+
+  transition: transform 0.25s ease;
+}
+
+.rd-topbar-brand:hover .rd-brand-logo {
+  transform: scale(1.04);
+}
+
+/* COMPANY NAME */
+
+.rd-brand-text {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 5px;
+}
+
+.topbar .rd-topbar-brand .rd-brand-text strong {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 30px;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: 2px;
+  white-space: nowrap;
+
+  color: #f5d58b;
+
+  background: linear-gradient(
+    180deg,
+    #fff2ca 0%,
+    #e9c36f 55%,
+    #c89439 100%
+  );
+
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.topbar .rd-topbar-brand .rd-brand-text span {
+  margin: 0;
+  color: #e8c16e !important;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: 3px;
+  white-space: nowrap;
+}
+
+/* ==========================================
+   GLOBAL SEARCH
+========================================== */
 
 .topbar .search-box {
   position: relative;
-  width: 280px;
-  min-width: 180px;
-  height: 43px;
+  width: clamp(260px, 34vw, 520px);
+  min-width: 0;
+  height: 44px;
+
   display: flex;
   align-items: center;
-  gap: 9px;
-  padding: 0 14px;
-  border: 1px solid rgba(255,255,255,.07);
-  border-radius: 12px;
-  background: #1e293b;
-  color: #8da0b8;
+  gap: 11px;
+
+  padding: 0 15px;
+
+  border: 1px solid #30485f;
+  border-radius: 10px;
+
+  background: #10243a;
+  color: #8fa5bd;
+
+  box-sizing: border-box;
+
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.topbar .search-box svg {
+  flex-shrink: 0;
+}
+
+.topbar .search-box:focus-within {
+  border-color: #d6b46b;
+
+  box-shadow:
+    0 0 0 3px rgba(214, 180, 107, 0.08);
 }
 
 .topbar .search-box input {
   width: 100%;
   min-width: 0;
-  border: 0;
-  outline: 0;
+
+  border: none;
+  outline: none;
+
   background: transparent;
-  color: #fff;
-  font: inherit;
+  color: #ffffff;
+
+  font-family: inherit;
   font-size: 12px;
 }
 
 .topbar .search-box input::placeholder {
-  color: #7890aa;
+  color: #94a3b8;
 }
 
-.search-dropdown {
+/* ==========================================
+   COMMON DROPDOWNS
+========================================== */
+
+.topbar .search-dropdown,
+.topbar .notification-dropdown,
+.topbar .admin-dropdown {
   position: absolute;
-  top: calc(100% + 9px);
+  top: calc(100% + 12px);
   right: 0;
-  width: 330px;
-  max-width: min(330px, calc(100vw - 30px));
-  max-height: 420px;
-  overflow-y: auto;
-  padding: 6px;
-  border: 1px solid rgba(255,255,255,.09);
-  border-radius: 14px;
-  background: #111c2c;
-  box-shadow: 0 22px 45px rgba(0,0,0,.45);
   z-index: 5000;
+
+  border: 1px solid rgba(214, 180, 107, 0.2);
+  border-radius: 13px;
+
+  background: #0e1d30;
+
+  box-shadow:
+    0 20px 45px rgba(0, 0, 0, 0.45);
 }
 
-.search-item {
-  padding: 13px 14px;
-  border-radius: 10px;
-  color: #fff;
+/* SEARCH DROPDOWN */
+
+.topbar .search-dropdown {
+  width: 400px;
+  max-width: calc(100vw - 24px);
+  max-height: 420px;
+
+  overflow-y: auto;
+  padding: 7px;
+}
+
+.topbar .search-item {
+  display: block;
+  width: 100%;
+
+  padding: 12px 14px;
+
+  border: 0;
+  border-radius: 8px;
+
+  background: transparent;
+  color: #ffffff;
+
+  text-align: left;
+  font-family: inherit;
   cursor: pointer;
-  transition: background .2s ease;
 }
 
-.search-item:hover {
-  background: #1e2d43;
+.topbar .search-item:hover {
+  background: #193047;
 }
 
-.search-name {
+.topbar .search-name {
   margin-bottom: 6px;
-  color: #fff;
+  color: #f8fafc;
   font-size: 13px;
   font-weight: 700;
 }
 
-.search-info {
+.topbar .search-info {
   display: flex;
   flex-direction: column;
   gap: 4px;
+
   color: #aebed1;
   font-size: 11px;
 }
 
-.search-status {
+.topbar .search-status {
   display: inline-flex;
   width: fit-content;
+
   margin-top: 8px;
   padding: 4px 9px;
-  border-radius: 20px;
-  background: #2563eb;
-  color: #fff;
+
+  border: 1px solid rgba(214, 180, 107, 0.2);
+  border-radius: 6px;
+
+  background: rgba(214, 180, 107, 0.08);
+  color: #f5d58b;
+
   font-size: 10px;
-  font-weight: 700;
+  font-weight: 600;
 }
 
-.search-empty {
-  padding: 25px 15px;
-  color: #8da0b8;
+.topbar .search-empty,
+.topbar .notification-empty {
+  padding: 28px 15px;
+  color: #94a3b8;
   text-align: center;
   font-size: 12px;
 }
 
-/* ---------- Notification ---------- */
+/* ==========================================
+   NOTIFICATION BUTTON
+========================================== */
 
-.notification-wrapper {
+.topbar .notification-wrapper,
+.topbar .admin-wrapper {
   position: relative;
   flex: 0 0 auto;
 }
 
-.notification-btn {
+.topbar .notification-btn {
   position: relative;
-  width: 43px;
-  height: 43px;
-  border: 1px solid rgba(255,255,255,.05);
+
+  width: 44px;
+  height: 44px;
+
+  display: grid;
+  place-items: center;
+
+  border: 1px solid rgba(214, 180, 107, 0.2);
   border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: #1e293b;
-  color: #fff;
+
+  background: #14263a;
+  color: #e9d5a6;
+
   cursor: pointer;
-  transition: background .2s ease, transform .2s ease;
+
+  transition:
+    background 0.2s ease,
+    border-color 0.2s ease;
 }
 
-.notification-btn:hover {
-  background: #29384d;
-  transform: translateY(-1px);
+.topbar .notification-btn:hover {
+  background: #20364c;
+  border-color: #d6b46b;
 }
 
-.notification-badge {
+.topbar .notification-badge {
   position: absolute;
   top: -4px;
   right: -4px;
+
   min-width: 19px;
   height: 19px;
   padding: 0 4px;
-  border: 2px solid #111827;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+
+  display: grid;
+  place-items: center;
+
+  border: 2px solid #0b1628;
+  border-radius: 20px;
+
   background: #ef4444;
-  color: #fff;
+  color: #ffffff;
+
   font-size: 9px;
   font-weight: 800;
 }
 
-.notification-dropdown {
-  position: absolute;
-  top: 54px;
-  right: 0;
+/* NOTIFICATION DROPDOWN */
+
+.topbar .notification-dropdown {
   width: 380px;
-  max-width: calc(100vw - 30px);
+  max-width: calc(100vw - 24px);
   overflow: hidden;
-  border: 1px solid rgba(255,255,255,.08);
-  border-radius: 16px;
-  background: #111827;
-  box-shadow: 0 20px 45px rgba(0,0,0,.45);
-  z-index: 5000;
 }
 
-.notification-header {
+.topbar .notification-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+
   padding: 16px 18px;
-  border-bottom: 1px solid rgba(255,255,255,.08);
+
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
 }
 
-.notification-header h3 {
+.topbar .notification-header h3 {
   margin: 0;
-  color: #fff;
+  color: #f5d58b;
   font-size: 16px;
+  font-weight: 600;
 }
 
-.notification-actions {
+.topbar .notification-actions {
   display: flex;
   gap: 8px;
 }
 
-.notification-actions button {
+.topbar .notification-actions button {
   width: 34px;
   height: 34px;
-  border: 0;
-  border-radius: 9px;
+
   display: grid;
   place-items: center;
-  background: #1e293b;
-  color: #fff;
+
+  border: 1px solid rgba(214, 180, 107, 0.12);
+  border-radius: 8px;
+
+  background: #182c41;
+  color: #e8c16e;
+
   cursor: pointer;
 }
 
-.notification-actions button:hover {
-  background: #2563eb;
+.topbar .notification-actions button:hover {
+  background: #29425a;
 }
 
-.notification-list {
+.topbar .notification-list {
   max-height: 420px;
   overflow-y: auto;
 }
 
-.notification-item {
-  padding: 16px 18px;
-  border-bottom: 1px solid rgba(255,255,255,.05);
+.topbar .notification-item {
+  display: block;
+  width: 100%;
+
+  padding: 15px 18px;
+
+  border: 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+
+  background: transparent;
+  text-align: left;
+  font-family: inherit;
   cursor: pointer;
 }
 
-.notification-item:hover {
-  background: #1b2638;
+.topbar .notification-item:hover {
+  background: #192c40;
 }
 
-.notification-item.unread {
-  background: rgba(37,99,235,.12);
-  border-left: 3px solid #3b82f6;
+.topbar .notification-item.unread {
+  background: rgba(214, 180, 107, 0.06);
+  border-left: 3px solid #d6b46b;
 }
 
-.notification-item h4 {
+.topbar .notification-item h4 {
   margin: 0 0 6px;
-  color: #fff;
+  color: #ffffff;
   font-size: 13px;
 }
 
-.notification-item p {
+.topbar .notification-item p {
   margin: 0;
   color: #cbd5e1;
   font-size: 11px;
-  line-height: 1.5;
+  line-height: 1.6;
 }
 
-.notification-item small {
+.topbar .notification-item small {
   display: block;
   margin-top: 8px;
-  color: #71839b;
-  font-size: 9px;
-}
-
-.notification-empty {
-  padding: 40px 20px;
   color: #94a3b8;
-  text-align: center;
-  font-size: 13px;
+  font-size: 10px;
 }
 
-/* ---------- Admin ---------- */
-
-.admin-wrapper {
-  position: relative;
-  flex: 0 0 auto;
+.topbar .notification-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
 }
 
-.admin-profile {
+.topbar .notification-empty svg {
+  color: #d6b46b;
+  opacity: 0.6;
+}
+
+/* ==========================================
+   ADMIN PROFILE
+========================================== */
+
+.topbar .admin-profile {
   display: flex;
   align-items: center;
-  gap: 10px;
-  min-width: 150px;
-  padding: 6px 10px;
-  border-radius: 13px;
-  background: #111827;
+  gap: 11px;
+
+  padding: 5px 9px;
+
+  border: 1px solid transparent;
+  border-radius: 10px;
+
+  background: transparent;
+  color: #ffffff;
+
+  font-family: inherit;
+  text-align: left;
   cursor: pointer;
-  transition: background .2s ease;
 }
 
-.admin-profile:hover {
-  background: #1f2937;
+.topbar .admin-profile:hover {
+  background: #14263a;
+  border-color: rgba(214, 180, 107, 0.2);
 }
 
-.admin-avatar {
-  width: 40px;
-  height: 40px;
-  flex: 0 0 40px;
+.topbar .admin-avatar {
+  width: 44px;
+  height: 44px;
+  flex: 0 0 44px;
+
   object-fit: cover;
-  border: 2px solid #d4af37;
+
+  border: 2px solid #e8c16e;
   border-radius: 50%;
-  background: #fff;
+
+  background: #f8fafc;
+  box-sizing: border-box;
 }
 
-.admin-details {
+.topbar .admin-initials {
+  display: grid;
+  place-items: center;
+
+  background: linear-gradient(
+    135deg,
+    #fff0c8,
+    #d6b46b
+  );
+
+  color: #172536;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.topbar .admin-details {
   min-width: 0;
   display: flex;
   flex-direction: column;
+  gap: 3px;
 }
 
-.admin-details h4 {
+.topbar .admin-details h4 {
   margin: 0;
+  max-width: 130px;
   overflow: hidden;
-  color: #fff;
-  font-size: 12px;
+
+  color: #ffffff;
+  font-size: 13px;
   font-weight: 700;
+
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.admin-details span {
-  margin-top: 2px;
-  color: #8497ae;
-  font-size: 9px;
+.topbar .admin-details span {
+  color: #9babc0;
+  font-size: 10px;
   white-space: nowrap;
 }
 
-.admin-dropdown {
-  position: absolute;
-  top: 52px;
-  right: 0;
-  width: 220px;
-  overflow: hidden;
-  border: 1px solid rgba(255,255,255,.08);
-  border-radius: 14px;
-  background: #111827;
-  box-shadow: 0 20px 40px rgba(0,0,0,.45);
-  z-index: 5000;
+.topbar .admin-chevron {
+  flex-shrink: 0;
+  color: #d6b46b;
+  transition: transform 0.2s ease;
 }
 
-.dropdown-item {
+.topbar .admin-chevron.rotated {
+  transform: rotate(180deg);
+}
+
+/* ADMIN DROPDOWN */
+
+.topbar .admin-dropdown {
+  width: 235px;
+  max-width: calc(100vw - 24px);
+  overflow: hidden;
+  padding: 6px;
+}
+
+.admin-dropdown-heading {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+
+  padding: 12px 13px;
+
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  margin-bottom: 5px;
+}
+
+.admin-dropdown-heading strong {
+  color: #f5d58b;
+  font-size: 14px;
+}
+
+.admin-dropdown-heading span {
+  color: #94a3b8;
+  font-size: 11px;
+}
+
+.topbar .dropdown-item {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 14px 17px;
-  color: #fff;
-  cursor: pointer;
-  transition: background .2s ease;
-}
 
-.dropdown-item:hover {
-  background: #2563eb;
-}
+  width: 100%;
+  padding: 12px 13px;
 
-.dropdown-item.logout-item {
-  color: #ef4444;
-}
-
-.dropdown-item.logout-item:hover {
-  background: #ef4444;
-  color: #fff;
-}
-
-/* ---------- Mobile ---------- */
-
-.menu-btn {
-  display: none;
   border: 0;
+  border-radius: 7px;
+
   background: transparent;
-  color: #fff;
+  color: #d7e0ef;
+
+  font-family: inherit;
+  font-size: 13px;
+  text-align: left;
   cursor: pointer;
 }
 
-@media (max-width: 900px) {
+.topbar .dropdown-item:hover {
+  background: #193047;
+  color: #f5d58b;
+}
+
+.admin-dropdown-divider {
+  height: 1px;
+  margin: 6px;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.topbar .dropdown-item.logout-item {
+  color: #f87171;
+}
+
+.topbar .dropdown-item.logout-item:hover {
+  background: rgba(239, 68, 68, 0.12);
+  color: #fca5a5;
+}
+
+/* KEYBOARD FOCUS */
+
+.topbar button:focus-visible,
+.topbar a:focus-visible {
+  outline: 2px solid #e8c16e;
+  outline-offset: 3px;
+}
+
+/* ==========================================
+   DESKTOP DASHBOARD OVERRIDES
+========================================== */
+
+@media (min-width: 1051px) {
+
+  .rd-command-center .topbar {
+    min-height: 88px !important;
+    padding: 10px 28px !important;
+  }
+
+  .rd-command-center .topbar .search-box {
+    width: clamp(280px, 34vw, 520px) !important;
+    max-width: 520px !important;
+    height: 44px !important;
+    flex: 0 1 520px !important;
+  }
+}
+
+/* ==========================================
+   TABLET
+========================================== */
+
+@media (max-width: 1000px) {
+
   .topbar {
-    padding-left: 20px;
-    padding-right: 20px;
+    min-height: 76px;
+    padding: 9px 18px;
+    gap: 14px;
+  }
+
+  .rd-brand-logo {
+    width: 60px;
+    height: 60px;
+    flex-basis: 60px;
+  }
+
+  .topbar .rd-topbar-brand .rd-brand-text strong {
+    font-size: 25px;
+  }
+
+  .topbar .rd-topbar-brand .rd-brand-text span {
+    font-size: 8px;
+    letter-spacing: 2px;
+  }
+
+  .topbar .search-box {
+    width: 280px;
+  }
+
+  .topbar-right {
+    gap: 10px;
+  }
+}
+
+@media (max-width: 768px) {
+
+  .topbar {
+    padding: 10px 14px;
+    gap: 10px;
+  }
+
+  .topbar .admin-details {
+    display: none;
+  }
+
+  .topbar .admin-profile {
+    padding: 3px;
+    gap: 5px;
   }
 
   .topbar .search-box {
     width: 220px;
   }
+
+  .topbar .notification-dropdown {
+    position: fixed;
+    top: 75px;
+    right: 12px;
+  }
 }
 
-@media (max-width: 768px) {
-  .topbar {
-    min-height: 70px;
-    padding: 13px 15px;
+/* ==========================================
+   MOBILE
+========================================== */
+
+@media (max-width: 560px) {
+
+  .topbar,
+  .rd-command-center .topbar {
+    min-height: auto;
+    padding: 9px 12px;
+    gap: 9px;
+    flex-wrap: wrap;
   }
 
   .topbar-left {
-    width: auto;
+    margin-right: auto;
   }
 
-  .topbar-left h2 {
-    font-size: 18px;
+  .topbar-right,
+  .rd-command-center .topbar-right {
+    display: contents;
   }
 
-  .topbar-right {
-    gap: 8px;
+  .topbar .rd-topbar-brand {
+    gap: 6px;
   }
 
-  .topbar .search-box {
-    width: min(230px, 45vw);
+  .rd-brand-logo {
+    width: 48px;
+    height: 48px;
+    flex-basis: 48px;
   }
 
-  .admin-details {
+  .rd-brand-text {
+    gap: 4px;
+  }
+
+  .topbar .rd-topbar-brand .rd-brand-text strong {
+    font-size: 21px;
+    letter-spacing: 1px;
+  }
+
+  .topbar .rd-topbar-brand .rd-brand-text span {
+    font-size: 7px;
+    letter-spacing: 1.3px;
+  }
+
+  .topbar .notification-btn {
+    width: 35px;
+    height: 35px;
+  }
+
+  .topbar .notification-btn svg {
+    width: 19px;
+    height: 19px;
+  }
+
+  .topbar .admin-avatar {
+    width: 35px;
+    height: 35px;
+    flex-basis: 35px;
+  }
+
+  .topbar .admin-profile {
+    padding: 2px;
+    gap: 4px;
+  }
+
+  .topbar .admin-chevron {
+    width: 13px;
+  }
+
+  .topbar .search-box,
+  .rd-command-center .topbar .search-box {
+    order: 4;
+    width: 100% !important;
+    max-width: 100% !important;
+    flex: 0 0 100% !important;
+    height: 39px;
+    margin: 0;
+  }
+
+  .topbar .search-dropdown {
+    width: 100%;
+    max-width: 100%;
+  }
+
+  .topbar .admin-details {
     display: none;
   }
 
-  .admin-profile {
-    min-width: auto;
-    padding: 3px;
-    background: transparent;
+  .topbar .notification-dropdown {
+    top: 68px;
   }
 }
 
-@media (max-width: 560px) {
-  .topbar {
+/* SMALL MOBILE */
+
+@media (max-width: 360px) {
+
+  .topbar,
+  .rd-command-center .topbar {
+    padding: 8px 10px;
+    gap: 6px;
+  }
+
+  .rd-brand-logo {
+    width: 42px;
+    height: 42px;
+    flex-basis: 42px;
+  }
+
+  .topbar .rd-topbar-brand .rd-brand-text strong {
+    font-size: 19px;
+  }
+
+  .topbar .rd-topbar-brand .rd-brand-text span {
+    font-size: 6.5px;
+    letter-spacing: 1px;
+  }
+
+  .topbar .notification-btn {
+    width: 32px;
+    height: 32px;
+  }
+
+  .topbar .admin-avatar {
+    width: 32px;
+    height: 32px;
+    flex-basis: 32px;
+  }
+}
+
+/* REDUCED MOTION */
+
+@media (prefers-reduced-motion: reduce) {
+
+  .topbar * {
+    transition: none !important;
+  }
+}
+/* ==========================================
+   ENLARGED R DREAM LOGO
+========================================== */
+
+.topbar .rd-brand-logo {
+  width: 82px !important;
+  height: 72px !important;
+  flex: 0 0 82px !important;
+  object-fit: contain;
+  transform: scale(1.65);
+  mix-blend-mode: screen;
+}
+
+.topbar .rd-topbar-brand {
+  gap: 15px;
+  align-items: center;
+}
+
+.topbar .rd-topbar-brand:hover .rd-brand-logo {
+  transform: scale(1.65);
+}
+
+/* TABLET */
+
+@media (max-width: 1000px) {
+  .topbar .rd-brand-logo {
+    width: 65px !important;
+    height: 60px !important;
+    flex-basis: 65px !important;
+    transform: scale(1.5);
+  }
+
+  .topbar .rd-topbar-brand {
     gap: 10px;
   }
+}
 
-  .topbar-left h2 {
-    font-size: 16px;
+/* MOBILE */
+
+@media (max-width: 560px) {
+  .topbar .rd-brand-logo {
+    width: 48px !important;
+    height: 48px !important;
+    flex-basis: 48px !important;
+    transform: scale(1.4);
   }
 
-  .topbar .search-box {
-    width: 150px;
-    min-width: 120px;
+  .topbar .rd-topbar-brand {
+    gap: 8px;
+  }
+}
+
+/* PREMIUM GOLD WORDMARK — existing R PNG retained */
+.topbar .rd-topbar-brand { gap: 10px; }
+.topbar .rd-brand-divider {
+  width: 1px; height: 54px; flex: 0 0 1px;
+  background: linear-gradient(180deg, transparent, #c69435, #fff0b3, #c69435, transparent);
+}
+.topbar .rd-brand-text { align-items: center; gap: 5px; }
+.topbar .rd-topbar-brand .rd-brand-text strong {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 29px; font-weight: 500; letter-spacing: 4px;
+  line-height: 1.05; padding-left: 4px;
+  background: linear-gradient(180deg, #fff6d2, #ffe9a1 28%, #e9bd58 50%, #b78024 75%, #ffe5a0);
+  background-clip: text; -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+.topbar .rd-brand-subtitle { display: flex; align-items: center; justify-content: center; gap: 5px; }
+.topbar .rd-topbar-brand .rd-brand-text span { font-size: 8px; letter-spacing: 1.7px; color: #f5dfab !important; }
+.topbar .rd-brand-subtitle::before, .topbar .rd-brand-subtitle::after {
+  content: ""; width: 12px; height: 1px; flex-shrink: 0;
+  background: linear-gradient(90deg, transparent, #eac46c);
+}
+.topbar .rd-brand-subtitle::after { transform: rotate(180deg); }
+.topbar .rd-brand-shine { width: 85%; height: 1px; background: linear-gradient(90deg, transparent, #ffe7a0, transparent); box-shadow: 0 0 5px #d6b46b55; }
+@media (max-width: 1000px) {
+  .topbar .rd-topbar-brand { gap: 8px; }
+  .topbar .rd-brand-divider { height: 44px; }
+  .topbar .rd-topbar-brand .rd-brand-text strong { font-size: 24px; letter-spacing: 3px; padding-left: 3px; }
+  .topbar .rd-topbar-brand .rd-brand-text span { font-size: 7px; letter-spacing: 1.2px; }
+  .topbar .rd-brand-subtitle::before, .topbar .rd-brand-subtitle::after { width: 8px; }
+}
+@media (max-width: 560px) {
+  .topbar .rd-topbar-brand { gap: 5px; }
+  .topbar .rd-brand-divider { height: 33px; }
+  .topbar .rd-brand-text { gap: 4px; }
+  .topbar .rd-topbar-brand .rd-brand-text strong { font-size: 19px; letter-spacing: 2px; padding-left: 2px; }
+  .topbar .rd-topbar-brand .rd-brand-text span { font-size: 6.5px; letter-spacing: .8px; }
+  .topbar .rd-brand-subtitle { gap: 3px; }
+  .topbar .rd-brand-subtitle::before, .topbar .rd-brand-subtitle::after { width: 5px; }
+}
+@media (max-width: 360px) {
+  .topbar .rd-brand-subtitle::before, .topbar .rd-brand-subtitle::after { display: none; }
+  .topbar .rd-topbar-brand .rd-brand-text strong { font-size: 18px; }
+}
+/* ==========================================
+   R DREAM — REFINED LUXURY BRAND
+========================================== */
+
+.topbar .rd-topbar-brand {
+  gap: 5px !important;
+  align-items: center;
+}
+
+/* REMOVE EXTRA DECORATIONS */
+
+.topbar .rd-brand-divider,
+.topbar .rd-brand-shine {
+  display: none !important;
+}
+
+.topbar .rd-brand-subtitle::before,
+.topbar .rd-brand-subtitle::after,
+.topbar .rd-brand-subtitle i {
+  display: none !important;
+}
+
+/* COMPANY TEXT ALIGNMENT */
+
+.topbar .rd-brand-text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 5px;
+  padding: 0 !important;
+  border: none !important;
+}
+
+/* PREMIUM DREAM TYPOGRAPHY */
+
+.topbar .rd-topbar-brand .rd-brand-text strong {
+  font-family: Georgia, "Times New Roman", serif !important;
+  font-size: 32px !important;
+  font-weight: 700 !important;
+  letter-spacing: 2.5px !important;
+  line-height: 1.05 !important;
+  margin: 0;
+  padding: 0;
+
+  background: linear-gradient(
+    180deg,
+    #fff4cf 0%,
+    #f5d58b 35%,
+    #d5a447 65%,
+    #f3d18b 100%
+  );
+
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+
+  filter: none;
+}
+
+/* INFRA DEVELOPERS */
+
+.topbar .rd-brand-subtitle {
+  width: auto;
+  justify-content: flex-start;
+  gap: 0;
+}
+
+.topbar .rd-topbar-brand .rd-brand-text span {
+  font-family: "Poppins", sans-serif;
+  font-size: 10px !important;
+  font-weight: 600 !important;
+  letter-spacing: 2px !important;
+  line-height: 1.4;
+  color: #e8cb91 !important;
+  margin: 0 !important;
+  white-space: nowrap;
+}
+
+/* TABLET */
+
+@media (max-width: 1000px) {
+
+  .topbar .rd-topbar-brand {
+    gap: 4px !important;
   }
 
-  .notification-btn {
-    width: 40px;
-    height: 40px;
+  .topbar .rd-topbar-brand .rd-brand-text strong {
+    font-size: 26px !important;
+    letter-spacing: 2px !important;
   }
 
-  .admin-avatar {
-    width: 36px;
-    height: 36px;
-    flex-basis: 36px;
+  .topbar .rd-topbar-brand .rd-brand-text span {
+    font-size: 8px !important;
+    letter-spacing: 1.6px !important;
+  }
+}
+
+/* MOBILE */
+
+@media (max-width: 560px) {
+
+  .topbar .rd-topbar-brand {
+    gap: 3px !important;
+  }
+
+  .topbar .rd-brand-text {
+    gap: 3px;
+  }
+
+  .topbar .rd-topbar-brand .rd-brand-text strong {
+    font-size: 21px !important;
+    letter-spacing: 1.5px !important;
+  }
+
+  .topbar .rd-topbar-brand .rd-brand-text span {
+    font-size: 7px !important;
+    letter-spacing: 0.8px !important;
+  }
+}
+/* FINAL LUXURY BRAND REFINEMENT */
+
+.topbar .rd-topbar-brand {
+  gap: 1px !important;
+}
+
+.topbar .rd-brand-text {
+  gap: 5px;
+  align-items: flex-start;
+}
+
+/* DREAM */
+
+.topbar .rd-topbar-brand .rd-brand-text strong {
+  font-family: "Times New Roman", Georgia, serif !important;
+  font-size: 32px !important;
+  font-weight: 600 !important;
+  letter-spacing: 3px !important;
+  line-height: 1.05 !important;
+
+  background: linear-gradient(
+    180deg,
+    #fff4ce 0%,
+    #f5d58b 30%,
+    #c99638 65%,
+    #ffe3a0 100%
+  );
+
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+/* INFRA DEVELOPERS */
+
+.topbar .rd-topbar-brand .rd-brand-text span {
+  font-size: 10px !important;
+  font-weight: 600 !important;
+  letter-spacing: 2.7px !important;
+  color: #e8cb91 !important;
+}
+
+/* TABLET */
+
+@media (max-width: 1000px) {
+  .topbar .rd-topbar-brand {
+    gap: 3px !important;
+  }
+
+  .topbar .rd-topbar-brand .rd-brand-text strong {
+    font-size: 26px !important;
+    letter-spacing: 2px !important;
+  }
+
+  .topbar .rd-topbar-brand .rd-brand-text span {
+    font-size: 8px !important;
+    letter-spacing: 1.8px !important;
+  }
+}
+
+/* MOBILE */
+
+@media (max-width: 560px) {
+  .topbar .rd-topbar-brand {
+    gap: 2px !important;
+  }
+
+  .topbar .rd-brand-text {
+    gap: 3px;
+  }
+
+  .topbar .rd-topbar-brand .rd-brand-text strong {
+    font-size: 21px !important;
+    letter-spacing: 1.5px !important;
+  }
+
+  .topbar .rd-topbar-brand .rd-brand-text span {
+    font-size: 7px !important;
+    letter-spacing: 1px !important;
   }
 }

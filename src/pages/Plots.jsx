@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Plus, Search, Download } from "lucide-react";
+import { Plus, Search, Download, Layers, CheckCircle, Calendar, ShieldCheck, CheckSquare, RefreshCw, FilterX } from "lucide-react";
 import * as XLSX from "xlsx";
 import { saveAs } from "file-saver";
 import Swal from "sweetalert2";
-import { toast } from "react-toastify";
+import { useActionPopup } from "../context/ActionPopupContext";
 
 import { supabase } from "../services/supabase";
 
@@ -81,6 +81,11 @@ function getCanonicalCustomerFinancials(
 
 function Plots() {
   const navigate = useNavigate();
+  const showPopup = useActionPopup();
+  const [page, setPage] = useState(1);
+  const [facingFilter, setFacingFilter] = useState("");
+  const [sortBy, setSortBy] = useState("number");
+  const [viewMode, setViewMode] = useState("grid");
 
   /* ==========================================================
      STATE
@@ -245,7 +250,7 @@ function Plots() {
         error
       );
 
-      toast.error(
+      showPopup("error", 
         "Unable to load ventures"
       );
     } finally {
@@ -390,77 +395,9 @@ function Plots() {
          NORMALIZE PLOTS
       ====================================================== */
 
-      const normalizedPlots =
-        (plotData || []).map(
-          (plot) => {
-            const customer =
-              customerMap.get(
-                plot.customer_id
-              ) ||
-              customerByPlotNo.get(
-                String(plot.plot_no)
-              );
-
-            /*
-             * No customer linked.
-             * Keep the plot's own status.
-             */
-            if (!customer) {
-              return {
-                ...plot,
-                status:
-                  plot.status ||
-                  "Available",
-              };
-            }
-
-            /*
-             * PAYMENT COMPLETION ONLY
-             *
-             * Full payment -> Sold
-             *
-             * Registration completion does NOT
-             * participate in this calculation.
-             */
-            const paymentCompleted =
-              Number(
-                customer.total_amount ||
-                  0
-              ) > 0 &&
-              Number(
-                paidByCustomer.get(
-                  customer.id
-                ) ??
-                  customer.amount_paid ??
-                  0
-              ) >=
-                Number(
-                  customer.total_amount ||
-                    0
-                );
-
-            return {
-              ...plot,
-
-              customer_id:
-                plot.customer_id ||
-                customer.id,
-
-              /*
-               * Plot status:
-               *
-               * Full payment -> Sold
-               * Otherwise -> Booked
-               *
-               * Registration remains separate.
-               */
-              status:
-                paymentCompleted
-                  ? "Sold"
-                  : "Booked",
-            };
-          }
-        );
+      const normalizedPlots = (plotData || []).map(plot => ({
+        ...plot, status: plot.status || "Available"
+      }));
 
       setCustomers(
         customerData || []
@@ -479,7 +416,7 @@ function Plots() {
         error
       );
 
-      toast.error(
+      showPopup("error", 
         "Unable to load plots"
       );
 
@@ -498,8 +435,8 @@ function Plots() {
       () =>
         ventures.find(
           (venture) =>
-            venture.id ===
-            selectedVentureId
+            String(venture.id) ===
+            String(selectedVentureId)
         ) || null,
       [
         ventures,
@@ -511,54 +448,33 @@ function Plots() {
      FILTERED PLOTS
   ========================================================== */
 
-  const filteredPlots =
-    useMemo(() => {
-      const searchValue =
-        search
-          .trim()
-          .toLowerCase();
+  const facings = useMemo(() => [...new Set(plots.map(p => p.facing).filter(Boolean))].sort(), [plots]);
+  const filteredPlots = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return plots.filter(p => {
+      const text = [p.plot_no,p.plot_size,p.facing,p.road_width,p.rate,p.price,p.status].join(" ").toLowerCase();
+      return text.includes(q) && (statusFilter === "All" || p.status === statusFilter) && (!facingFilter || p.facing === facingFilter);
+    }).sort((a,b) => {
+      if (sortBy === "price-low") return Number(a.price || 0)-Number(b.price || 0);
+      if (sortBy === "price-high") return Number(b.price || 0)-Number(a.price || 0);
+      if (sortBy === "size") return Number(a.plot_size || 0)-Number(b.plot_size || 0);
+      return String(a.plot_no).localeCompare(String(b.plot_no), undefined, {numeric:true});
+    });
+  }, [plots,search,statusFilter,facingFilter,sortBy]);
+  function clearFilters() { setSearch(""); setStatusFilter("All"); setFacingFilter(""); setSortBy("number"); setPage(1); }
+  useEffect(() => { setFacingFilter(""); }, [selectedVentureId]);
 
-      return plots.filter(
-        (plot) => {
-          const searchableText = [
-            plot.plot_no,
-            plot.plot_size,
-            plot.facing,
-            plot.road_width,
-            plot.rate,
-            plot.price,
-            plot.status,
-          ]
-            .filter(Boolean)
-            .join(" ")
-            .toLowerCase();
-
-          const matchSearch =
-            !searchValue ||
-            searchableText.includes(
-              searchValue
-            );
-
-          const matchStatus =
-            statusFilter === "All" ||
-            plot.status ===
-              statusFilter;
-
-          return (
-            matchSearch &&
-            matchStatus
-          );
-        }
-      );
-    }, [
-      plots,
-      search,
-      statusFilter,
-    ]);
-
-  /* ==========================================================
-     SELECTION
-  ========================================================== */
+  const pageSize = 12;
+  const pageCount = Math.max(1, Math.ceil(filteredPlots.length / pageSize));
+  const currentPage = Math.min(page, pageCount);
+  const visiblePlots = filteredPlots.slice((currentPage - 1) * pageSize, currentPage * pageSize);
+  useEffect(() => { setPage(1); }, [search, statusFilter, facingFilter, sortBy, selectedVentureId]);
+  const metrics = [
+    { label: "Total Plots", count: plots.length, Icon: Layers, tone: "total" },
+    { label: "Available", count: plots.filter(p => p.status === "Available").length, Icon: CheckCircle, tone: "available" },
+    { label: "Booked", count: plots.filter(p => p.status === "Booked").length, Icon: Calendar, tone: "booked" },
+    { label: "Sold", count: plots.filter(p => p.status === "Sold").length, Icon: ShieldCheck, tone: "sold" },
+  ];
 
   function togglePlotSelection(
     plotId
@@ -612,7 +528,7 @@ function Plots() {
           (plot) =>
             selectedPlots.includes(
               plot.id
-            )
+            ) && plot.status === "Available" && !plot.customer_id
         ),
       [
         plots,
@@ -708,7 +624,7 @@ function Plots() {
 
     saveAs(
       new Blob([buffer]),
-      `${ventureName}_Phase1_Plots_${new Date()
+      `${ventureName}_${selectedVenture?.phase_name || "Phase"}_Plots_${new Date()
         .toISOString()
         .slice(0, 10)}.xlsx`
     );
@@ -724,7 +640,7 @@ function Plots() {
     const result =
       await Swal.fire({
         title: "Delete Plot?",
-        text: `Plot No ${plot.plot_no} will be deleted.`,
+        text: `Plot No ${plot.plot_no} will be deleted. Customer payments will be retained; review the customer account afterward.`,
         icon: "warning",
 
         showCancelButton: true,
@@ -743,27 +659,21 @@ function Plots() {
       return;
     }
 
-    const { error } =
-      await supabase
-        .from("plots")
-        .delete()
-        .eq("id", plot.id)
-        .eq(
-          "venture_id",
-          selectedVentureId
-        );
+    const { error } = await supabase.rpc("admin_plot_control", {
+      p_id: plot.id, p_data: {}, p_delete: true
+    });
 
     if (error) {
       console.error(error);
 
-      toast.error(
+      showPopup("error", 
         "Unable to delete plot"
       );
 
       return;
     }
 
-    toast.success(
+    showPopup("delete", 
       "Plot deleted successfully"
     );
 
@@ -789,22 +699,17 @@ function Plots() {
   ========================================================== */
 
   return (
-    <div className="dashboard">
+    <div className="dashboard rd-plots-dashboard">
 
-      <Sidebar
-        sidebarOpen={sidebarOpen}
-        setSidebarOpen={
-          setSidebarOpen
-        }
-      />
+      <div className="rd-plots-header-shell">
+        <Topbar setSidebarOpen={setSidebarOpen} />
+        <Sidebar
+          sidebarOpen={sidebarOpen}
+          setSidebarOpen={setSidebarOpen}
+        />
+      </div>
 
       <div className="main-content">
-
-        <Topbar
-          setSidebarOpen={
-            setSidebarOpen
-          }
-        />
 
         <div className="plots-page">
 
@@ -825,20 +730,75 @@ function Plots() {
                   ? `${selectedVenture.village} • ${selectedVenture.phase_name}`
                   : "Select a venture"}
 
-                {" • "}
 
-                Total Plots:{" "}
-                {filteredPlots.length}
               </p>
 
             </div>
 
             <div className="header-actions">
 
+              {/* SELECT */}
+
+              <button
+                className="select-btn"
+                onClick={() =>
+                  setSelectionMode(
+                    true
+                  )
+                }
+              >
+                <CheckSquare size={18}/> Select Plots
+              </button>
+
+              {/* EXPORT */}
+
+              <button
+                className="export-btn"
+                onClick={
+                  exportExcel
+                }
+              >
+                <Download
+                  size={18}
+                />
+
+                Export
+              </button>
+
+              {/* ADD */}
+
+              <button
+                className="add-btn"
+                onClick={() =>
+                  setShowAddModal(
+                    true
+                  )
+                }
+              >
+                <Plus
+                  size={18}
+                />
+
+                Add New Plot
+              </button>
+
+            </div>
+          </div>
+
+          <div className="rd-plot-metrics">
+            {metrics.map(({label, count, Icon, tone}) => (
+              <button type="button" key={label} className={`rd-plot-metric ${tone}`} aria-pressed={statusFilter === (tone === "total" ? "All" : label)} onClick={()=>setStatusFilter(tone === "total" ? "All" : label)}>
+                <span className="rd-metric-icon"><Icon size={25}/></span>
+                <div><span>{label}</span><strong>{loading ? "—" : count}</strong></div>
+              </button>
+            ))}
+          </div>
+
+          <div className="rd-plot-filters">
               {/* VENTURE */}
 
-              <select
-                className="venture-filter"
+              <label className="rd-filter-field">Venture / Phase<select
+                className="venture-filter" aria-label="Venture and phase"
                 value={
                   selectedVentureId
                 }
@@ -888,7 +848,7 @@ function Plots() {
                   )
                 )}
 
-              </select>
+              </select></label>
 
               {/* SEARCH */}
 
@@ -900,7 +860,7 @@ function Plots() {
 
                 <input
                   type="text"
-                  placeholder="Search Plot, Facing, Road..."
+                  placeholder="Search plot number, facing, road width..." aria-label="Search plots"
                   value={search}
                   onChange={(e) =>
                     setSearch(
@@ -913,8 +873,8 @@ function Plots() {
 
               {/* STATUS */}
 
-              <select
-                className="status-filter"
+              <label className="rd-filter-field">Plot Status<select
+                className="status-filter" aria-label="Plot status"
                 value={
                   statusFilter
                 }
@@ -925,9 +885,7 @@ function Plots() {
                 }
               >
 
-                <option>
-                  All
-                </option>
+                <option value="All">All Statuses</option>
 
                 <option>
                   Available
@@ -941,56 +899,14 @@ function Plots() {
                   Sold
                 </option>
 
-              </select>
+              </select></label>
 
-              {/* SELECT */}
 
-              <button
-                className="select-btn"
-                onClick={() =>
-                  setSelectionMode(
-                    true
-                  )
-                }
-              >
-                Select Plots
-              </button>
-
-              {/* EXPORT */}
-
-              <button
-                className="export-btn"
-                onClick={
-                  exportExcel
-                }
-              >
-                <Download
-                  size={18}
-                />
-
-                Export
-              </button>
-
-              {/* ADD */}
-
-              <button
-                className="add-btn"
-                onClick={() =>
-                  setShowAddModal(
-                    true
-                  )
-                }
-              >
-                <Plus
-                  size={18}
-                />
-
-                Add Plot
-              </button>
-
-            </div>
+            <label className="rd-filter-field">Facing <select value={facingFilter} onChange={e=>setFacingFilter(e.target.value)}><option value="">All Facings</option>{facings.map(f=><option key={f}>{f}</option>)}</select></label>
+            <label className="rd-filter-field">Sort By <select value={sortBy} onChange={e=>setSortBy(e.target.value)}><option value="number">Plot number</option><option value="size">Size: low to high</option><option value="price-low">Price: low to high</option><option value="price-high">Price: high to low</option></select></label>
+            <button type="button" disabled={loading || !selectedVentureId} onClick={refreshCurrentVenture}><RefreshCw size={15}/> Refresh</button>
+            <button type="button" onClick={clearFilters}><FilterX size={15}/> Clear Filters</button>
           </div>
-
           {/* ==================================================
               SELECTION BAR
           ================================================== */}
@@ -1041,7 +957,7 @@ function Plots() {
                 <button
                   className="book-selected-btn"
                   disabled={
-                    selectedPlots.length ===
+                    selectedPlotObjects.length ===
                     0
                   }
                   onClick={() => {
@@ -1093,7 +1009,7 @@ function Plots() {
 
                 </div>
               ) : (
-                filteredPlots.map(
+                visiblePlots.map(
                   (plot) => (
                     <PlotCard
                       key={
@@ -1119,6 +1035,7 @@ function Plots() {
                       onEdit={(
                         plotToEdit
                       ) => {
+                        
                         setSelectedPlot(
                           plotToEdit
                         );
@@ -1154,7 +1071,7 @@ function Plots() {
                         if (
                           !plotToView.customer_id
                         ) {
-                          toast.error(
+                          showPopup("error", 
                             "Customer not linked to this plot."
                           );
 
@@ -1174,6 +1091,17 @@ function Plots() {
                 )
               )}
 
+            </div>
+          )}
+
+          {!loading && filteredPlots.length > 0 && (
+            <div className="rd-plot-pagination">
+              <span>Showing {(currentPage - 1) * pageSize + 1}–{Math.min(currentPage * pageSize, filteredPlots.length)} of {filteredPlots.length} plots</span>
+              <div>
+                <button disabled={currentPage === 1} onClick={() => setPage(currentPage - 1)}>‹ Previous</button>
+                <span>Page {currentPage} of {pageCount}</span>
+                <button disabled={currentPage === pageCount} onClick={() => setPage(currentPage + 1)}>Next ›</button>
+              </div>
             </div>
           )}
 
@@ -1197,20 +1125,20 @@ function Plots() {
               EDIT PLOT MODAL
           ================================================== */}
 
-          {showEditModal && (
+          {showEditModal && selectedPlot && (
             <EditPlotModal
-              plot={
-                selectedPlot
-              }
+              plot={selectedPlot}
               onClose={() => {
-                setShowEditModal(
-                  false
-                );
-
-                setSelectedPlot(
-                  null
-                );
-
+                setShowEditModal(false);
+                setSelectedPlot(null);
+              }}
+              onSuccess={(type) => {
+                setShowEditModal(false);
+                setSelectedPlot(null);
+                showPopup(type, {
+                  title: type === "delete" ? "Plot Deleted Successfully!" : "Plot Updated Successfully!",
+                  message: type === "delete" ? "The plot has been deleted successfully." : "The plot details have been updated successfully."
+                });
                 refreshCurrentVenture();
               }}
             />

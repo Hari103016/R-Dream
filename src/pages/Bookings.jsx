@@ -11,7 +11,6 @@ import {
   BadgeCheck,
   Clock3,
   Eye,
-  ArrowLeft,
   RefreshCw,
   SlidersHorizontal,
 } from "lucide-react";
@@ -20,6 +19,8 @@ import * as XLSX from "xlsx";
 import { saveAs } from "file-saver";
 
 import { supabase } from "../services/supabase";
+import Sidebar from "../components/Sidebar";
+import Topbar from "../components/Topbar";
 import "./Bookings.css";
 
 function getCanonicalCustomerFinancials(customer, totalPaidOverride) {
@@ -28,18 +29,6 @@ function getCanonicalCustomerFinancials(customer, totalPaidOverride) {
     totalPaidOverride ?? customer?.amount_paid ?? 0
   );
   const balance = Math.max(total - paid, 0);
-
-  if (total > 0) {
-    const completed = paid >= total;
-
-    return {
-      ...customer,
-      amount_paid: paid,
-      balance,
-      status: completed ? "Sold" : "Booked",
-      registration_status: completed ? "Completed" : "Pending",
-    };
-  }
 
   return {
     ...customer,
@@ -55,13 +44,23 @@ function formatMoney(value) {
   return Number(value || 0).toLocaleString("en-IN");
 }
 
+function bookingDay(value = new Date()) {
+  if (!value) return "";
+  if (typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value)) return value;
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  const parts = new Intl.DateTimeFormat("en-GB", {timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit"}).formatToParts(date);
+  const get = type => parts.find(p => p.type === type)?.value;
+  return `${get("year")}-${get("month")}-${get("day")}`;
+}
 function formatDate(value) {
   if (!value) return "—";
 
-  const date = new Date(value);
+  const date = new Date(bookingDay(value) + "T00:00:00+05:30");
   if (Number.isNaN(date.getTime())) return value;
 
   return date.toLocaleDateString("en-IN", {
+    timeZone: "Asia/Kolkata",
     day: "2-digit",
     month: "short",
     year: "numeric",
@@ -76,22 +75,36 @@ function statusClass(status) {
 
 function Bookings() {
   const navigate = useNavigate();
+  const [sidebarOpen, setSidebarOpen] = useState(false);
 
   const [bookings, setBookings] = useState([]);
-  const [filteredBookings, setFilteredBookings] = useState([]);
+  const [ventures, setVentures] = useState([]);
+  const [ventureFilter, setVentureFilter] = useState("All");
+  const [errorMessage, setErrorMessage] = useState("");
   const [loading, setLoading] = useState(true);
 
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("All");
   const [paymentFilter, setPaymentFilter] = useState("All");
-  const [dateFilter, setDateFilter] = useState("");
+  const [day, setDay] = useState(() => bookingDay());
+  const [dateMode, setDateMode] = useState("today");
+  const [customDate, setCustomDate] = useState("");
+  const dateFilter = dateMode === "today" ? day : dateMode === "yesterday" ? bookingDay(new Date(new Date(day + "T00:00:00+05:30").getTime() - 86400000)) : dateMode === "custom" ? customDate : "";
+  const ventureName = id => { const v = ventures.find(v => String(v.id) === String(id)); return v ? [v.village, v.phase_name].filter(Boolean).join(" – ") : "—"; };
+  const dailyBookings = useMemo(() => bookings.filter(c => (!dateFilter || bookingDay(c.booking_date) === dateFilter) && (ventureFilter === "All" || String(c.venture_id) === ventureFilter)), [bookings, dateFilter, ventureFilter]);
 
   useEffect(() => {
     fetchBookings();
+    const tick = () => setDay(bookingDay());
+    const timer = setInterval(tick, 1000);
+    const refresh = () => { tick(); fetchBookings(false); };
+    const refreshTimer = setInterval(refresh, 60000);
+    window.addEventListener("focus", refresh);
+    return () => { clearInterval(timer); clearInterval(refreshTimer); window.removeEventListener("focus", refresh); };
   }, []);
 
-  useEffect(() => {
-    let data = [...bookings];
+  const filteredBookings = useMemo(() => {
+    let data = [...dailyBookings];
 
     const query = search.trim().toLowerCase();
 
@@ -127,28 +140,18 @@ function Bookings() {
       );
     }
 
-    if (dateFilter) {
-      data = data.filter(
-        (customer) => customer.booking_date === dateFilter
-      );
-    }
+    return data;
+  }, [dailyBookings, search, statusFilter, paymentFilter]);
 
-    setFilteredBookings(data);
-  }, [
-    bookings,
-    search,
-    statusFilter,
-    paymentFilter,
-    dateFilter,
-  ]);
-
-  async function fetchBookings() {
+  async function fetchBookings(showLoading = true) {
     try {
-      setLoading(true);
+      if (showLoading) setLoading(true);
+      setErrorMessage("");
 
       const [
         { data: customerData, error: customerError },
         { data: paymentData, error: paymentError },
+        { data: ventureData, error: ventureError },
       ] = await Promise.all([
         supabase
           .from("customers")
@@ -158,16 +161,17 @@ function Bookings() {
         supabase
           .from("payments")
           .select("customer_id, amount"),
+        supabase.from("ventures").select("id,village,phase_name"),
       ]);
 
       if (customerError) throw customerError;
       if (paymentError) throw paymentError;
+      if (ventureError) throw ventureError;
+      setVentures(ventureData || []);
 
       const paidByCustomer = new Map();
 
-      (customerData || []).forEach((customer) => {
-        paidByCustomer.set(customer.id, 0);
-      });
+
 
       (paymentData || []).forEach((payment) => {
         if (payment.customer_id == null) return;
@@ -187,37 +191,36 @@ function Bookings() {
       );
 
       setBookings(normalized);
-      setFilteredBookings(normalized);
+
     } catch (error) {
       console.error("Error fetching bookings:", error);
-      setBookings([]);
-      setFilteredBookings([]);
+      setErrorMessage(error.message || "Unable to load bookings");
     } finally {
       setLoading(false);
     }
   }
 
   const stats = useMemo(() => {
-    const totalBookings = bookings.length;
+    const totalBookings = dailyBookings.length;
 
-    const totalCollection = bookings.reduce(
+    const totalCollection = dailyBookings.reduce(
       (sum, customer) =>
         sum + Number(customer.amount_paid || 0),
       0
     );
 
-    const totalBalance = bookings.reduce(
+    const totalBalance = dailyBookings.reduce(
       (sum, customer) =>
         sum + Number(customer.balance || 0),
       0
     );
 
-    const pendingPayments = bookings.filter(
+    const pendingPayments = dailyBookings.filter(
       (customer) => Number(customer.balance || 0) > 0
     ).length;
 
-    const completedBookings = bookings.filter(
-      (customer) => customer.status === "Sold"
+    const completedBookings = dailyBookings.filter(
+      (customer) => Number(customer.balance || 0) === 0
     ).length;
 
     return {
@@ -227,12 +230,14 @@ function Bookings() {
       pendingPayments,
       completedBookings,
     };
-  }, [bookings]);
+  }, [dailyBookings]);
 
   function exportExcel() {
     const rows = filteredBookings.map((customer) => ({
       "Customer Name": customer.name,
       "Plot No": customer.plot_no,
+      Venture: ventureName(customer.venture_id),
+      "Total Amount": customer.total_amount,
       Mobile: customer.mobile,
       "Booking Date": customer.booking_date,
       "Amount Paid": customer.amount_paid,
@@ -260,7 +265,7 @@ function Bookings() {
         type:
           "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
       }),
-      `Bookings_${new Date().toISOString().slice(0, 10)}.xlsx`
+      `Bookings_${dateFilter || "All_Records"}.xlsx`
     );
   }
 
@@ -268,55 +273,25 @@ function Bookings() {
     setSearch("");
     setStatusFilter("All");
     setPaymentFilter("All");
-    setDateFilter("");
+    setVentureFilter("All");
   }
 
   return (
-    <div className="bookings-page bookings-unique-page">
+    <>
+      <Topbar setSidebarOpen={setSidebarOpen} />
+      <Sidebar sidebarOpen={sidebarOpen} setSidebarOpen={setSidebarOpen} />
+      <div className="main-content">
+        <div className="bookings-page bookings-unique-page">
 
-      <section className="booking-hero">
-        <div className="booking-hero-content">
-          <div className="booking-kicker">
-            R DREAM INFRA DEVELOPERS
-          </div>
-
-          <div className="booking-heading-row">
-            <button
-              type="button"
-              className="booking-back-btn"
-              onClick={() => navigate(-1)}
-              title="Go back"
-            >
-              <ArrowLeft size={17} />
-            </button>
-
-            <div>
-              <h1>Bookings</h1>
-              <p>
-                Track every plot booking, payment and customer commitment
-                from one place.
-              </p>
-            </div>
-          </div>
-
-          <div className="booking-hero-meta">
-            <span className="live-indicator" />
-            LIVE BOOKING DATABASE
-            <b>{bookings.length} records</b>
-          </div>
-        </div>
-
-        <div className="booking-hero-art" aria-hidden="true">
-          <div className="art-ring ring-one" />
-          <div className="art-ring ring-two" />
-          <div className="art-block block-one" />
-          <div className="art-block block-two" />
-          <div className="art-block block-three" />
-          <div className="art-line line-one" />
-          <div className="art-line line-two" />
+      <section className="booking-day-panel">
+        <div className="booking-day-info"><div className="booking-day-icon"><Calendar size={32}/></div><div><span>BOOKING REGISTER</span><h1>{dateFilter ? formatDate(dateFilter) : "All Booking Records"}</h1><p>{dailyBookings.length} customer bookings for selected period</p></div></div>
+        <div className="booking-day-actions">
+          {[["today","Today"],["yesterday","Yesterday"],["all","All Records"]].map(([key,label]) => <button key={key} className={dateMode === key ? "active" : ""} onClick={() => setDateMode(key)}>{label}</button>)}
+          <input aria-label="Booking date" type="date" max={day} value={dateFilter} onChange={e => {setCustomDate(e.target.value); setDateMode(e.target.value ? "custom" : "all");}}/>
+          <button className="new-booking" onClick={() => navigate("/plots")}>+ New Booking</button>
         </div>
       </section>
-
+      {errorMessage && <div role="alert" className="booking-error">{errorMessage} <button onClick={() => fetchBookings()}>Retry</button></div>}
       <section className="booking-overview">
         <div className="section-caption">
           <span>BOOKING OVERVIEW</span>
@@ -331,7 +306,7 @@ function Bookings() {
             <div>
               <span>Total Bookings</span>
               <strong>{stats.totalBookings}</strong>
-              <small>All customer bookings</small>
+              <small>Selected period</small>
             </div>
             <b className="stat-corner">01</b>
           </article>
@@ -341,9 +316,9 @@ function Bookings() {
               <IndianRupee size={21} />
             </div>
             <div>
-              <span>Total Collected</span>
+              <span>Amount Collected</span>
               <strong>₹{formatMoney(stats.totalCollection)}</strong>
-              <small>Payments received</small>
+              <small>Paid by selected customers</small>
             </div>
             <b className="stat-corner">02</b>
           </article>
@@ -426,19 +401,11 @@ function Bookings() {
             </select>
           </label>
 
-          <label className="booking-date-wrap">
-            <span>Date</span>
-            <input
-              type="date"
-              value={dateFilter}
-              onChange={(e) => setDateFilter(e.target.value)}
-            />
-          </label>
-
+          <label className="booking-select-wrap"><span>Venture</span><select value={ventureFilter} onChange={e => setVentureFilter(e.target.value)}><option value="All">All Ventures</option>{ventures.map(v => <option key={v.id} value={String(v.id)}>{ventureName(v.id)}</option>)}</select></label>
           <button
             type="button"
             className="booking-refresh-btn"
-            onClick={fetchBookings}
+            onClick={() => fetchBookings()}
             title="Refresh"
           >
             <RefreshCw size={16} />
@@ -473,7 +440,7 @@ function Bookings() {
             <h2>Booking Records</h2>
             <p>
               Showing <strong>{filteredBookings.length}</strong> of{" "}
-              <strong>{bookings.length}</strong> records
+              <strong>{dailyBookings.length}</strong> records
             </p>
           </div>
 
@@ -495,7 +462,7 @@ function Bookings() {
               <Calendar size={28} />
             </div>
             <h3>No bookings found</h3>
-            <p>Try changing your search or filters.</p>
+            <p>No matching bookings for the selected period.</p>
             <button
               type="button"
               className="booking-clear-main"
@@ -510,9 +477,11 @@ function Bookings() {
               <thead>
                 <tr>
                   <th>Customer</th>
+                  <th>Venture / Phase</th>
                   <th>Plot</th>
                   <th>Mobile</th>
                   <th>Booking Date</th>
+                  <th>Total Amount</th>
                   <th>Paid</th>
                   <th>Balance</th>
                   <th>Status</th>
@@ -545,6 +514,7 @@ function Bookings() {
                         </div>
                       </td>
 
+                      <td>{ventureName(customer.venture_id)}</td>
                       <td>
                         <span className="booking-plot">
                           #{customer.plot_no ?? "—"}
@@ -565,6 +535,7 @@ function Bookings() {
                         </div>
                       </td>
 
+                      <td>₹{formatMoney(customer.total_amount)}</td>
                       <td>
                         <span className="booking-money paid">
                           ₹{formatMoney(paid)}
@@ -624,7 +595,10 @@ function Bookings() {
           </div>
         )}
       </section>
-    </div>
+      <section className="booking-daily-summary"><h3><Calendar size={22}/> Daily Summary <small>({dateFilter ? formatDate(dateFilter) : "All Records"})</small></h3><span>Total Bookings: <b>{stats.totalBookings}</b></span><span>Amount Collected: <b>₹{formatMoney(stats.totalCollection)}</b></span><span>Balance Amount: <b>₹{formatMoney(stats.totalBalance)}</b></span></section>
+        </div>
+      </div>
+    </>
   );
 }
 

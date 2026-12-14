@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import {
   useCallback,
   useEffect,
@@ -167,11 +168,12 @@ function normalizePlotStatus(status) {
    MAIN COMPONENT
 ========================================================== */
 
-function DashboardCards() {
+function DashboardCards({ renderOverview, renderHeader } = {}) {
   /* ========================================================
      DASHBOARD STATS
   ======================================================== */
 
+  const [scope, setScope] = useState({customerIds: [], paymentCustomerIds: []});
   const [stats, setStats] =
     useState({
       totalPlots: 0,
@@ -775,6 +777,7 @@ function DashboardCards() {
              9. SAVE DASHBOARD STATS
           ================================================== */
 
+          setScope({customerIds: customers.map(c => c.id), paymentCustomerIds: linkedCustomerIds.length ? linkedCustomerIds : customerData.map(c => c.id)});
           setStats({
             totalPlots:
               plotData.length,
@@ -1232,7 +1235,7 @@ function DashboardCards() {
 
   if (loading) {
     return (
-      <div className="dashboard-cards">
+      <> {renderHeader?.()} <div className="dashboard-cards">
         {Array.from({
           length: 8,
         }).map(
@@ -1245,7 +1248,7 @@ function DashboardCards() {
             </div>
           )
         )}
-      </div>
+      </div></>
     );
   }
 
@@ -1296,6 +1299,7 @@ function DashboardCards() {
 
   return (
     <>
+      {renderHeader?.()}
       {/* ====================================================
           VENTURE SELECTOR
       ==================================================== */}
@@ -1462,7 +1466,8 @@ function DashboardCards() {
             card,
             index
           ) => (
-            <div
+            <Link
+              to={["/payments","/payments","/payments","/customers","/plots","/plots","/bookings","/plots"][index]}
               key={index}
               className={`luxury-card ${card.color}`}
             >
@@ -1505,7 +1510,7 @@ function DashboardCards() {
 
               <div className="card-glow" />
 
-            </div>
+            </Link>
           )
         )}
 
@@ -1548,6 +1553,7 @@ function DashboardCards() {
         )}
 
       </div>
+    {renderOverview?.({ stats, selectedVentureId, errorMessage, lastUpdated, ...scope, ventureLabel: selectedVentureId === "all" ? "All ventures" : getVentureLabel(ventures.find(v => String(v.id) === String(selectedVentureId))) })}
     </>
   );
 }

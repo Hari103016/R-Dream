@@ -1,760 +1,1053 @@
-/* =====================================================
-   PLOT CARD
-===================================================== */
+/* =========================================
+   R DREAM INFRA DEVELOPERS
+   ROYAL OBSIDIAN LUXURY PLOT CARDS
+========================================= */
 
-.plot-card {
-    position: relative !important;
+.plot-card.rd-royal-card {
+  position: relative;
+  isolation: isolate;
 
-    width: 100% !important;
-    min-width: 0 !important;
-    max-width: 100% !important;
+  display: flex;
+  flex-direction: column;
 
-    height: 100% !important;
-    min-height: 430px;
+  width: 100%;
+  min-width: 0;
+  height: 100%;
 
-    overflow: hidden !important;
+  padding: 15px;
+  gap: 11px;
 
-    box-sizing: border-box !important;
-
-    background: linear-gradient(
-        145deg,
-        #1b2435,
-        #111827
+  background:
+    radial-gradient(
+      ellipse at 90% 0%,
+      rgba(211, 165, 70, 0.07),
+      transparent 38%
+    ),
+    linear-gradient(
+      145deg,
+      #0d2030 0%,
+      #071522 45%,
+      #030e19 100%
     ) !important;
 
-    border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  border: 1px solid #d4ad58 !important;
+  border-radius: 17px !important;
 
-    border-radius: 18px !important;
+  box-shadow:
+    0 0 0 1px rgba(255, 220, 140, 0.06),
+    0 5px 18px rgba(0, 0, 0, 0.3),
+    inset 0 0 16px rgba(227, 184, 94, 0.04);
 
-    padding: 16px !important;
+  color: #f8f5ee;
 
-    display: flex !important;
-    flex-direction: column !important;
+  font-family: Poppins, sans-serif;
 
-    gap: 14px !important;
+  overflow: hidden;
 
-    transition:
-        transform 0.3s ease,
-        border-color 0.3s ease,
-        box-shadow 0.3s ease !important;
-
-    box-shadow:
-        0 10px 25px rgba(0, 0, 0, 0.25) !important;
+  transition:
+    transform 0.25s ease,
+    box-shadow 0.25s ease,
+    border-color 0.25s ease;
 }
 
 
-.plot-card:hover {
-    transform: translateY(-4px);
+/* =========================================
+   GOLD METALLIC BORDER
+========================================= */
 
-    border-color: #3b82f6 !important;
+.plot-card.rd-royal-card::before {
+  content: "";
 
-    box-shadow:
-        0 18px 40px rgba(59, 130, 246, 0.22) !important;
+  position: absolute;
+  inset: 0;
+
+  padding: 1px;
+  border-radius: inherit;
+
+  background: linear-gradient(
+    135deg,
+    #fff0c2 0%,
+    #b58a37 25%,
+    #f4d68b 45%,
+    #8d6727 70%,
+    #ffe8ad 100%
+  );
+
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+
+  pointer-events: none;
+
+  z-index: 3;
 }
 
 
-/* =====================================================
-   TOP LINE
-===================================================== */
+/* =========================================
+   LUXURY HOVER EFFECT
+========================================= */
 
-.plot-card::before {
-    content: "";
+.plot-card.rd-royal-card:hover {
+  transform: translateY(-3px);
 
-    position: absolute;
+  border-color: #ffe5a0 !important;
 
-    top: 0;
-    left: 0;
-
-    width: 100%;
-    height: 4px;
-
-    background: linear-gradient(
-        90deg,
-        #3b82f6,
-        #8b5cf6,
-        #06b6d4
-    );
-
-    pointer-events: none;
-
-    z-index: 2;
+  box-shadow:
+    0 0 15px rgba(231, 186, 87, 0.17),
+    0 8px 24px rgba(0, 0, 0, 0.35),
+    inset 0 0 18px rgba(231, 186, 87, 0.05);
 }
 
 
-/* =====================================================
-   SHINE
-===================================================== */
+/* SELECTED PLOT */
 
-.plot-card .shine {
-    position: absolute;
+.plot-card.rd-royal-selected {
+  border-color: #fff0b8 !important;
 
-    top: -120%;
-    left: -60%;
-
-    width: 70px;
-    height: 250%;
-
-    background: rgba(255, 255, 255, 0.05);
-
-    transform: rotate(25deg);
-
-    transition: 0.8s;
-
-    pointer-events: none;
-
-    z-index: 0;
+  box-shadow:
+    0 0 0 2px #dcb65e,
+    0 0 18px rgba(231, 186, 87, 0.25);
 }
 
 
-.plot-card:hover .shine {
-    left: 130%;
+/* =========================================
+   DECORATIVE GOLD SHINE
+   PURE CSS - NO IMAGES
+========================================= */
+
+.rd-royal-card .royal-top-shine {
+  position: absolute;
+
+  width: 220px;
+  height: 110px;
+
+  top: -76px;
+  right: -30px;
+
+  background: linear-gradient(
+    135deg,
+    transparent 25%,
+    rgba(255, 218, 131, 0.2),
+    rgba(183, 132, 42, 0.04),
+    transparent 80%
+  );
+
+  border: 1px solid rgba(255, 218, 131, 0.1);
+
+  border-radius: 50%;
+
+  transform: rotate(-28deg);
+
+  pointer-events: none;
+  z-index: -1;
 }
 
 
-/* =====================================================
+/* BOTTOM GOLD WAVE */
+
+.rd-royal-card .royal-bottom-wave {
+  position: absolute;
+
+  width: 140%;
+  height: 85px;
+
+  bottom: -69px;
+  left: -20%;
+
+  border-radius: 50%;
+
+  background: linear-gradient(
+    180deg,
+    rgba(245, 202, 112, 0.18),
+    rgba(245, 202, 112, 0.02)
+  );
+
+  border-top: 1px solid rgba(255, 220, 145, 0.35);
+
+  transform: rotate(-7deg);
+
+  pointer-events: none;
+  z-index: -1;
+}
+
+
+/* =========================================
    HEADER
-===================================================== */
+========================================= */
 
-.plot-card .plot-header {
-    position: relative;
+.rd-royal-card .royal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
 
-    width: 100% !important;
+  gap: 8px;
+}
 
-    min-width: 0 !important;
+.rd-royal-card .royal-title {
+  display: flex;
+  align-items: center;
 
-    display: flex !important;
+  gap: 8px;
+  min-width: 0;
+}
 
-    justify-content: space-between !important;
+.rd-royal-card .royal-title h3 {
+  margin: 0;
 
-    align-items: center !important;
+  font-family: Georgia, "Times New Roman", serif;
 
+  font-size: 25px;
+  font-weight: 700;
+
+  line-height: 1.2;
+  letter-spacing: 0.3px;
+
+  color: #fffaf0;
+
+  text-shadow: 0 2px 5px rgba(0, 0, 0, 0.3);
+}
+
+
+/* GOLD UNDERLINE */
+
+.rd-royal-card .royal-title-line {
+  width: 55px;
+  height: 3px;
+
+  margin-top: -3px;
+
+  border-radius: 10px;
+
+  background: linear-gradient(
+    90deg,
+    #ae7d2b,
+    #ffe6a5,
+    #d4a64e
+  );
+
+  box-shadow: 0 0 5px rgba(255, 218, 131, 0.2);
+}
+
+
+/* CHECKBOX */
+
+.rd-royal-card .royal-checkbox {
+  width: 16px;
+  height: 16px;
+
+  flex-shrink: 0;
+
+  accent-color: #e7bf69;
+  cursor: pointer;
+}
+
+
+/* =========================================
+   STATUS BADGES
+========================================= */
+
+.rd-royal-card .royal-status {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  gap: 6px;
+
+  padding: 5px 11px;
+
+  border-radius: 30px;
+
+  font-size: 11px;
+  font-weight: 600;
+
+  white-space: nowrap;
+
+  color: #d1d9e3;
+  background: #253343;
+  border: 1px solid #536376;
+}
+
+.rd-royal-card .royal-status-dot {
+  width: 7px;
+  height: 7px;
+
+  flex-shrink: 0;
+
+  background: currentColor;
+  border-radius: 50%;
+}
+
+
+/* BOOKED */
+
+.rd-royal-card .royal-status.booked {
+  color: #ffdf88;
+
+  background: linear-gradient(
+    135deg,
+    #3b2b10,
+    #201606
+  );
+
+  border-color: #b58b3b;
+}
+
+
+/* AVAILABLE */
+
+.rd-royal-card .royal-status.available {
+  color: #54e4b0;
+
+  background: linear-gradient(
+    135deg,
+    #073c30,
+    #03251d
+  );
+
+  border-color: #209d79;
+}
+
+
+/* SOLD */
+
+.rd-royal-card .royal-status.sold {
+  color: #ff9aa8;
+
+  background: linear-gradient(
+    135deg,
+    #411923,
+    #2b1017
+  );
+
+  border-color: #a74457;
+}
+
+
+/* =========================================
+   PREMIUM / DTCP BADGES
+========================================= */
+
+.rd-royal-card .royal-badges {
+  display: flex;
+  flex-wrap: wrap;
+
+  gap: 6px;
+}
+
+.rd-royal-card .royal-badges span {
+  display: inline-flex;
+  align-items: center;
+
+  gap: 5px;
+
+  padding: 3px 7px;
+
+  font-size: 10px;
+  font-weight: 600;
+
+  border-radius: 5px;
+}
+
+.rd-royal-card .royal-premium {
+  color: #f7d78c;
+  background: rgba(247, 215, 140, 0.08);
+  border: 1px solid rgba(247, 215, 140, 0.25);
+}
+
+.rd-royal-card .royal-dtcp {
+  color: #63dcb2;
+  background: rgba(99, 220, 178, 0.08);
+  border: 1px solid rgba(99, 220, 178, 0.25);
+}
+
+
+/* =========================================
+   PROPERTY DETAILS
+========================================= */
+
+.rd-royal-card .royal-details {
+  display: grid;
+
+  grid-template-columns:
+    minmax(0, 1fr)
+    minmax(0, 1fr);
+
+  gap: 0 12px;
+
+  margin: 2px 0;
+}
+
+.rd-royal-card .royal-detail {
+  display: flex;
+  align-items: center;
+
+  gap: 10px;
+  padding: 11px 0;
+
+  min-width: 0;
+}
+
+
+/* SOFT HORIZONTAL DIVIDER */
+
+.rd-royal-card .royal-detail:nth-child(-n + 2) {
+  border-bottom: 1px solid rgba(215, 183, 117, 0.12);
+}
+
+
+/* SOFT VERTICAL DIVIDER */
+
+.rd-royal-card .royal-detail:nth-child(odd) {
+  border-right: 1px solid rgba(215, 183, 117, 0.09);
+  padding-right: 8px;
+}
+
+
+/* DETAIL ICONS */
+
+.rd-royal-card .royal-detail > svg {
+  color: #e9c36e;
+
+  stroke-width: 1.7;
+
+  flex-shrink: 0;
+}
+
+
+/* DETAIL LABELS AND VALUES */
+
+.rd-royal-card .royal-detail > div {
+  display: flex;
+  flex-direction: column;
+
+  gap: 3px;
+  min-width: 0;
+}
+
+.rd-royal-card .royal-detail span {
+  color: #b7c3cf;
+
+  font-size: 11px;
+  font-weight: 400;
+
+  line-height: 1.3;
+}
+
+.rd-royal-card .royal-detail strong {
+  color: #f6f3ec;
+
+  font-size: 12px;
+  font-weight: 600;
+
+  line-height: 1.4;
+
+  overflow-wrap: anywhere;
+}
+
+
+/* =========================================
+   SIGNATURE LUXURY TOTAL PRICE
+========================================= */
+
+.rd-royal-card .royal-price {
+  display: grid;
+
+  grid-template-columns:
+    minmax(0, 0.95fr)
+    minmax(0, 1.15fr);
+
+  align-items: stretch;
+
+  min-height: 45px;
+
+  margin-top: auto;
+
+  border: 1px solid #d9b465;
+  border-radius: 10px;
+
+  background: linear-gradient(
+    135deg,
+    #171c20,
+    #0c141c
+  );
+
+  overflow: hidden;
+
+  box-shadow:
+    0 2px 7px rgba(0, 0, 0, 0.18),
+    inset 0 0 10px rgba(227, 184, 94, 0.05);
+}
+
+
+/* DARK LABEL SIDE */
+
+.rd-royal-card .royal-price-label {
+  display: flex;
+  align-items: center;
+
+  gap: 7px;
+  padding: 9px 10px;
+
+  min-width: 0;
+}
+
+.rd-royal-card .royal-price-label svg {
+  color: #f0cc7a;
+
+  flex-shrink: 0;
+}
+
+.rd-royal-card .royal-price-label span {
+  color: #f9f3e7;
+
+  font-size: 12px;
+  font-weight: 500;
+
+  white-space: nowrap;
+}
+
+
+/* METALLIC GOLD AMOUNT SIDE */
+
+.rd-royal-card .royal-price-value {
+  position: relative;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  min-width: 0;
+
+  padding: 8px 9px 8px 19px;
+
+  background: linear-gradient(
+    125deg,
+    #c99a42 0%,
+    #f5d58b 25%,
+    #ffe5a6 45%,
+    #e6b85f 70%,
+    #c6973f 100%
+  );
+
+  clip-path: polygon(
+    13% 0,
+    100% 0,
+    100% 100%,
+    0 100%
+  );
+}
+
+.rd-royal-card .royal-price-value strong {
+  position: relative;
+
+  color: #15130e;
+
+  font-family: Georgia, "Times New Roman", serif;
+
+  font-size: clamp(16px, 1.3vw, 24px);
+  font-weight: 700;
+
+  font-variant-numeric: tabular-nums;
+
+  white-space: nowrap;
+
+  letter-spacing: -0.3px;
+}
+
+
+/* =========================================
+   ACTION BUTTONS
+========================================= */
+
+.rd-royal-card .royal-actions {
+  display: grid;
+
+  grid-template-columns:
+    minmax(0, 1fr)
+    minmax(0, 1.65fr)
+    minmax(0, 1fr);
+
+  gap: 7px;
+
+  margin-top: 2px;
+}
+
+.rd-royal-card .royal-actions button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  gap: 5px;
+
+  width: 100%;
+  min-width: 0;
+  min-height: 38px;
+
+  padding: 8px 4px;
+
+  border-radius: 8px;
+
+  font-family: Poppins, sans-serif;
+
+  font-size: 11px;
+  font-weight: 600;
+
+  color: #ffffff;
+
+  white-space: nowrap;
+
+  cursor: pointer;
+
+  transition:
+    filter 0.2s ease,
+    transform 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.rd-royal-card .royal-actions button svg {
+  flex-shrink: 0;
+}
+
+
+/* EDIT - ROYAL SAPPHIRE */
+
+.rd-royal-card .royal-edit-btn {
+  background: linear-gradient(
+    145deg,
+    #15558a,
+    #0a2c4c
+  );
+
+  border: 1px solid #327ab3;
+
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+
+/* BOOK PLOT - CHAMPAGNE GOLD */
+
+.rd-royal-card .royal-book-btn {
+  background: linear-gradient(
+    135deg,
+    #ffe4a0,
+    #edc36c 45%,
+    #c9983d
+  );
+
+  border: 1px solid #f2cf80;
+
+  color: #15130e !important;
+
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.35),
+    0 2px 7px rgba(224, 180, 83, 0.12);
+}
+
+
+/* VIEW DETAILS - MIDNIGHT SAPPHIRE */
+
+.rd-royal-card .royal-view-btn {
+  background: linear-gradient(
+    145deg,
+    #123c60,
+    #091f35
+  );
+
+  border: 1px solid #2a5c86;
+
+  color: #eef4fb;
+}
+
+
+/* DELETE - LUXURY RUBY RED */
+
+.rd-royal-card .royal-delete-btn {
+  background: linear-gradient(
+    145deg,
+    #b92d3c,
+    #73111f
+  );
+
+  border: 1px solid #c64b59;
+
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+
+/* =========================================
+   BUTTON INTERACTIONS
+========================================= */
+
+.rd-royal-card .royal-actions
+button:hover:not(:disabled) {
+  filter: brightness(1.15);
+
+  transform: translateY(-1px);
+
+  box-shadow:
+    0 3px 10px rgba(0, 0, 0, 0.25);
+}
+
+.rd-royal-card .royal-actions
+button:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.rd-royal-card .royal-actions
+button:focus-visible {
+  outline: 2px solid #ffe4a0;
+  outline-offset: 2px;
+}
+
+.rd-royal-card .royal-actions button:disabled {
+  opacity: 0.4;
+
+  cursor: not-allowed;
+
+  transform: none;
+  filter: none;
+}
+
+
+/* =========================================
+   TABLET RESPONSIVE
+========================================= */
+
+@media (max-width: 1100px) {
+
+  .plot-card.rd-royal-card {
+    padding: 13px;
     gap: 10px;
+  }
 
-    box-sizing: border-box;
+  .rd-royal-card .royal-title h3 {
+    font-size: 23px;
+  }
 
-    z-index: 5;
-}
-
-
-.plot-card .plot-title {
-    min-width: 0;
-
-    display: flex;
-
-    align-items: center;
-
+  .rd-royal-card .royal-detail {
     gap: 8px;
+  }
+
+  .rd-royal-card .royal-price-value strong {
+    font-size: 18px;
+  }
+
+  .rd-royal-card .royal-actions button {
+    font-size: 10px;
+  }
+
 }
 
 
-.plot-card .plot-title h3 {
-    margin: 0 !important;
+/* =========================================
+   MOBILE RESPONSIVE
+========================================= */
 
-    padding: 0 !important;
+@media (max-width: 560px) {
 
-    display: flex !important;
+  .plot-card.rd-royal-card {
+    padding: 14px;
 
-    align-items: center !important;
-
-    gap: 7px;
-
-    color: #ffffff !important;
-
-    font-size: 21px !important;
-
-    line-height: 1.2;
-
-    font-weight: 800 !important;
-
-    white-space: nowrap;
-}
-
-
-.plot-card .plot-title h3 svg {
-    flex-shrink: 0;
-
-    color: #60a5fa !important;
-}
-
-
-.plot-card .plot-checkbox {
-    width: 18px !important;
-    height: 18px !important;
-
-    margin: 0;
-
-    flex-shrink: 0;
-
-    accent-color: #2563eb;
-
-    cursor: pointer;
-}
-
-
-/* =====================================================
-   STATUS
-===================================================== */
-
-.plot-card .status {
-    position: relative;
-
-    flex-shrink: 0;
-
-    display: inline-flex !important;
-
-    align-items: center;
-
-    justify-content: center;
-
-    padding: 6px 12px !important;
-
-    border-radius: 30px !important;
-
-    color: #ffffff !important;
-
-    font-size: 11px !important;
-
-    line-height: 1;
-
-    font-weight: 700 !important;
-
-    white-space: nowrap;
-
-    z-index: 10 !important;
-}
-
-
-.plot-card .status.available {
-    background: #16a34a !important;
-}
-
-
-.plot-card .status.booked {
-    background: #f59e0b !important;
-}
-
-
-.plot-card .status.sold {
-    background: #ef4444 !important;
-}
-
-
-/* =====================================================
-   BADGES
-===================================================== */
-
-.plot-card .plot-badges {
-    position: relative;
-
-    width: 100%;
-
-    display: flex;
-
-    align-items: center;
-
-    gap: 8px;
-
-    z-index: 5;
-}
-
-
-.plot-card .premium-badge,
-.plot-card .dtcp-badge {
-    display: inline-flex;
-
-    align-items: center;
-
-    gap: 5px;
-
-    padding: 5px 10px;
-
-    border-radius: 30px;
-
-    font-size: 11px;
-
-    font-weight: 700;
-}
-
-
-.plot-card .premium-badge {
-    background: #ffd700;
-
-    color: #000000;
-}
-
-
-.plot-card .dtcp-badge {
-    background: #10b981;
-
-    color: #ffffff;
-}
-
-
-/* =====================================================
-   IMPORTANT: DETAILS CONTAINER
-===================================================== */
-
-/*
-   These rules are intentionally strong.
-
-   They prevent an old/global CSS rule from making
-   .plot-details into the white floating box shown
-   in your screenshot.
-*/
-
-.plot-card .plot-details {
-    position: relative !important;
-
-    top: auto !important;
-    right: auto !important;
-    bottom: auto !important;
-    left: auto !important;
-
-    width: 100% !important;
-
-    height: auto !important;
-    min-height: 0 !important;
-
-    margin: 0 !important;
-
-    padding: 0 !important;
-
-    background: transparent !important;
-
-    border: none !important;
-
-    border-radius: 0 !important;
-
-    box-shadow: none !important;
-
-    display: flex !important;
-
-    flex-direction: column !important;
-
-    gap: 9px !important;
-
-    overflow: visible !important;
-
-    transform: none !important;
-
-    box-sizing: border-box !important;
-
-    z-index: 3 !important;
-}
-
-
-/* =====================================================
-   DETAIL ROW
-===================================================== */
-
-.plot-card .detail-row {
-    position: relative !important;
-
-    width: 100% !important;
-
-    height: 42px !important;
-
-    min-height: 42px !important;
-
-    max-height: 42px !important;
-
-    margin: 0 !important;
-
-    padding: 0 12px !important;
-
-    box-sizing: border-box !important;
-
-    display: flex !important;
-
-    flex-direction: row !important;
-
-    justify-content: space-between !important;
-
-    align-items: center !important;
-
-    gap: 10px;
-
-    background: #202c40 !important;
-
-    border: 1px solid rgba(255, 255, 255, 0.05) !important;
-
-    border-radius: 10px !important;
-
-    box-shadow: none !important;
-
-    transform: none;
-
-    overflow: hidden !important;
-
-    transition:
-        background 0.25s ease,
-        transform 0.25s ease !important;
-}
-
-
-.plot-card .detail-row:hover {
-    background: #273549 !important;
-
-    transform: translateX(2px) !important;
-}
-
-
-/* =====================================================
-   DETAIL LABEL
-===================================================== */
-
-.plot-card .detail-label {
-    position: relative;
-
-    min-width: 0;
-
-    display: flex !important;
-
-    align-items: center !important;
-
-    gap: 7px;
-
-    color: #94a3b8 !important;
-
-    font-size: 12px !important;
-
-    font-weight: 600 !important;
-
-    white-space: nowrap;
-}
-
-
-.plot-card .detail-label svg {
-    flex-shrink: 0;
-
-    color: #60a5fa !important;
-}
-
-
-/* =====================================================
-   DETAIL VALUE
-===================================================== */
-
-.plot-card .detail-value {
-    position: relative;
-
-    min-width: 0;
-
-    margin-left: auto;
-
-    color: #ffffff !important;
-
-    font-size: 13px !important;
-
-    font-weight: 700 !important;
-
-    text-align: right;
-
-    white-space: nowrap;
-}
-
-
-/* =====================================================
-   PRICE
-===================================================== */
-
-.plot-card .price-card {
-    position: relative;
-
-    width: 100% !important;
-
-    min-width: 0;
-
-    margin: 0 !important;
-
-    padding: 14px !important;
-
-    box-sizing: border-box;
+    gap: 11px;
 
     border-radius: 15px !important;
+  }
 
-    background: linear-gradient(
-        135deg,
-        #2563eb,
-        #1d4ed8
-    ) !important;
+  .rd-royal-card .royal-title h3 {
+    font-size: 24px;
+  }
 
-    text-align: center;
+  .rd-royal-card .royal-detail strong {
+    font-size: 12px;
+  }
 
-    color: #ffffff;
+  .rd-royal-card .royal-price-value strong {
+    font-size: 19px;
+  }
 
-    box-shadow:
-        0 10px 25px rgba(37, 99, 235, 0.35) !important;
+  .rd-royal-card .royal-actions button {
+    min-height: 40px;
+    font-size: 11px;
+  }
 
-    z-index: 3;
-
-    transition: 0.3s;
 }
 
 
-.plot-card .price-card:hover {
-    transform: translateY(-2px);
+/* =========================================
+   SMALL SCREEN SAFETY
+========================================= */
+
+@media (max-width: 350px) {
+
+  .rd-royal-card .royal-actions {
+    gap: 4px;
+  }
+
+  .rd-royal-card .royal-actions button {
+    font-size: 10px;
+    gap: 3px;
+  }
+
+  .rd-royal-card .royal-actions button svg {
+    width: 13px;
+    height: 13px;
+  }
+
+  .rd-royal-card .royal-price-label span {
+    font-size: 10px;
+  }
+
+  .rd-royal-card .royal-price-label svg {
+    width: 15px;
+  }
+
+  .rd-royal-card .royal-price-value strong {
+    font-size: 16px;
+  }
+
 }
 
 
-.plot-card .price-title {
-    display: block;
+/* REDUCED MOTION */
 
-    margin: 0 0 6px 0;
+@media (prefers-reduced-motion: reduce) {
 
-    color: #dbeafe !important;
+  .plot-card.rd-royal-card,
+  .rd-royal-card .royal-actions button {
+    transition: none;
+    transform: none !important;
+  }
 
-    font-size: 12px !important;
-
-    line-height: 1.2;
 }
-
-
-.plot-card .price-card h2 {
-    margin: 0 !important;
-
-    padding: 0 !important;
-
-    color: #ffffff !important;
-
-    font-size: 28px !important;
-
-    line-height: 1.2;
-
-    font-weight: 800 !important;
-
-    white-space: nowrap;
+.rd-royal-card .royal-price-value strong {
+  color: #15130e;
+  font-family: "Montserrat", sans-serif;
+  font-size: clamp(16px, 1.3vw, 24px);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  letter-spacing: 0;
 }
+/* TWO PLOT CARDS PER ROW - MOBILE */
 
+@media (max-width: 600px) {
 
-.plot-card .price-growth {
-    display: inline-flex;
-
-    align-items: center;
-
-    justify-content: center;
-
-    gap: 5px;
-
-    margin-top: 8px;
-
-    padding: 5px 12px;
-
-    background: #16a34a !important;
-
-    border-radius: 30px;
-
-    color: #ffffff !important;
-
-    font-size: 11px !important;
-
-    font-weight: 700;
-}
-
-
-/* =====================================================
-   FOOTER
-===================================================== */
-
-.plot-card .plot-footer {
-    position: relative;
-
-    width: 100% !important;
-
+  .plot-card.rd-royal-card {
+    padding: 9px !important;
+    gap: 7px !important;
+    border-radius: 10px !important;
     min-width: 0;
+  }
 
-    margin-top: auto !important;
+  .rd-royal-card .royal-title h3 {
+    font-size: 17px;
+  }
 
-    padding: 0 !important;
+  .rd-royal-card .royal-status {
+    font-size: 9px;
+    padding: 4px 6px;
+    gap: 3px;
+  }
 
-    display: flex !important;
+  .rd-royal-card .royal-status-dot {
+    width: 5px;
+    height: 5px;
+  }
 
-    flex-direction: row !important;
+  .rd-royal-card .royal-title-line {
+    width: 30px;
+    height: 2px;
+  }
 
-    align-items: center !important;
+  .rd-royal-card .royal-details {
+    gap: 0 6px;
+  }
 
-    gap: 8px !important;
+  .rd-royal-card .royal-detail {
+    padding: 7px 0;
+    gap: 4px;
+    border-right: none !important;
+  }
 
-    background: transparent !important;
+  .rd-royal-card .royal-detail > svg {
+    width: 12px;
+    height: 12px;
+  }
 
-    border: none !important;
+  .rd-royal-card .royal-detail span {
+    font-size: 9px;
+  }
 
-    box-shadow: none !important;
+  .rd-royal-card .royal-detail strong {
+    font-size: 10px;
+  }
 
-    z-index: 5;
+  .rd-royal-card .royal-price {
+    grid-template-columns: 1fr;
+    border-radius: 6px;
+    min-height: auto;
+  }
+
+  .rd-royal-card .royal-price-label {
+    justify-content: center;
+    padding: 5px;
+  }
+
+  .rd-royal-card .royal-price-label span {
+    font-size: 10px;
+  }
+
+  .rd-royal-card .royal-price-label svg {
+    width: 12px;
+    height: 12px;
+  }
+
+  .rd-royal-card .royal-price-value {
+    clip-path: none;
+    padding: 6px 3px;
+  }
+
+  .rd-royal-card .royal-price-value strong {
+    font-size: 15px;
+  }
+
+  .rd-royal-card .royal-actions {
+    grid-template-columns: 28px minmax(0, 1fr) 28px;
+    gap: 4px;
+  }
+
+  .rd-royal-card .royal-actions button {
+    min-height: 34px;
+    padding: 4px 2px;
+    font-size: 9px;
+    border-radius: 5px;
+    gap: 3px;
+  }
+
+  .rd-royal-card .royal-actions button svg {
+    width: 12px;
+    height: 12px;
+  }
+
+  .rd-royal-card .royal-edit-btn span,
+  .rd-royal-card .royal-delete-btn span {
+    display: none;
+  }
+
+  .rd-royal-card .royal-view-btn span {
+    white-space: normal;
+  }
 }
+/* COMPACT MOBILE PLOT CARDS */
 
+@media (max-width: 600px) {
 
-/* =====================================================
-   EDIT / DELETE
-===================================================== */
+  .plot-card.rd-royal-card {
+    height: auto !important;
+    min-height: 0 !important;
+    padding: 8px !important;
+    gap: 7px !important;
+  }
 
-.plot-card .edit-btn,
-.plot-card .delete-btn {
-    width: 36px !important;
-    min-width: 36px !important;
-    max-width: 36px !important;
+  /* Plot number alignment */
 
-    height: 36px !important;
-    min-height: 36px !important;
-    max-height: 36px !important;
+  .rd-royal-card .royal-header {
+    gap: 3px;
+    flex-wrap: wrap;
+  }
 
-    padding: 0 !important;
-    margin: 0 !important;
-
-    border: none !important;
-
-    border-radius: 10px !important;
-
-    display: flex !important;
-
-    justify-content: center !important;
-    align-items: center !important;
-
-    flex-shrink: 0;
-
-    cursor: pointer;
-
-    color: #ffffff !important;
-}
-
-
-.plot-card .edit-btn {
-    background: linear-gradient(
-        135deg,
-        #f59e0b,
-        #d97706
-    ) !important;
-}
-
-
-.plot-card .delete-btn {
-    background: linear-gradient(
-        135deg,
-        #ef4444,
-        #dc2626
-    ) !important;
-}
-
-
-/* =====================================================
-   BOOK / VIEW
-===================================================== */
-
-.plot-card .book-btn,
-.plot-card .view-btn {
-    flex: 1 1 auto !important;
-
-    width: auto !important;
-    min-width: 0 !important;
-
-    height: 36px !important;
-
-    padding: 0 10px !important;
-    margin: 0 !important;
-
-    border: none !important;
-
-    border-radius: 10px !important;
-
-    display: flex !important;
-
-    align-items: center !important;
-    justify-content: center !important;
-
-    gap: 6px;
-
-    color: #ffffff !important;
-
-    font-size: 12px !important;
-
-    font-weight: 700 !important;
-
+  .rd-royal-card .royal-title h3 {
+    font-size: 15px !important;
     white-space: nowrap;
+    letter-spacing: 0;
+  }
 
-    cursor: pointer;
-}
+  .rd-royal-card .royal-status {
+    font-size: 8px !important;
+    padding: 3px 5px;
+    gap: 3px;
+  }
 
+  /* Compact property details */
 
-.plot-card .book-btn {
-    background: linear-gradient(
-        135deg,
-        #2563eb,
-        #1d4ed8
-    ) !important;
-}
+  .rd-royal-card .royal-details {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 5px;
+    margin: 0;
+  }
 
+  .rd-royal-card .royal-detail {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 3px;
+    padding: 5px 0;
+    border: none !important;
+  }
 
-.plot-card .view-btn {
-    background: linear-gradient(
-        135deg,
-        #10b981,
-        #059669
-    ) !important;
-}
+  .rd-royal-card .royal-detail > svg {
+    width: 13px;
+    height: 13px;
+  }
 
+  .rd-royal-card .royal-detail span {
+    font-size: 9px !important;
+    white-space: nowrap;
+  }
 
-/* =====================================================
-   BUTTON ICONS
-===================================================== */
+  .rd-royal-card .royal-detail strong {
+    font-size: 10px !important;
+    font-weight: 600;
+    line-height: 1.4;
+  }
 
-.plot-card .book-btn svg,
-.plot-card .view-btn svg,
-.plot-card .edit-btn svg,
-.plot-card .delete-btn svg {
-    flex-shrink: 0;
-}
+  /* Remove unnecessary price spacing */
 
+  .rd-royal-card .royal-price {
+    margin-top: 0 !important;
+    min-height: 0 !important;
+    border-radius: 6px;
+  }
 
-/* =====================================================
-   ANIMATION
-===================================================== */
+  .rd-royal-card .royal-price-label {
+    padding: 4px;
+  }
 
-@keyframes plotFadeUp {
+  .rd-royal-card .royal-price-value {
+    padding: 6px 2px;
+  }
 
-    from {
-        opacity: 0;
-        transform: translateY(10px);
-    }
+  .rd-royal-card .royal-price-value strong {
+    font-size: 15px !important;
+    font-weight: 700;
+  }
 
-    to {
-        opacity: 1;
-        transform: translateY(0);
-    }
+  /* Action buttons */
 
-}
+  .rd-royal-card .royal-actions {
+    grid-template-columns: 26px minmax(0, 1fr) 26px;
+    gap: 4px;
+    margin-top: 0;
+  }
 
+  .rd-royal-card .royal-actions button {
+    min-height: 34px;
+    padding: 4px 2px;
+    font-size: 9px;
+  }
 
-.plot-card {
-    animation: plotFadeUp 0.35s ease;
-}
+  .rd-royal-card .royal-book-btn svg,
+  .rd-royal-card .royal-view-btn svg {
+    display: none;
+  }
 
-
-/* =====================================================
-   MOBILE
-===================================================== */
-
-@media (max-width: 768px) {
-
-    .plot-card {
-        min-height: 430px;
-    }
-
-}
-
-
-@media (max-width: 480px) {
-
-    .plot-card {
-        padding: 14px !important;
-    }
-
-    .plot-card .plot-title h3 {
-        font-size: 19px !important;
-    }
-
-    .plot-card .price-card h2 {
-        font-size: 25px !important;
-    }
-
+  .rd-royal-card .royal-book-btn span,
+  .rd-royal-card .royal-view-btn span {
+    white-space: normal;
+  }
 }

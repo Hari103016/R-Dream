@@ -4,7 +4,7 @@
    PREMIUM CRM DESIGN
 ========================================================= */
 
-* {
+ .recycle-page * {
   box-sizing: border-box;
 }
 
@@ -2204,3 +2204,19 @@
     padding: 20px;
   }
 }
+/* Full-width R Dream redesign */
+.recycle-page .recycle-main{margin:0!important;width:100%!important;min-height:0;padding:24px 30px 36px!important;overflow:visible}
+.recycle-page{background:#081c29;color:#f4f7fa}
+.recycle-page .recycle-hero{min-height:0;padding:0;margin:0 0 20px;background:none;border:0;box-shadow:none;gap:15px;justify-content:flex-start;overflow:visible}
+.recycle-page .recycle-hero::before,.recycle-page .recycle-hero::after{display:none}
+.recycle-page .recycle-hero>div:first-child{flex:0 0 58px}
+.recycle-page .recycle-hero-icon{width:58px;height:58px;color:#f5d58b;background:#143345;border-color:#385361}
+.recycle-title{flex:1;min-width:0}.recycle-page .recycle-hero h1{font-size:28px;color:#f5d58b;font-weight:750}.recycle-page .recycle-hero p{margin:5px 0 0;color:#c0d1df;font-size:13px}
+.recycle-page .recycle-stat{min-height:88px;padding:14px;border-color:#327cb5;background:linear-gradient(120deg,#124d81,#10283d)}
+.recycle-page .recycle-stat:nth-child(2){background:linear-gradient(120deg,#075e43,#10362e);border-color:#22956c}.recycle-page .recycle-stat:nth-child(3){background:linear-gradient(120deg,#674b0c,#302a20);border-color:#b48a28}.recycle-page .recycle-stat:nth-child(4){background:linear-gradient(120deg,#52308b,#241d43);border-color:#8157c5}
+.recycle-page .recycle-stat-icon{border-radius:50%;background:#ffffff20;color:white;width:46px;height:46px;flex-basis:46px}.recycle-page .recycle-stat span{color:#fff;font-size:13px}.recycle-page .recycle-stat strong{font-size:26px}
+.recycle-page .recycle-toolbar{padding:0;background:none;border:0;gap:10px}.recycle-page .recycle-search,.recycle-page .recycle-filters select,.recycle-page .recycle-refresh{height:43px;background:#102b3a;border-color:#405966;color:#f5d58b}.recycle-page .recycle-search input{color:white}.recycle-page .recycle-filters select{color:white;min-width:190px;color-scheme:dark}
+.recycle-page .recycle-card{background:#0b2332;border-color:#39515f;box-shadow:none}.recycle-page .recycle-card-header{min-height:0;padding:13px 16px}.recycle-page .recycle-card-header h2{color:#f5d58b}.recycle-page .recycle-card-header p,.recycle-page .recycle-record span{color:#a9bdcc}.recycle-page .recycle-table{min-width:0}.recycle-page .recycle-table th{background:#143344;color:#f5d58b;font-size:11px}.recycle-page .recycle-table td{padding:12px;font-size:12px}.recycle-page .recycle-record{min-width:0}.recycle-page .recycle-record-icon{border-radius:50%;background:#145ba0;color:white}.recycle-page .recycle-actions .restore-button{background:#08764c;color:white}.recycle-page .recycle-actions .delete-button{background:#b52a3a;color:white}.recycle-page .recycle-empty{min-height:180px}.recycle-page .recycle-info{margin-top:16px}.recycle-pagination{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:14px 0;color:#c4d3df;font-size:12px}.recycle-pagination button{background:#132d40;color:#f5d58b;border:1px solid #405966;border-radius:7px;padding:6px 12px;cursor:pointer}.recycle-pagination button:disabled{opacity:.4;cursor:default}
+.recycle-page .recycle-modal-overlay{z-index:1000001}.recycle-page .recycle-modal{width:min(390px,100%);background:linear-gradient(145deg,#343941,#1b1e24);border:1px solid #777e89;padding:24px;max-height:90dvh;overflow:auto;color-scheme:dark}.recycle-page .recycle-modal-icon{border:2px solid #ff4144;color:#ff4144;background:#ff414415;border-radius:50%;animation:rdRecyclePulse 1.6s infinite}.recycle-page .recycle-modal-record{background:#16191f;border-color:#484e58}.recycle-page .recycle-modal-buttons .modal-restore{background:#d5dbe4;color:#171a20}.recycle-page .recycle-modal-buttons .modal-delete{background:#b92332;color:white}@keyframes rdRecyclePulse{0%,100%{box-shadow:0 0 0 4px #ff414425}50%{box-shadow:0 0 0 12px #ff414408}}
+@media(max-width:900px){.recycle-page .recycle-main{padding:14px!important}.recycle-page .recycle-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.recycle-page .recycle-table-wrap{overflow:visible}.recycle-page .recycle-table,.recycle-page .recycle-table tbody{display:block;width:100%;min-width:0}.recycle-page .recycle-table thead{display:none}.recycle-page .recycle-table tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:12px;border-bottom:1px solid #39515f}.recycle-page .recycle-table td{display:flex;flex-direction:column;gap:5px;padding:0;border:0;min-width:0;overflow-wrap:anywhere}.recycle-page .recycle-table td::before{content:attr(data-label);color:#f5d58b;font-size:10px}.recycle-page .recycle-table td:first-child,.recycle-page .recycle-table td:last-child{grid-column:1/-1}.recycle-page .recycle-date,.recycle-page .recycle-expiry strong{white-space:normal}.recycle-page .recycle-expiry{min-width:0}.recycle-page .recycle-actions button{flex:1}.recycle-page .recycle-toolbar{flex-wrap:wrap}.recycle-page .recycle-search{flex:1 0 100%}.recycle-page .recycle-filters{width:100%;flex:1}.recycle-page .recycle-filters select{flex:1;min-width:0}.recycle-page .recycle-hero h1{font-size:22px}.recycle-page .recycle-hero p{font-size:11px}.recycle-page .recycle-hero{gap:9px}.recycle-page .recycle-hero-icon{width:42px;height:42px}.recycle-page .recycle-hero>div:first-child{flex-basis:42px}.recycle-page .recycle-stat{padding:10px;gap:8px;min-height:72px}.recycle-page .recycle-stat span{font-size:11px}.recycle-page .recycle-stat-icon{width:32px;height:32px;flex-basis:32px}.recycle-page .recycle-stat strong{font-size:21px}}
+@media(prefers-reduced-motion:reduce){.recycle-page .recycle-modal-icon{animation:none}}

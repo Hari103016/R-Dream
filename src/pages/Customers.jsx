@@ -31,11 +31,13 @@ import Swal from "sweetalert2";
 import { toast } from "react-toastify";
 
 import { supabase } from "../services/supabase";
+import { confirmAndDeleteCustomer } from "../services/customerDeletionService";
 
 import Sidebar from "../components/Sidebar";
 import Topbar from "../components/Topbar";
 import AddCustomerModal from "../components/AddCustomerModal";
 
+import { useSuccessPopup } from "../context/SuccessPopupContext";
 import "./Customers.css";
 
 
@@ -106,7 +108,17 @@ function getCanonicalCustomerFinancials(
    MAIN COMPONENT
 ========================================================== */
 
+function formatPlotSize(value) {
+  return String(value).split(",").map(part => {
+    const size = part.trim();
+    return /^\d+(?:\.\d+)?$/.test(size) ? `${size} Sq.Yds` : size.replace(/(?:\s*Sq\.?(?:\s*)Yds?\.?){2,}/gi, " Sq.Yds");
+  }).join(", ");
+}
+
 function Customers() {
+  const showSuccess = useSuccessPopup();
+  const [deletingCustomer, setDeletingCustomer] = useState(false);
+  const [fetchError, setFetchError] = useState(false);
 
   const [
     customers,
@@ -165,6 +177,7 @@ function Customers() {
   async function fetchCustomers() {
 
     setLoading(true);
+    setFetchError(false);
 
     try {
 
@@ -277,6 +290,7 @@ function Customers() {
         error
       );
 
+      setFetchError(true);
       toast.error(
         "Failed to load customers"
       );
@@ -347,11 +361,7 @@ function Customers() {
             (
               customer.booking_date &&
 
-              new Date(
-                customer.booking_date
-              )
-                .toISOString()
-                .slice(0, 10) ===
+              String(customer.booking_date).slice(0, 10) ===
                 dateFilter
             );
 
@@ -428,206 +438,19 @@ function Customers() {
   ========================================================== */
 
   async function deleteCustomer(customer) {
-    const result = await Swal.fire({
-      title: "Delete Customer?",
-      text: `Move ${customer.name} to Recycle Bin?`,
-      icon: "warning",
-
-      showCancelButton: true,
-
-      confirmButtonColor: "#ef4444",
-      cancelButtonColor: "#2563eb",
-
-      confirmButtonText: "Move to Recycle Bin",
-      cancelButtonText: "Cancel",
-    });
-
-    if (!result.isConfirmed) {
-      return;
-    }
-
+    if (!customer || deletingCustomer) return;
+    setDeletingCustomer(true);
     try {
-      /* ======================================================
-        1. GET PAYMENTS BEFORE DELETING
-      ====================================================== */
-
-      const {
-        data: payments,
-        error: paymentFetchError,
-      } = await supabase
-        .from("payments")
-        .select("*")
-        .eq("customer_id", customer.id);
-
-      if (paymentFetchError) {
-        throw paymentFetchError;
-      }
-
-      /* ======================================================
-       2. GET ASSIGNED PLOT BEFORE RELEASING IT
-      ====================================================== */
-
-      const {
-        data: plots,
-        error: plotFetchError,
-      } = await supabase
-        .from("plots")
-        .select("*")
-        .eq("plot_no", customer.plot_no);
-
-      if (plotFetchError) {
-        throw plotFetchError;
-      }
-
-      /* ======================================================
-        3. GET SITE VISITS
-      ====================================================== */
-
-      const {
-        data: siteVisits,
-        error: siteVisitFetchError,
-      } = await supabase
-        .from("site_visits")
-        .select("*")
-        .eq("customer_id", customer.id);
-
-      if (siteVisitFetchError) {
-        throw siteVisitFetchError;
-      }
-
-      /* ======================================================
-       4. GET FOLLOW-UPS
-       ====================================================== */
-
-      const {
-        data: followUps,
-        error: followUpFetchError,
-      } = await supabase
-        .from("follow_ups")
-        .select("*")
-        .eq("customer_id", customer.id);
-
-      if (followUpFetchError) {
-        throw followUpFetchError;
-      }
-
-      /* ======================================================
-       5. SAVE EVERYTHING INTO RECYCLE BIN
-       ====================================================== */
-
-      const {
-        data: {
-          user,
-        },
-      } = await supabase.auth.getUser();
-
-      const {
-        error: recycleError,
-      } = await supabase
-        .from("recycle_bin")
-        .insert({
-          entity_type: "customer",
-
-          original_id: String(customer.id),
-
-          record_data: customer,
-
-          related_data: {
-            payments: payments || [],
-            plots: plots || [],
-            site_visits: siteVisits || [],
-            follow_ups: followUps || [],
-          },
-
-          deleted_by: user?.id || null,
-        });
-
-      if (recycleError) {
-        throw recycleError;
-      }
-
-      /* ======================================================
-       6. DELETE PAYMENTS
-       ====================================================== */
-
-      const {
-        error: paymentDeleteError,
-      } = await supabase
-        .from("payments")
-        .delete()
-        .eq("customer_id", customer.id);
-
-      if (paymentDeleteError) {
-        throw paymentDeleteError;
-      }
-
-      /* ======================================================
-       7. RELEASE THE CUSTOMER'S PLOT
-       ====================================================== */
-
-      const {
-        error: plotUpdateError,
-      } = await supabase
-        .from("plots")
-        .update({
-          status: "Available",
-          customer_id: null,
-        })
-        .eq("plot_no", customer.plot_no);
-
-      if (plotUpdateError) {
-        throw plotUpdateError;
-      }
-
-      /* ======================================================
-       8. DELETE CUSTOMER
-       ====================================================== */
-
-      const {
-        error: customerDeleteError,
-      } = await supabase
-        .from("customers")
-        .delete()
-        .eq("id", customer.id);
-
-      if (customerDeleteError) {
-        throw customerDeleteError;
-      }
-
-      /* ======================================================
-       9. SUCCESS
-       ====================================================== */
-
-      await Swal.fire({
-        title: "Moved to Recycle Bin",
-        text: `${customer.name} has been moved to the Recycle Bin.`,
-        icon: "success",
-        timer: 1800,
-        showConfirmButton: false,
-      });
-
-      /* ======================================================
-       10. REFRESH CUSTOMER LIST
-       ====================================================== */
-
-      fetchCustomers();
-
+      const confirmed = await confirmAndDeleteCustomer(customer);
+      if (!confirmed) return;
+      showSuccess("Customer Moved to Recycle Bin!");
+      await fetchCustomers();
     } catch (error) {
-      console.error(
-        "Recycle Bin Delete Error:",
-        error
-      );
-
-      await Swal.fire({
-        title: "Delete Failed",
-        text:
-          error?.message ||
-          "The customer could not be moved to the Recycle Bin.",
-        icon: "error",
-      });
+      await Swal.fire({ title: "Delete Failed", text: error.message || "Unable to delete customer.", icon: "error" });
+    } finally {
+      setDeletingCustomer(false);
     }
   }
-
 
   /* ==========================================================
      EXPORT EXCEL
@@ -1785,9 +1608,7 @@ function Customers() {
       );
 
 
-      toast.success(
-        "Customers exported successfully"
-      );
+      showSuccess("Customer Excel Export Started!");
 
 
     } catch (error) {
@@ -2296,7 +2117,7 @@ function Customers() {
       });
 
       saveAs(blob, `R_Dream_${safeName}_Plot_Registry.xlsx`);
-      toast.success("Customer plot registry Excel downloaded");
+      showSuccess("Registration Excel Export Started!");
     } catch (error) {
       console.error("Customer registration Excel error:", error);
       toast.error(error?.message || "Failed to create customer Excel");
@@ -2382,24 +2203,9 @@ function Customers() {
 
   return (
     <>
-      <Sidebar
-        sidebarOpen={
-          sidebarOpen
-        }
-        setSidebarOpen={
-          setSidebarOpen
-        }
-      />
-
-
+      <Topbar setSidebarOpen={setSidebarOpen} />
+      <Sidebar sidebarOpen={sidebarOpen} setSidebarOpen={setSidebarOpen} />
       <div className="main-content customers-main-content">
-
-        <Topbar
-          setSidebarOpen={
-            setSidebarOpen
-          }
-        />
-
 
         <main className="customers-premium-page">
 
@@ -2574,16 +2380,6 @@ function Customers() {
 
               </div>
 
-
-              <b className="kpi-trend">
-
-                ↑{" "}
-                {totalCustomers
-                  ? "12%"
-                  : "0%"}
-
-              </b>
-
             </article>
 
 
@@ -2615,11 +2411,6 @@ function Customers() {
 
               </div>
 
-
-              <b className="kpi-trend">
-                ↑ 8%
-              </b>
-
             </article>
 
 
@@ -2650,11 +2441,6 @@ function Customers() {
                 </small>
 
               </div>
-
-
-              <b className="kpi-trend">
-                ↑ 14%
-              </b>
 
             </article>
 
@@ -2689,11 +2475,6 @@ function Customers() {
                 </small>
 
               </div>
-
-
-              <b className="kpi-trend down">
-                ↓ 5%
-              </b>
 
             </article>
 
@@ -2919,7 +2700,7 @@ function Customers() {
               </div>
 
 
-              <div className="database-connected">
+              <div className={`database-connected ${loading || fetchError ? "rd-db-unverified" : ""}`}>
 
                 <span />
 
@@ -2927,12 +2708,11 @@ function Customers() {
                 <div>
 
                   <b>
-                    Database Connected
+                    {loading ? "Connecting..." : fetchError ? "Load Failed" : "Database Connected"}
                   </b>
 
                   <small>
-                    Live data from
-                    Supabase
+                    {loading ? "Fetching records" : fetchError ? "Refresh to retry" : "Live data from Supabase"}
                   </small>
 
                 </div>
@@ -3212,11 +2992,11 @@ function Customers() {
                                     {
                                       customer.plot_size
 
-                                        ? `${customer.plot_size} Sq.Yds`
+                                        ? formatPlotSize(customer.plot_size)
 
                                         : customer.plot_area
 
-                                        ? `${customer.plot_area} Sq.Yds`
+                                        ? formatPlotSize(customer.plot_area)
 
                                         : "Plot details"
                                     }
