@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from "react";
 
 import {
@@ -6,6 +5,8 @@ import {
   Route,
   Navigate,
   Outlet,
+  useLocation,
+  useNavigate,
 } from "react-router-dom";
 
 import { supabase } from "./services/supabase";
@@ -52,7 +53,21 @@ import OffersManager from "./pages/website/OffersManager";
 import NavigationManager from "./pages/website/NavigationManager";
 import GeneralSettings from "./pages/website/GeneralSettings";
 
-// Website Management common layout
+// =============================================
+// ALLOWED NOTIFICATION ROUTES
+// =============================================
+
+const notificationRoutes = [
+  "/dashboard",
+  "/booking-requests",
+  "/site-visits",
+  "/website-management/contact",
+];
+
+// =============================================
+// WEBSITE MANAGEMENT LAYOUT
+// =============================================
+
 function WebsiteLayout() {
   return (
     <>
@@ -67,12 +82,116 @@ function WebsiteLayout() {
   );
 }
 
-// Main application
+// =============================================
+// MAIN APPLICATION
+// =============================================
+
 function App() {
   const [loading, setLoading] = useState(true);
   const [session, setSession] = useState(null);
 
-  // Authentication
+  const location = useLocation();
+  const navigate = useNavigate();
+
+  // =============================================
+  // LOGIN REDIRECTION
+  // =============================================
+
+  const nextPath = new URLSearchParams(
+    location.search
+  ).get("next");
+
+  const redirectPath =
+    notificationRoutes.includes(nextPath)
+      ? nextPath
+      : "/dashboard";
+
+  // =============================================
+  // PUSH NOTIFICATION CLICK NAVIGATION
+  // =============================================
+
+  useEffect(() => {
+    if (!("serviceWorker" in navigator)) {
+      return;
+    }
+
+    const handleNotificationClick = (event) => {
+      const message = event.data;
+
+      if (!message) return;
+
+      let target;
+
+      // Custom R Dream notification click
+      if (message.type === "RD_NOTIFICATION_CLICK") {
+        target = message.path;
+      }
+
+      // Default Firebase notification click fallback
+      else if (
+        message.isFirebaseMessaging &&
+        message.messageType === "notification-clicked"
+      ) {
+        target =
+          message.fcmOptions?.link ||
+          message.notification?.click_action;
+      }
+
+      if (typeof target !== "string") {
+        return;
+      }
+
+      try {
+        const url = new URL(
+          target,
+          window.location.origin
+        );
+
+        // Prevent external redirects
+        if (
+          url.origin !== window.location.origin
+        ) {
+          return;
+        }
+
+        // Allow only valid notification destinations
+        if (
+          !notificationRoutes.includes(url.pathname)
+        ) {
+          return;
+        }
+
+        // Navigate inside the existing admin tab
+        navigate(url.pathname);
+
+        // Confirm navigation request to service worker
+        event.ports?.[0]?.postMessage("ok");
+
+      } catch (error) {
+        console.error(
+          "Notification navigation failed:",
+          error
+        );
+      }
+    };
+
+    navigator.serviceWorker.addEventListener(
+      "message",
+      handleNotificationClick
+    );
+
+    return () => {
+      navigator.serviceWorker.removeEventListener(
+        "message",
+        handleNotificationClick
+      );
+    };
+  }, [navigate]);
+
+  // =============================================
+  // AUTHENTICATION
+  // =============================================
+
   useEffect(() => {
     let mounted = true;
     let changed = false;
@@ -117,11 +236,35 @@ function App() {
     };
   }, []);
 
-  // Protected routes
-  const protectedPage = (page) =>
-    session ? page : <Navigate to="/" replace />;
+  // =============================================
+  // PROTECTED ROUTES
+  // =============================================
 
-  // Authentication loading
+  const protectedPage = (page) => {
+    if (session) {
+      return page;
+    }
+
+    if (
+      notificationRoutes.includes(location.pathname)
+    ) {
+      return (
+        <Navigate
+          to={`/?next=${encodeURIComponent(
+            location.pathname
+          )}`}
+          replace
+        />
+      );
+    }
+
+    return <Navigate to="/" replace />;
+  };
+
+  // =============================================
+  // AUTHENTICATION LOADING
+  // =============================================
+
   if (loading) {
     return (
       <div
@@ -137,18 +280,26 @@ function App() {
     );
   }
 
+  // =============================================
+  // APPLICATION ROUTES
+  // =============================================
+
   return (
     <>
       {/* Global animated publish success popup */}
       {session && <PublishPopup />}
 
       <Routes>
+
         {/* Login */}
         <Route
           path="/"
           element={
             session ? (
-              <Navigate to="/dashboard" replace />
+              <Navigate
+                to={redirectPath}
+                replace
+              />
             ) : (
               <Login />
             )
@@ -336,6 +487,7 @@ function App() {
             path="settings"
             element={<GeneralSettings />}
           />
+
         </Route>
 
         {/* Invalid URL redirect */}
@@ -348,6 +500,7 @@ function App() {
             />
           }
         />
+
       </Routes>
     </>
   );

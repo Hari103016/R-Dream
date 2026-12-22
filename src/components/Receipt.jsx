@@ -1,1220 +1,411 @@
-import React, { useMemo, useRef } from "react";
+import React, { useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-
+import {
+  ArrowLeft, Download, Printer, Share2,
+  UserRound, MapPin, CreditCard, CalendarDays, Coins, FileText,
+} from "lucide-react";
 import logo from "../assets/logo.png";
-
+import { downloadReceipt, shareReceipt } from "../utils/downloadReceipt";
 import "./Receipt.css";
 
-import {
-  downloadReceipt,
-  shareReceipt,
-} from "../utils/downloadReceipt";
+const DASH = "—";
 
-/* =========================================================
-   HELPERS
-   ========================================================= */
+function firstValue(...values) {
+  return values.find(value =>
+    value !== undefined && value !== null && String(value).trim() !== ""
+  );
+}
 
-const valueOrDash = (value) => {
-  if (
-    value === undefined ||
-    value === null ||
-    String(value).trim() === ""
-  ) {
-    return "-";
-  }
+function display(value) {
+  return firstValue(value) ?? DASH;
+}
 
-  return value;
-};
+// Store values as integer paise while calculating to avoid rounding drift.
+function moneyUnits(value) {
+  if (value == null || String(value).trim() === "") return null;
+  const amount = Number(value);
+  const paise = Math.round(amount * 100);
+  return Number.isFinite(amount) && amount >= 0 &&
+    Number.isSafeInteger(paise) ? paise : null;
+}
 
-const formatMoney = (value) => {
-  return Number(value || 0).toLocaleString("en-IN", {
-    maximumFractionDigits: 0,
+function formatMoney(paise) {
+  return paise == null ? DASH : (paise / 100).toLocaleString("en-IN", {
+    style: "currency",
+    currency: "INR",
+    minimumFractionDigits: paise % 100 === 0 ? 0 : 2,
+    maximumFractionDigits: 2,
   });
-};
+}
 
-const formatDate = (value) => {
-  if (!value) return "-";
-
+function formatDate(value) {
+  if (!value) return DASH;
+  // SQL date values represent calendar days, not UTC instants.
+  if (/^\d{4}-\d{2}-\d{2}$/.test(String(value))) {
+    const [year, month, day] = String(value).split("-");
+    return `${day}/${month}/${year}`;
+  }
   const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? String(value) :
+    date.toLocaleDateString("en-GB", {
+      day: "2-digit", month: "2-digit", year: "numeric", timeZone: "Asia/Kolkata",
+    });
+}
 
-  if (Number.isNaN(date.getTime())) {
-    return String(value);
-  }
+const ones = [
+  "Zero", "One", "Two", "Three", "Four", "Five", "Six", "Seven",
+  "Eight", "Nine", "Ten", "Eleven", "Twelve", "Thirteen",
+  "Fourteen", "Fifteen", "Sixteen", "Seventeen", "Eighteen", "Nineteen",
+];
+const tens = ["", "", "Twenty", "Thirty", "Forty", "Fifty",
+  "Sixty", "Seventy", "Eighty", "Ninety"];
 
-  return date.toLocaleDateString("en-GB", {
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-  });
-};
-
-/* =========================================================
-   NUMBER TO WORDS
-   ========================================================= */
-
-const numberToWords = (number) => {
-  const num = Math.floor(Number(number || 0));
-
-  if (num === 0) {
-    return "Rupees Zero Only";
-  }
-
-  const ones = [
-    "",
-    "One",
-    "Two",
-    "Three",
-    "Four",
-    "Five",
-    "Six",
-    "Seven",
-    "Eight",
-    "Nine",
-    "Ten",
-    "Eleven",
-    "Twelve",
-    "Thirteen",
-    "Fourteen",
-    "Fifteen",
-    "Sixteen",
-    "Seventeen",
-    "Eighteen",
-    "Nineteen",
-  ];
-
-  const tens = [
-    "",
-    "",
-    "Twenty",
-    "Thirty",
-    "Forty",
-    "Fifty",
-    "Sixty",
-    "Seventy",
-    "Eighty",
-    "Ninety",
-  ];
-
-  const twoDigit = (n) => {
-    if (n < 20) return ones[n];
-
-    return (
-      tens[Math.floor(n / 10)] +
-      (n % 10 ? ` ${ones[n % 10]}` : "")
-    );
-  };
-
-  const threeDigit = (n) => {
-    if (n < 100) return twoDigit(n);
-
-    return (
-      `${ones[Math.floor(n / 100)]} Hundred` +
-      (n % 100 ? ` ${twoDigit(n % 100)}` : "")
-    );
-  };
-
-  let n = num;
-  const parts = [];
-
-  const crore = Math.floor(n / 10000000);
-  n %= 10000000;
-
-  const lakh = Math.floor(n / 100000);
-  n %= 100000;
-
-  const thousand = Math.floor(n / 1000);
-  n %= 1000;
-
-  if (crore) {
-    parts.push(`${threeDigit(crore)} Crore`);
-  }
-
-  if (lakh) {
-    parts.push(`${twoDigit(lakh)} Lakh`);
-  }
-
-  if (thousand) {
-    parts.push(`${twoDigit(thousand)} Thousand`);
-  }
-
-  if (n) {
-    parts.push(threeDigit(n));
-  }
-
-  return `Rupees ${parts.join(" ")} Only`;
-};
-
-/* =========================================================
-   PAYMENT SORT
-   ========================================================= */
-
-const sortPayments = (rows) => {
-  return [...rows].sort((a, b) => {
-    const dateA = new Date(
-      a?.payment_date || 0
-    ).getTime();
-
-    const dateB = new Date(
-      b?.payment_date || 0
-    ).getTime();
-
-    if (dateA !== dateB) {
-      return dateA - dateB;
+function integerWords(value) {
+  if (value < 20) return ones[value];
+  if (value < 100) return tens[Math.floor(value / 10)] +
+    (value % 10 ? " " + ones[value % 10] : "");
+  const groups = [[10000000, "Crore"], [100000, "Lakh"],
+    [1000, "Thousand"], [100, "Hundred"]];
+  for (const [size, label] of groups) {
+    if (value >= size) {
+      return integerWords(Math.floor(value / size)) + " " + label +
+        (value % size ? " " + integerWords(value % size) : "");
     }
+  }
+  return "";
+}
 
-    return String(a?.id || "").localeCompare(
-      String(b?.id || "")
-    );
+function amountInWords(paise) {
+  const rupees = Math.floor(paise / 100);
+  const fraction = paise % 100;
+  return "Rupees " + integerWords(rupees) +
+    (fraction ? " and " + integerWords(fraction) + " Paise" : "") + " Only";
+}
+
+function paymentDate(payment) {
+  return firstValue(payment?.payment_date, payment?.date,
+    payment?.created_at);
+}
+
+function sortableDate(value) {
+  const stamp = new Date(value || 0).getTime();
+  return Number.isFinite(stamp) ? stamp : 0;
+}
+
+function comparePayments(a, b) {
+  return sortableDate(paymentDate(a)) - sortableDate(paymentDate(b)) ||
+    sortableDate(a?.created_at) - sortableDate(b?.created_at) ||
+    String(a?.id ?? "").localeCompare(String(b?.id ?? ""), "en", { numeric: true });
+}
+
+function buildPaymentHistory(input, selected) {
+  const payments = Array.isArray(input) ? input.filter(Boolean) : [];
+  // Preserve the exact selected payment, even when it is absent from the array.
+  const hasSelectedId = selected?.id != null;
+  const matching = selected ? payments.findIndex(row =>
+    row === selected || (hasSelectedId && row.id != null &&
+      String(row.id) === String(selected.id))
+  ) : -1;
+  let selectedRow = selected || null;
+  if (selected) {
+    if (matching >= 0) {
+      selectedRow = { ...payments[matching], ...selected };
+      payments[matching] = selectedRow;
+    } else {
+      payments.push(selected);
+    }
+  }
+  payments.sort(comparePayments);
+  const current = selectedRow || payments[payments.length - 1] || null;
+  const index = current ? payments.indexOf(current) : -1;
+  return { current, throughCurrent: index >= 0 ? payments.slice(0, index + 1) : [] };
+}
+
+function sizeLabel(value) {
+  if (value == null || String(value).trim() === "") return DASH;
+  return /sq\.?\s*yd/i.test(String(value)) ? String(value) : `${value} Sq. Yds`;
+}
+
+// Normalize multiple plot sizes only when each size maps to a plot.
+function plotSizeDetails(rawSize, rawPlotNo) {
+  const sizes = Array.isArray(rawSize) ? rawSize : String(rawSize ?? "").split(",");
+  const plotNos = Array.isArray(rawPlotNo) ? rawPlotNo : String(rawPlotNo ?? "").split(",");
+  const values = sizes.map(size => {
+    const match = String(size).trim().match(/^(\d+(?:\.\d+)?)\s*(?:sq\.?\s*(?:yds?\.?|yards?)|square\s+yards?)?$/i);
+    return match ? Number(match[1]) : NaN;
   });
-};
+  if (values.length > 1 && values.length === plotNos.length &&
+      plotNos.every(no => String(no).trim()) &&
+      values.every(value => Number.isFinite(value) && value > 0)) {
+    const format = value => value.toLocaleString("en-IN", { maximumFractionDigits: 6 });
+    const total = values.reduce((sum, value) => sum + value, 0);
+    if (Number.isFinite(total)) {
+      return {
+        label: values.map(format).join(", ") + " sq. yd.",
+        total: format(total) + " sq. yd.",
+      };
+    }
+  }
+  return { label: sizeLabel(rawSize), total: null };
+}
 
-/* =========================================================
-   MAIN RECEIPT
-   ========================================================= */
+function Detail({ label, value }) {
+  return <div className="receipt-detail"><dt>{label}</dt><dd>{display(value)}</dd></div>;
+}
+
+function AmountRow({ label, amount, className = "" }) {
+  return <div className={`receipt-amount-row ${className}`}>
+    <dt>{label}</dt><dd>{formatMoney(amount)}</dd>
+  </div>;
+}
 
 export default function Receipt() {
   const { state } = useLocation();
   const navigate = useNavigate();
-
   const receiptRef = useRef(null);
+  const [busy, setBusy] = useState("");
+  const [actionError, setActionError] = useState("");
 
   const customer = state?.customer || null;
-
-  const selectedPayment =
-    state?.selectedPayment || null;
-
-  const payments = useMemo(() => {
-    return sortPayments(
-      Array.isArray(state?.payments)
-        ? state.payments
-        : []
-    );
-  }, [state?.payments]);
-
   const plot = state?.plot || {};
+  const { current, throughCurrent } = useMemo(() =>
+    buildPaymentHistory(state?.payments, state?.selectedPayment),
+    [state?.payments, state?.selectedPayment]
+  );
 
-  /* =======================================================
-     NO CUSTOMER
-     ======================================================= */
+  const currentAmount = moneyUnits(current?.amount);
+  const recordedAmounts = throughCurrent.map(row => moneyUnits(row.amount));
+  const amountsValid = recordedAmounts.every(value => value !== null);
+  const previousPaid = amountsValid ?
+    recordedAmounts.slice(0, -1).reduce((sum, value) => sum + value, 0) : null;
+  const totalPaid = previousPaid !== null && currentAmount !== null ?
+    previousPaid + currentAmount : null;
+  // Retain the application's existing total amount lookup order.
+  const totalAmount = moneyUnits(firstValue(
+    customer?.total_amount, customer?.totalAmount, plot.total_amount, plot.price
+  ));
+  const balance = totalAmount != null && totalPaid != null ?
+    Math.max(0, totalAmount - totalPaid) : null;
+  const excessPaid = totalAmount != null && totalPaid != null ?
+    Math.max(0, totalPaid - totalAmount) : 0;
 
-  if (!customer) {
+  if (!customer || !current || currentAmount == null || currentAmount <= 0 ||
+      totalPaid == null || !Number.isSafeInteger(totalPaid)) {
     return (
-      <div className="receipt-empty">
+      <main className="receipt-empty">
         <div className="receipt-empty-card">
-          <h2>No Receipt Found</h2>
-
-          <p>
-            Customer/payment information was not
-            provided.
-          </p>
-
-          <button
-            type="button"
-            onClick={() => navigate(-1)}
-          >
-            Go Back
-          </button>
+          <h2>Receipt unavailable</h2>
+          <p>Valid customer and payment information is required to generate a receipt.</p>
+          <button type="button" onClick={() => navigate(-1)}><ArrowLeft size={16}/> Go Back</button>
         </div>
-      </div>
+      </main>
     );
   }
 
-  /* =======================================================
-     CURRENT PAYMENT
-     ======================================================= */
-
-  /*
-   * The Payments page now sends the exact payment
-   * selected by the user.
-   *
-   * We do NOT guess the latest payment anymore.
-   */
-
-  const currentPayment =
-    selectedPayment ||
-    payments[payments.length - 1] ||
-    null;
-
-  const currentPaymentId =
-    currentPayment?.id;
-
-  /* =======================================================
-     PAYMENT HISTORY UP TO CURRENT RECEIPT
-     ======================================================= */
-
-  const paymentsUpToCurrent = useMemo(() => {
-    if (!currentPayment) {
-      return payments;
-    }
-
-    const currentIndex =
-      payments.findIndex(
-        (payment) =>
-          String(payment.id) ===
-          String(currentPayment.id)
-      );
-
-    if (currentIndex === -1) {
-      return payments;
-    }
-
-    return payments.slice(
-      0,
-      currentIndex + 1
-    );
-  }, [
-    payments,
-    currentPaymentId,
-  ]);
-
-  /* =======================================================
-     PAYMENT CALCULATIONS
-     ======================================================= */
-
-  const currentPaymentAmount = Number(
-    currentPayment?.amount || 0
+  const receiptNo = firstValue(current.receipt_no, current.receipt_number,
+    customer.receipt_no, customer.receipt_number,
+    current.id != null ? `RD-${String(current.id).padStart(6, "0")}` :
+      `RD-${String(customer.id || "").padStart(6, "0")}`);
+  const customerId = firstValue(customer.customer_code, customer.customer_id,
+    customer.id != null ? `CUS-${String(customer.id).padStart(3, "0")}` : null);
+  const customerName = firstValue(customer.name, customer.customer_name);
+  const mobile = firstValue(customer.mobile, customer.phone, customer.phone_number);
+  const plotNo = firstValue(customer.plot_no, customer.plot_number, plot.plot_no, plot.plot_number);
+  const phase = firstValue(customer.phase_name, customer.phase, plot.phase_name, plot.phase);
+  const { label: plotSize, total: totalSize } = plotSizeDetails(
+    firstValue(customer.plot_size, customer.size, plot.plot_size, plot.size), plotNo
   );
+  const date = formatDate(firstValue(paymentDate(current), customer.payment_date, customer.booking_date));
+  const paymentMode = firstValue(current.payment_mode, current.mode, customer.payment_mode);
+  const transactionId = firstValue(current.transaction_id, current.transactionId, current.txn_id, current.reference_no);
+  const filename = `Payment_Receipt_${String(receiptNo).replace(/[^A-Za-z0-9_-]/g, "_")}.pdf`;
 
-  const previousPaidAmount =
-    paymentsUpToCurrent
-      .slice(0, -1)
-      .reduce(
-        (total, payment) =>
-          total +
-          Number(payment?.amount || 0),
-        0
-      );
-
-  const totalPaidAmount =
-    paymentsUpToCurrent.reduce(
-      (total, payment) =>
-        total +
-        Number(payment?.amount || 0),
-      0
-    );
-
-  const allPaymentsTotal =
-    payments.reduce(
-      (total, payment) =>
-        total +
-        Number(payment?.amount || 0),
-      0
-    );
-
-  /* =======================================================
-     TOTAL PLOT AMOUNT
-     ======================================================= */
-
-  const totalAmount = Number(
-    customer.total_amount ??
-      customer.totalAmount ??
-      plot.total_amount ??
-      plot.price ??
-      0
-  );
-
-  /* =======================================================
-     BALANCE
-     ======================================================= */
-
-  const balanceAmount = Math.max(
-    0,
-    totalAmount - totalPaidAmount
-  );
-
-  /* =======================================================
-     RECEIPT INFORMATION
-     ======================================================= */
-
-  const receiptNo =
-    currentPayment?.receipt_no ||
-    currentPayment?.receipt_number ||
-    customer.receipt_no ||
-    customer.receipt_number ||
-    `RD-${String(
-      currentPayment?.id ||
-        customer.id ||
-        ""
-    ).padStart(6, "0")}`;
-
-  const customerId =
-    customer.customer_code ||
-    customer.customer_id ||
-    `CUS-${String(
-      customer.id || ""
-    ).padStart(3, "0")}`;
-
-  const plotNo = valueOrDash(
-    customer.plot_no ??
-      customer.plot_number ??
-      plot.plot_no ??
-      plot.plot_number
-  );
-
-  const phase = valueOrDash(
-    customer.phase ??
-      plot.phase ??
-      customer.facing ??
-      plot.facing
-  );
-
-  const rawPlotSize = valueOrDash(
-    customer.plot_size ??
-      customer.size ??
-      plot.plot_size ??
-      plot.size
-  );
-
-  const plotSize =
-    rawPlotSize === "-"
-      ? "-"
-      : /sq\.?\s*yd/i.test(
-          String(rawPlotSize)
-        )
-      ? rawPlotSize
-      : `${rawPlotSize} Sq.Yds`;
-
-  /* =======================================================
-     CURRENT PAYMENT DETAILS
-     ======================================================= */
-
-  const paymentMode = valueOrDash(
-    currentPayment?.payment_mode ??
-      currentPayment?.mode ??
-      customer.payment_mode
-  );
-
-  const transactionId = valueOrDash(
-    currentPayment?.transaction_id ??
-      currentPayment?.transactionId ??
-      currentPayment?.txn_id ??
-      currentPayment?.reference_no
-  );
-
-  const transactionDate = formatDate(
-    currentPayment?.payment_date ??
-      currentPayment?.date ??
-      customer.payment_date ??
-      customer.booking_date
-  );
-
-  const receiptDate = formatDate(
-    currentPayment?.payment_date ??
-      currentPayment?.date ??
-      customer.payment_date ??
-      customer.booking_date
-  );
-
-  /* =======================================================
-     DOWNLOAD PDF
-     ======================================================= */
-
-  const handleDownload = async () => {
+  async function handleAction(action) {
+    if (busy) return;
+    setActionError("");
+    setBusy(action);
     try {
-      await downloadReceipt(
-        receiptRef,
-        `Payment_Receipt_${receiptNo}.pdf`
-      );
-    } catch (error) {
-      console.error(
-        "Receipt download error:",
-        error
-      );
-
-      alert(
-        "Unable to download receipt. Please try again."
-      );
-    }
-  };
-
-  /* =======================================================
-     WHATSAPP
-     ======================================================= */
-
-  const handleWhatsApp = async () => {
-    try {
-      const mobile =
-        customer.mobile ||
-        customer.phone ||
-        customer.phone_number;
-
-      if (!mobile) {
-        alert(
-          "Customer mobile number is not available."
-        );
-
-        return;
+      if (action === "download") {
+        await downloadReceipt(receiptRef, filename);
+      } else if (action === "share") {
+        if (!mobile) throw new Error("Customer mobile number is not available.");
+        await shareReceipt(receiptRef, mobile, customerName || "Customer", filename);
+      } else if (action === "print") {
+        window.print();
       }
-
-      await shareReceipt(
-        receiptRef,
-        mobile,
-        customer.name || "Customer",
-        `Payment_Receipt_${receiptNo}.pdf`
-      );
     } catch (error) {
-      console.error(
-        "WhatsApp receipt error:",
-        error
-      );
-
-      alert(
-        "Unable to send receipt through WhatsApp."
-      );
+      console.error("Receipt action failed:", error);
+      setActionError(action === "share" && !mobile ?
+        "Customer mobile number is not available." :
+        "Unable to complete this action. Please try again.");
+    } finally {
+      setBusy("");
     }
-  };
-
-  /* =======================================================
-     JSX
-     ======================================================= */
+  }
 
   return (
-    <main className="receipt-page">
-
-      {/* =================================================
-          ACTION BUTTONS
-      ================================================= */}
-
+    <main className="receipt-page rd-crimson-receipt">
       <div className="receipt-actions">
-
-        <button
-          type="button"
-          className="download-btn"
-          onClick={handleDownload}
-        >
-          📄 Download PDF
+        <button className="receipt-back-btn" type="button" onClick={() => navigate(-1)}>
+          <ArrowLeft size={17} /> Back
         </button>
-
-        <button
-          type="button"
-          className="whatsapp-btn"
-          onClick={handleWhatsApp}
-        >
-          💬 Send Receipt via WhatsApp
-        </button>
-
+        <div className="receipt-action-group">
+          <button className="receipt-print-btn" type="button" disabled={!!busy}
+            onClick={() => handleAction("print")}>
+            <Printer size={17} /> Print
+          </button>
+          <button className="download-btn" type="button" disabled={!!busy}
+            onClick={() => handleAction("download")}>
+            <Download size={17} /> {busy === "download" ? "Preparing..." : "Download PDF"}
+          </button>
+          <button className="whatsapp-btn" type="button" disabled={!!busy}
+            onClick={() => handleAction("share")}>
+            <Share2 size={17} /> {busy === "share" ? "Preparing..." : "WhatsApp"}
+          </button>
+        </div>
       </div>
 
-      {/* =================================================
-          RECEIPT
-      ================================================= */}
+      {actionError && <p className="receipt-action-error" role="alert">{actionError}</p>}
 
-      <article
-        className="receipt-paper"
-        ref={receiptRef}
-      >
+      <div className="receipt-paper-scroll">
+        <article ref={receiptRef} className="receipt-paper" aria-label="Payment receipt">
 
-        {/* =================================================
-            HEADER
-        ================================================= */}
-
-        <header className="receipt-header">
-
-          {/* LEFT PANEL */}
-
-          <div className="reference-side reference-side-left">
-
-            <div className="reference-quote">
-              “
-            </div>
-
-            <div className="reference-slogan">
-              INVEST
-              <br />
-              IN A
-              <br />
-              BRIGHTER
-              <br />
-              <span>TOMORROW</span>
-            </div>
-
-            <div className="reference-line" />
-
-            <div className="reference-features">
-
-              <div className="reference-feature">
-
-                <span className="reference-feature-circle">
-                  ⌂
-                </span>
-
-                <span>
-                  PREMIUM
-                  <br />
-                  PLOTS
-                </span>
-
+          {/* DESIGN 05 — DIAGONAL CRIMSON HEADER */}
+          <header className="receipt-header">
+            <div className="receipt-brand">
+              <div className="receipt-logo-box">
+                <img className="receipt-logo" src={logo}
+                  alt="R Dream Infra Developers" />
               </div>
-
-              <div className="reference-feature-divider" />
-
-              <div className="reference-feature">
-
-                <span className="reference-feature-circle">
-                  A
-                </span>
-
-                <span>
-                  NH-65
-                  <br />
-                  ACCESS
-                </span>
-
+              <div className="receipt-brand-name" aria-hidden="true">
+                <strong>R DREAM</strong>
+                <span>INFRA DEVELOPERS</span>
               </div>
+            </div>
+            <div className="receipt-header-meta">
+              <h1>Payment Receipt</h1>
+              <dl>
+                <Detail label="Receipt No." value={receiptNo} />
+                <Detail label="Date" value={date} />
+              </dl>
+            </div>
+          </header>
 
+          <div className="receipt-body">
+            <div className="receipt-heading">
+              <p>This is to acknowledge the receipt of payment as per the details given below.</p>
             </div>
 
-          </div>
+            {/* CUSTOMER AND PLOT DETAILS */}
+            <div className="receipt-party-grid">
+              <section className="receipt-party">
+                <h2 className="receipt-section-strip"><UserRound size={17} /> Customer Details</h2>
+                <dl>
+                  <Detail label="Customer Name" value={customerName} />
+                  <Detail label="Customer ID" value={customerId} />
+                  <Detail label="Phone" value={mobile} />
+                </dl>
+              </section>
 
-          {/* CENTER LOGO */}
-
-          <div className="reference-center">
-
-            <img
-              src={logo}
-              alt="R Dream Infra Developers"
-              className="receipt-logo"
-            />
-
-            <div className="logo-tagline">
-              <span />
-              Your Dream Our Priority
-              <span />
+              <section className="receipt-party receipt-property">
+                <h2 className="receipt-section-strip"><MapPin size={17} /> Plot Details</h2>
+                <dl>
+                  <Detail label="Plot No." value={String(plotNo ?? "").replace(/,\s*/g, ", ")} />
+                  <Detail label="Plot Size" value={plotSize} />
+                  {totalSize && <Detail label="Total Size" value={totalSize} />}
+                  <Detail label="Phase" value={phase} />
+                </dl>
+              </section>
             </div>
 
-          </div>
-
-          {/* RIGHT PANEL */}
-
-          <div className="reference-side reference-side-right">
-
-            <div className="reference-quote">
-              ”
-            </div>
-
-            <div className="reference-slogan">
-              BUILD TODAY
-              <br />
-              A BETTER
-              <br />
-              <span>TOMORROW</span>
-            </div>
-
-            <div className="reference-line reference-line-right" />
-
-            <div className="reference-features reference-features-right">
-
-              <div className="reference-feature">
-
-                <span className="reference-feature-circle">
-                  A
-                </span>
-
-                <span>
-                  24 FT
-                  <br />
-                  ROADS
-                </span>
-
-              </div>
-
-              <div className="reference-feature-divider" />
-
-              <div className="reference-feature">
-
-                <span className="reference-feature-circle">
-                  ✓
-                </span>
-
-                <span>
-                  CLEAR
-                  <br />
-                  TITLES
-                </span>
-
-              </div>
-
-            </div>
-
-          </div>
-
-        </header>
-
-        {/* =================================================
-            TITLE
-        ================================================= */}
-
-        <div className="title-wrap">
-
-          <div className="main-title">
-
-            <span className="title-chevron">
-              ‹
-            </span>
-
-            <span>
-              PAYMENT RECEIPT
-            </span>
-
-            <span className="title-chevron">
-              ›
-            </span>
-
-          </div>
-
-          <div className="title-subline">
-            THANK YOU FOR YOUR TRUST
-          </div>
-
-        </div>
-
-        {/* =================================================
-            META INFORMATION
-        ================================================= */}
-
-        <section className="meta-grid">
-
-          <div className="meta-column">
-
-            <MetaRow
-              label="Receipt No"
-              value={receiptNo}
-            />
-
-            <MetaRow
-              label="Date"
-              value={receiptDate}
-            />
-
-            <MetaRow
-              label="Customer ID"
-              value={customerId}
-            />
-
-          </div>
-
-          <div className="meta-column">
-
-            <MetaRow
-              label="Plot No"
-              value={plotNo}
-              accent
-            />
-
-            <MetaRow
-              label="Phase"
-              value={phase}
-              accent
-            />
-
-            <MetaRow
-              label="Plot Size"
-              value={plotSize}
-              accent
-            />
-
-          </div>
-
-        </section>
-
-        {/* =================================================
-            CUSTOMER DETAILS
-        ================================================= */}
-
-        <ReceiptSection title="Customer Details">
-
-          <DetailRow
-            label="Customer Name"
-            value={customer.name}
-          />
-
-          <DetailRow
-            label="Phone Number"
-            value={
-              customer.mobile ||
-              customer.phone ||
-              customer.phone_number
-            }
-          />
-
-        </ReceiptSection>
-
-        {/* =================================================
-            PAYMENT DETAILS
-        ================================================= */}
-
-        <ReceiptSection title="Payment Details">
-
-          <div className="payment-table-container">
-
-            <table className="payment-table">
-
-              <colgroup>
-                <col className="col-sno" />
-                <col className="col-particulars" />
-                <col className="col-amount" />
-              </colgroup>
-
-              <thead>
-
-                <tr>
-
-                  <th>
-                    S.No
-                  </th>
-
-                  <th>
-                    Particulars
-                  </th>
-
-                  <th>
-                    Amount (₹)
-                  </th>
-
-                </tr>
-
-              </thead>
-
-              <tbody>
-
-                {paymentsUpToCurrent.length ===
-                0 ? (
-
-                  <tr>
-
-                    <td
-                      colSpan="3"
-                      className="no-payment"
-                    >
-                      No Payment Records Found
-                    </td>
-
-                  </tr>
-
-                ) : (
-
-                  paymentsUpToCurrent.map(
-                    (payment, index) => {
-
-                      const isCurrent =
-                        String(
-                          payment.id
-                        ) ===
-                        String(
-                          currentPayment?.id
-                        );
-
+            {/* TRANSACTION DETAILS */}
+            <section className="receipt-transaction">
+              <h2 className="receipt-section-strip"><CreditCard size={17} /> Transaction Details</h2>
+              <dl>
+                <Detail label="Payment Mode" value={paymentMode} />
+                <Detail label="Reference No." value={transactionId} />
+                <Detail label="Transaction Date" value={date} />
+              </dl>
+            </section>
+
+            {/* AMOUNT RECEIVED */}
+            <section className="receipt-received" aria-label="Current payment">
+              <span className="receipt-received-label">Amount Received</span>
+              <strong className="receipt-received-number">{formatMoney(currentAmount)}</strong>
+              <span className="receipt-received-words">({amountInWords(currentAmount)})</span>
+            </section>
+
+            {/* FULL PAYMENT HISTORY (INCLUDED IN PDF AND PRINT) */}
+            <section className="receipt-history">
+              <h2 className="receipt-section-heading"><CalendarDays size={20} /> Payment History</h2>
+              <div className="receipt-table-wrap">
+                <table className="payment-table">
+                  <colgroup>
+                    <col className="receipt-col-number" />
+                    <col className="receipt-col-particulars" />
+                    <col className="receipt-col-amount" />
+                  </colgroup>
+                  <thead>
+                    <tr><th scope="col">S.No.</th><th scope="col">Particulars</th><th scope="col">Amount (₹)</th></tr>
+                  </thead>
+                  <tbody>
+                    {throughCurrent.map((payment, index) => {
+                      const isCurrent = index === throughCurrent.length - 1;
                       return (
-                        <tr
-                          key={
-                            payment.id ||
-                            index
-                          }
-                          className={
-                            isCurrent
-                              ? "current-payment-row"
-                              : ""
-                          }
-                        >
-
+                        <tr key={payment.id ?? index} className={isCurrent ? "current-payment-row" : ""}>
+                          <td>{index + 1}</td>
                           <td>
-                            {index + 1}
+                            {display(firstValue(
+                              payment.particulars, payment.remarks, payment.description,
+                              index === 0 ? "Booking Advance" : "Payment"
+                            ))}
+                            {isCurrent && throughCurrent.length > 1 && <span className="receipt-current-label">Current</span>}
                           </td>
-
-                          <td>
-
-                            {valueOrDash(
-                              payment.particulars ||
-                                payment.remarks ||
-                                payment.description ||
-                                (
-                                  index ===
-                                  0
-                                    ? "Booking Advance"
-                                    : "Payment"
-                                )
-                            )}
-
-                            {isCurrent && (
-                              <span
-                                className="receipt-current-label"
-                                style={{
-                                  marginLeft:
-                                    "8px",
-                                  fontSize:
-                                    "10px",
-                                  fontWeight:
-                                    800,
-                                }}
-                              >
-                                CURRENT
-                              </span>
-                            )}
-
-                          </td>
-
-                          <td className="amount-value">
-
-                            {formatMoney(
-                              payment.amount
-                            )}
-
-                          </td>
-
+                          <td>{formatMoney(moneyUnits(payment.amount))}</td>
                         </tr>
                       );
-                    }
-                  )
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </section>
 
-                )}
+            {/* BALANCE STATEMENT AND DECLARATION SIDE BY SIDE */}
+            <div className="receipt-bottom-grid">
+              <section className="receipt-balance-section">
+                <h2 className="receipt-section-heading"><Coins size={20} /> Balance Statement</h2>
+                <dl className="receipt-summary-list">
+                  <AmountRow label="Total Plot Amount" amount={totalAmount} />
+                  <AmountRow label="Previous Paid" amount={previousPaid} />
+                  <AmountRow label="Current Payment" amount={currentAmount} />
+                  <AmountRow label="Total Paid" amount={totalPaid} className="receipt-total-paid" />
+                  <AmountRow label="Balance Amount" amount={balance} className="receipt-balance" />
+                  {excessPaid > 0 && <AmountRow label="Excess Paid" amount={excessPaid} />}
+                </dl>
+              </section>
 
-                {/* CURRENT PAYMENT */}
-
-                <tr className="receipt-current-payment-row">
-
-                  <td colSpan="2">
-                    Current Payment
-                  </td>
-
-                  <td>
-                    {formatMoney(
-                      currentPaymentAmount
-                    )}
-                  </td>
-
-                </tr>
-
-                {/* PREVIOUS PAID */}
-
-                <tr>
-
-                  <td colSpan="2">
-                    Previous Paid
-                  </td>
-
-                  <td>
-                    {formatMoney(
-                      previousPaidAmount
-                    )}
-                  </td>
-
-                </tr>
-
-                {/* TOTAL PAID */}
-
-                <tr className="total-row">
-
-                  <td colSpan="2">
-                    Total Paid
-                  </td>
-
-                  <td>
-                    {formatMoney(
-                      totalPaidAmount
-                    )}
-                  </td>
-
-                </tr>
-
-                {/* TOTAL PLOT AMOUNT */}
-
-                <tr>
-
-                  <td colSpan="2">
-                    Total Plot Amount
-                  </td>
-
-                  <td>
-                    {formatMoney(
-                      totalAmount
-                    )}
-                  </td>
-
-                </tr>
-
-                {/* BALANCE */}
-
-                <tr>
-
-                  <td colSpan="2">
-                    Balance
-                  </td>
-
-                  <td>
-                    {formatMoney(
-                      balanceAmount
-                    )}
-                  </td>
-
-                </tr>
-
-              </tbody>
-
-            </table>
-
-          </div>
-
-        </ReceiptSection>
-
-        {/* =================================================
-            CURRENT PAYMENT SUMMARY
-        ================================================= */}
-
-        <ReceiptSection
-          title="Current Payment"
-          compact
-        >
-
-          <div className="words-value">
-
-            {numberToWords(
-              currentPaymentAmount
-            )}
-
-          </div>
-
-        </ReceiptSection>
-
-        {/* =================================================
-            PAYMENT MODE
-        ================================================= */}
-
-        <ReceiptSection title="Payment Mode">
-
-          <DetailRow
-            label="Mode"
-            value={paymentMode}
-          />
-
-          <DetailRow
-            label="Transaction ID"
-            value={transactionId}
-          />
-
-          <DetailRow
-            label="Transaction Date"
-            value={transactionDate}
-          />
-
-          <DetailRow
-            label="Current Payment"
-            value={`₹${formatMoney(
-              currentPaymentAmount
-            )}`}
-          />
-
-          <DetailRow
-            label="Total Paid"
-            value={`₹${formatMoney(
-              totalPaidAmount
-            )}`}
-          />
-
-          <DetailRow
-            label="Balance"
-            value={`₹${formatMoney(
-              balanceAmount
-            )}`}
-          />
-
-        </ReceiptSection>
-
-        {/* =================================================
-            DECLARATION
-        ================================================= */}
-
-        <section className="declaration">
-
-          <strong>
-            DECLARATION
-          </strong>
-
-          <p>
-            This receipt certifies that
-            the payment has been successfully
-            received by{" "}
-
-            <b>
-              R DREAM INFRA DEVELOPERS
-            </b>
-
-            {" "}
-            towards the above-mentioned plot.
-          </p>
-
-        </section>
-
-        {/* =================================================
-            SIGNATURE
-        ================================================= */}
-
-        <section className="signature-area">
-
-          <div className="thank-you">
-
-            <div className="thank-you-script">
-              Thank You!
+              <section className="receipt-declaration-section">
+                <h2 className="receipt-section-heading"><FileText size={20} /> Declaration</h2>
+                <p className="receipt-declaration">
+                  We hereby acknowledge the receipt of {formatMoney(currentAmount)} ({amountInWords(currentAmount)}){" "}
+                  from {display(customerName)} towards the above-mentioned plot
+                  {plotNo != null && plotNo !== DASH ? ` (Plot No. ${plotNo}` : ""}
+                  {plotNo != null && plotNo !== DASH && phase != null ? `, ${phase}` : ""}
+                  {plotNo != null && plotNo !== DASH && plotSize !== DASH ? `, Size ${plotSize}` : ""}
+                  {plotNo != null && plotNo !== DASH ? ")" : ""}.
+                </p>
+                <div className="receipt-authorized">
+                  <div className="receipt-signature-line" />
+                  <strong>Authorized Signatory</strong>
+                  <span>R Dream Infra Developers</span>
+                </div>
+              </section>
             </div>
-
-            <div className="thank-you-sub">
-              for being a part of R Dream
-            </div>
-
           </div>
 
-          <div className="authorized">
-
-            <div className="signature-script">
-              Authorized
-            </div>
-
-            <div className="signature-line" />
-
-            <div className="authorized-title">
-              Authorized Signatory
-            </div>
-
-            <div className="authorized-company">
-              R Dream
-            </div>
-
-          </div>
-
-        </section>
-
-        {/* =================================================
-            FOOTER
-        ================================================= */}
-
-        <footer className="receipt-footer">
-
-          <div className="footer-left">
-
-            <span>
-              ◉ www.rdream.in
-            </span>
-
-            <i>|</i>
-
-            <span>
-              ✉ info@rdream.in
-            </span>
-
-            <i>|</i>
-
-            <span>
-              ☎ +91 98765 43210
-            </span>
-
-          </div>
-
-          <div className="footer-right">
-
-            <b>
-              /
-            </b>
-
-            <span>
-              Build Today
-              <br />
-              A Better Tomorrow
-            </span>
-
-          </div>
-
-        </footer>
-
-        <div className="receipt-bottom-border" />
-
-      </article>
-
-    </main>
-  );
-}
-
-/* =========================================================
-   META ROW
-   ========================================================= */
-
-function MetaRow({
-  label,
-  value,
-  accent = false,
-}) {
-  return (
-    <div
-      className={`meta-row ${
-        accent ? "accent" : ""
-      }`}
-    >
-
-      <span className="row-label">
-        {label}
-      </span>
-
-      <b className="row-colon">
-        :
-      </b>
-
-      <span className="row-value">
-        {valueOrDash(value)}
-      </span>
-
-    </div>
-  );
-}
-
-/* =========================================================
-   DETAIL ROW
-   ========================================================= */
-
-function DetailRow({
-  label,
-  value,
-}) {
-  return (
-    <div className="detail-row">
-
-      <span className="row-label">
-        {label}
-      </span>
-
-      <b className="row-colon">
-        :
-      </b>
-
-      <span className="row-value">
-        {valueOrDash(value)}
-      </span>
-
-    </div>
-  );
-}
-
-/* =========================================================
-   RECEIPT SECTION
-   ========================================================= */
-
-function ReceiptSection({
-  title,
-  children,
-  compact = false,
-}) {
-  return (
-    <section
-      className={`receipt-section ${
-        compact
-          ? "compact-section"
-          : ""
-      }`}
-    >
-
-      <div className="section-title">
-        {title}
+          <footer className="receipt-footer" aria-hidden="true" />
+        </article>
       </div>
-
-      {children}
-
-    </section>
+    </main>
   );
 }

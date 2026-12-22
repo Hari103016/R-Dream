@@ -1,5 +1,5 @@
 import { settings } from "./website/siteVisitConfig";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Pencil, RefreshCw, Globe, ClipboardList, MessageCircle, ShieldCheck,
   CalendarDays,
@@ -17,6 +17,7 @@ import {
 import Topbar from "../components/Topbar";
 import Sidebar from "../components/Sidebar";
 import { supabase } from "../services/supabase";
+import { useSuccessPopup } from "../context/SuccessPopupContext";
 import "./SiteVisits.css";
 import "./SiteVisitRequestPopup.css";
 import { getSiteVisitRequests, reviewSiteVisitRequest, editConfirmedSiteVisit } from "../services/siteVisitRequestService";
@@ -35,6 +36,7 @@ const EMPTY_FORM = {
 };
 
 function SiteVisits() {
+  const showSuccess = useSuccessPopup();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [editId, setEditId] = useState(null);
   const [statusFilter, setStatusFilter] = useState("");
@@ -43,6 +45,7 @@ function SiteVisits() {
   const [requests, setRequests] = useState([]);
   const [requestError, setRequestError] = useState("");
   const [requestLoading, setRequestLoading] = useState(false);
+  const requestSequence = useRef(0);
   const [requestSearch, setRequestSearch] = useState("");
   const [requestVenture, setRequestVenture] = useState("");
   const [requestStatus, setRequestStatus] = useState("");
@@ -72,29 +75,122 @@ function SiteVisits() {
     setRescheduling(false); setReviewError("");
   }
   async function review(action) {
-    if (reviewBusy || !selected) return;
-    setReviewBusy(true); setReviewError("");
+    if (reviewBusy || !selected || selected.status !== "pending") return;
+    setReviewBusy(true);
+    setReviewError("");
     try {
-      const id = await reviewSiteVisitRequest({requestId:selected.id, action, remarks, assignedTo:staff, visitDate:newDate, visitTime:newTime});
-      if (id) notifyVisit({id,request_id:selected.id,visitor_name:selected.full_name,pickup_point:selected.pickup_point,mobile:selected.mobile,alternate_mobile:selected.alternate_mobile,email:selected.email,venture_name:selected.venture,visitors:selected.visitors,visit_date:action === "reschedule" ? newDate : selected.visit_date,visit_time:action === "reschedule" ? newTime : selected.visit_time,status:action === "reschedule" ? "Rescheduled" : "Scheduled",assigned_to:staff,notes:remarks});
+      const isReject = action === "reject";
+      const reviewRemarks = remarks.trim() ||
+        (isReject ? "Rejected by administrator." : "");
+      const id = await reviewSiteVisitRequest({
+        requestId: selected.id,
+        action,
+        remarks: reviewRemarks,
+        assignedTo: staff,
+        visitDate: newDate,
+        visitTime: newTime,
+      });
+
+      if (isReject) {
+        // The review RPC may return null for rejection. Verify the actual status.
+        const { data: updated, error } = await supabase
+          .from("site_visit_requests")
+          .select("status")
+          .eq("id", selected.id)
+          .maybeSingle();
+
+        if (error) throw error;
+        if (updated?.status !== "rejected") {
+          throw new Error("The request was not marked as rejected. Refresh and try again.");
+        }
+
+        // Reuse the existing app-wide reject animation and styling.
+        showSuccess("Site Visit Request Rejected!", "reject");
+      } else if (id) {
+        notifyVisit({
+          id,
+          request_id: selected.id,
+          visitor_name: selected.full_name,
+          pickup_point: selected.pickup_point,
+          mobile: selected.mobile,
+          alternate_mobile: selected.alternate_mobile,
+          email: selected.email,
+          venture_name: selected.venture,
+          visitors: selected.visitors,
+          visit_date: action === "reschedule" ? newDate : selected.visit_date,
+          visit_time: action === "reschedule" ? newTime : selected.visit_time,
+          status: action === "reschedule" ? "Rescheduled" : "Scheduled",
+          assigned_to: staff,
+          notes: reviewRemarks,
+        });
+      }
       setSelected(null);
+      window.dispatchEvent(new Event("rd-site-visits-changed"));
       await Promise.all([loadRequests(), load()]);
-    } catch(e) { setReviewError(e.message || "Unable to review request."); }
-    finally { setReviewBusy(false); }
+    } catch (e) {
+      setReviewError(e.message || "Unable to review request.");
+    } finally {
+      setReviewBusy(false);
+    }
   }
   const formatDate = v => v ? new Date(v + "T00:00:00").toLocaleDateString("en-IN", {day:"numeric",month:"short",year:"numeric"}) : "—";
   const formatTime = v => { if (!v) return "—"; const [h,m] = v.split(":"); return `${Number(h)%12 || 12}:${m} ${Number(h)<12?"AM":"PM"}`; };
   const statusLabel = v => ({pending:"Pending",confirmed:"Confirmed",rejected:"Rejected",completed:"Completed",cancelled:"Cancelled"}[v] || v);
   const todayIST = () => new Intl.DateTimeFormat("en-CA", {timeZone:"Asia/Kolkata", year:"numeric", month:"2-digit", day:"2-digit"}).format(new Date());
-  async function loadRequests() {
-    setRequestLoading(true);
-    setRequestError("");
+  const loadRequests = useCallback(async ({ silent = false } = {}) => {
+    const sequence = ++requestSequence.current;
+    if (!silent) {
+      setRequestLoading(true);
+      setRequestError("");
+    }
     try {
-      setRequests(await getSiteVisitRequests());
-    } catch(error) { setRequestError(error.message); setRequests([]); }
-    finally { setRequestLoading(false); }
-  }
-  useEffect(() => { loadRequests(); }, []);
+      const rows = await getSiteVisitRequests();
+      if (sequence !== requestSequence.current) return;
+      setRequests(rows);
+      setRequestError("");
+    } catch (error) {
+      if (sequence !== requestSequence.current) return;
+      if (!silent) {
+        setRequestError(error.message || "Unable to load website requests.");
+        setRequests([]);
+      }
+    } finally {
+      if (sequence === requestSequence.current) setRequestLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    function refresh() {
+      if (document.visibilityState === "visible") {
+        void loadRequests({ silent: true });
+      }
+    }
+    void loadRequests();
+
+    // Existing notification INSERT events refresh new site visit requests.
+    // The timer also covers missed events and reviews made on another device.
+    const channel = supabase
+      .channel("rd-site-visits-page-" + crypto.randomUUID())
+      .on("postgres_changes", {
+        event: "INSERT",
+        schema: "public",
+        table: "notifications",
+        filter: "type=eq.site_visit",
+      }, refresh)
+      .subscribe();
+
+    const timer = window.setInterval(refresh, 15000);
+    window.addEventListener("focus", refresh);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      ++requestSequence.current;
+      window.clearInterval(timer);
+      window.removeEventListener("focus", refresh);
+      document.removeEventListener("visibilitychange", refresh);
+      void supabase.removeChannel(channel);
+    };
+  }, [loadRequests]);
+
   function editVisit(visit) {
     setEditId(visit.id);
     setForm({mobile:visit.mobile || visit.customers?.mobile || "",alternate_mobile:visit.alternate_mobile || "",email:visit.email || "",venture_name:visit.venture_name || "",visitors:visit.visitors || 1,visitor_name:visit.visitor_name || visit.customers?.name || "", customer_id:visit.customer_id || "", visit_date:visit.visit_date || "", visit_time:visit.visit_time?.slice(0,5) || "", status:visit.status || "Scheduled", assigned_to:visit.assigned_to || "", notes:visit.notes || ""});
@@ -114,6 +210,7 @@ function SiteVisits() {
     message: "",
   });
   const [deleteTarget, setDeleteTarget] = useState(null);
+  const [deleteBusy, setDeleteBusy] = useState(false);
 
   useEffect(() => {
     load();
@@ -247,15 +344,14 @@ function SiteVisits() {
 
     setShowForm(false);
     setForm(EMPTY_FORM);
+    window.dispatchEvent(new Event("rd-site-visits-changed"));
     await Promise.all([load(),loadRequests()]);
     if(updated) { notifyVisit(updated); return; }
 
-    setNotice({
-      open: true,
-      type: "success",
-      title: editId !== null ? "Site Visit Updated" : "Site Visit Scheduled",
-      message: `${visitorName}'s site visit has been saved successfully.`,
-    });
+    showSuccess(
+      editId !== null ? "Site Visit Updated Successfully!" : "Site Visit Scheduled Successfully!",
+      editId !== null ? "update" : "save"
+    );
   }
 
   function remove(id) {
@@ -269,6 +365,7 @@ function SiteVisits() {
     setDeleteTarget({
       id,
       visitorName,
+      kind: "visit",
     });
 
     setNotice({
@@ -279,44 +376,68 @@ function SiteVisits() {
     });
   }
 
-  async function confirmDeleteVisit() {
-    if (!deleteTarget?.id) return;
-
-    const { id, visitorName } = deleteTarget;
-
-    setNotice((previous) => ({
-      ...previous,
-      open: false,
-    }));
-
-    const { error } = await supabase
-      .from("site_visits")
-      .delete()
-      .eq("id", id);
-
-    if (error) {
-      setDeleteTarget(null);
-
-      setNotice({
-        open: true,
-        type: "error",
-        title: "Delete Failed",
-        message:
-          error.message ||
-          "The site visit could not be deleted. Please try again.",
-      });
-      return;
-    }
-
-    setDeleteTarget(null);
-    await load();
-
+  function removeWebsiteRequest(request) {
+    if (!["pending", "rejected"].includes(request.status)) return;
+    setDeleteTarget({
+      id: request.id,
+      visitorName: request.full_name || "This visitor",
+      kind: "request",
+    });
     setNotice({
       open: true,
-      type: "success",
-      title: "Site Visit Deleted",
-      message: `${visitorName}'s site visit has been deleted successfully.`,
+      type: "confirm-delete",
+      title: "Delete Website Request?",
+      message: `Permanently delete ${request.full_name || "this visitor"}'s site visit request? This cannot be undone.`,
     });
+  }
+
+  async function confirmDeleteVisit() {
+    if (!deleteTarget?.id || deleteBusy) return;
+    const { id, kind } = deleteTarget;
+    const isRequest = kind === "request";
+    setDeleteBusy(true);
+
+    try {
+      if (isRequest) {
+        const { data, error } = await supabase.rpc(
+          "rd_admin_delete_site_visit_request",
+          { p_request_id: id }
+        );
+        if (error) throw error;
+        if (data !== true) throw new Error("The website request was not deleted.");
+        setRequests(previous => previous.filter(r => String(r.id) !== String(id)));
+        window.dispatchEvent(new Event("rd-site-visits-changed"));
+        await loadRequests({ silent: true });
+      } else {
+        // Do not delete a scheduled visit connected to a website request.
+        const { data, error } = await supabase
+          .from("site_visits")
+          .delete()
+          .eq("id", id)
+          .is("request_id", null)
+          .select("id")
+          .maybeSingle();
+        if (error) throw error;
+        if (!data) throw new Error("The visit was not deleted. It may be linked to a website request, already deleted, or restricted by permissions.");
+        await load();
+      }
+
+      // Close the local confirmation dialog before displaying the app-wide result.
+      setNotice(previous => ({ ...previous, open: false }));
+      showSuccess(
+        isRequest ? "Site Visit Request Deleted Successfully!" : "Site Visit Deleted Successfully!",
+        "delete"
+      );
+    } catch (error) {
+      setNotice(previous => ({ ...previous, open: false }));
+      showSuccess(
+        error.message || "The site visit could not be deleted. Please try again.",
+        "error"
+      );
+    } finally {
+      setDeleteTarget(null);
+      setDeleteBusy(false);
+    }
   }
 
   const filteredVisits = useMemo(() => {
@@ -420,7 +541,19 @@ function SiteVisits() {
           <select aria-label="Request status" value={requestStatus} onChange={e=>setRequestStatus(e.target.value)}><option value="">All Statuses</option>{["pending","confirmed","rejected","completed","cancelled"].map(v=><option key={v} value={v}>{statusLabel(v)}</option>)}</select>
           <button className="site-visits-secondary" onClick={()=>{setRequestSearch("");setRequestVenture("");setRequestStatus("");}}>Reset</button>
         </div>
-        {requestLoading ? <div className="site-visits-empty">Loading requests...</div> : requestError ? <div className="site-visits-empty"><h3>Unable to load website requests</h3><p>{requestError}</p></div> : !filteredRequests.length ? <div className="site-visits-empty">No matching website requests.</div> : <div className="site-visits-table-wrap"><table className="site-visits-table"><thead><tr>{["Visitor","Mobile","Venture","Date","Time","Visitors","Status","Action"].map(h=><th key={h}>{h}</th>)}</tr></thead><tbody>{filteredRequests.map(r=><tr key={r.id}><td>{r.full_name}</td><td>{r.mobile}</td><td>{r.venture}</td><td>{formatDate(r.visit_date)}</td><td>{formatTime(r.visit_time)}</td><td>{r.visitors}</td><td><span className={`svr-status ${r.status}`}>{statusLabel(r.status)}</span></td><td><button className="site-visits-secondary" onClick={()=>openRequest(r)}>View</button></td></tr>)}</tbody></table></div>}
+        {requestLoading ? <div className="site-visits-empty">Loading requests...</div> : requestError ? <div className="site-visits-empty"><h3>Unable to load website requests</h3><p>{requestError}</p></div> : !filteredRequests.length ? <div className="site-visits-empty">No matching website requests.</div> : <div className="site-visits-table-wrap"><table className="site-visits-table"><thead><tr>{["Visitor","Mobile","Venture","Date","Time","Visitors","Status","Action"].map(h=><th key={h}>{h}</th>)}</tr></thead><tbody>{filteredRequests.map(r=><tr key={r.id}><td>{r.full_name}</td><td>{r.mobile}</td><td>{r.venture}</td><td>{formatDate(r.visit_date)}</td><td>{formatTime(r.visit_time)}</td><td>{r.visitors}</td><td><span className={`svr-status ${r.status}`}>{statusLabel(r.status)}</span></td><td>
+          <div className="sv-actions" style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+            <button type="button" className="site-visits-secondary" onClick={() => openRequest(r)}>View</button>
+            <button
+              type="button"
+              className="site-visits-secondary"
+              disabled={deleteBusy || !["pending", "rejected"].includes(r.status)}
+              title={["pending", "rejected"].includes(r.status) ? "Delete website request" : "Processed requests are retained to protect scheduled visit history"}
+              onClick={() => removeWebsiteRequest(r)}
+              style={{ display: "inline-flex", alignItems: "center", gap: 5, color: "#ff8b8b", borderColor: "#ef44445c", opacity: !["pending", "rejected"].includes(r.status) ? 0.45 : 1 }}
+            ><Trash2 size={16}/> Delete</button>
+          </div>
+        </td></tr>)}</tbody></table></div>}
 
       </section> : <section className="site-visits-panel">
         <div className="site-visits-toolbar">
@@ -593,9 +726,11 @@ function SiteVisits() {
       {notice.open && (
         <div
           className="site-notice-overlay"
-          onMouseDown={() =>
-            setNotice((previous) => ({ ...previous, open: false }))
-          }
+          onMouseDown={() => {
+            if (deleteBusy) return;
+            setDeleteTarget(null);
+            setNotice((previous) => ({ ...previous, open: false }));
+          }}
         >
           <div
             className={`site-notice-modal ${notice.type}`}
@@ -629,6 +764,7 @@ function SiteVisits() {
                   <button
                     type="button"
                     className="site-notice-cancel"
+                    disabled={deleteBusy}
                     onClick={() => {
                       setDeleteTarget(null);
                       setNotice((previous) => ({
@@ -643,10 +779,11 @@ function SiteVisits() {
                   <button
                     type="button"
                     className="site-notice-delete"
+                    disabled={deleteBusy}
                     onClick={confirmDeleteVisit}
                   >
                     <Trash2 size={16} />
-                    Delete Visit
+                    {deleteBusy ? "Deleting..." : deleteTarget?.kind === "request" ? "Delete Request" : "Delete Visit"}
                   </button>
                 </div>
               ) : (
@@ -669,6 +806,7 @@ function SiteVisits() {
             <button
               type="button"
               className="site-notice-close"
+              disabled={deleteBusy}
               onClick={() => {
                 setDeleteTarget(null);
                 setNotice((previous) => ({ ...previous, open: false }));
@@ -860,7 +998,7 @@ function SiteVisits() {
             <div className="svr-contact"><a href={`tel:${String(selected.mobile || "").replace(/[^+0-9]/g,"")}`}><Phone size={15}/> Call Visitor</a>{whatsappLink(selected) && <a href={whatsappLink(selected) || "#"} onClick={e=>{e.preventDefault(); const linked=visits.find(v=>v.request_id===selected.id); if (["confirmed","completed","cancelled"].includes(selected.status) && linked) {setSelected(null); notifyVisit(linked); return;} const state=selected.status; const text=`Dear ${selected.full_name},\n\nYour site visit request with R Dream Infra Developers is ${state === "confirmed" ? "confirmed" : state === "pending" ? "awaiting confirmation" : state === "rejected" ? "not approved" : state}.\n\nVenture: ${selected.venture}\nDate: ${formatDate(selected.visit_date)}\nTime: ${formatTime(selected.visit_time)}\nVisitors: ${selected.visitors || 1}\n\nThank you for choosing R Dream Infra Developers.`; openWhatsAppWithMessage(selected,text);}}><MessageCircle size={16}/> WhatsApp</a>}</div>
             <h3><MapPin size={17}/> Visit Information</h3><div className="svr-grid svr-visit-grid">{[["Venture",selected.venture],["Visit Date",formatDate(selected.visit_date)],["Visit Time",formatTime(selected.visit_time)],["Pickup Point",selected.pickup_point],["Visitors",selected.visitors],["Customer Consent",selected.consent ? "Accepted":"Not accepted"]].map(([k,v])=><div key={k}><small>{k}</small><strong className={k === "Customer Consent" ? (selected.consent ? "svr-consent accepted" : "svr-consent") : undefined}>{k === "Customer Consent" && <ShieldCheck size={14}/>} {v ?? "—"}</strong></div>)}</div>
             <h3><ClipboardList size={17}/> Admin Review</h3>
-            {selected.status === "pending" ? <><div className="svr-fields"><label>Assigned Staff<input value={staff} disabled={reviewBusy} onChange={e=>setStaff(e.target.value)} placeholder="Enter staff name"/></label><label>Admin Remarks<textarea value={remarks} disabled={reviewBusy} onChange={e=>setRemarks(e.target.value)} placeholder="Remarks or rejection reason"/></label></div>{rescheduling && <div className="svr-fields"><label>New Date<input type="date" min={todayIST()} value={newDate} onChange={e=>setNewDate(e.target.value)} disabled={reviewBusy}/></label><label>New Time<input type="time" value={newTime} onChange={e=>setNewTime(e.target.value)} disabled={reviewBusy}/></label></div>}</> : <p>{selected.admin_remarks || "No remarks"}</p>}
+            {selected.status === "pending" ? <><div className="svr-fields"><label>Assigned Staff<input value={staff} disabled={reviewBusy} onChange={e=>setStaff(e.target.value)} placeholder="Enter staff name"/></label><label>Admin Remarks<textarea value={remarks} disabled={reviewBusy} onChange={e=>setRemarks(e.target.value)} placeholder="Optional remarks (a default rejection reason is used if blank)"/></label></div>{rescheduling && <div className="svr-fields"><label>New Date<input type="date" min={todayIST()} value={newDate} onChange={e=>setNewDate(e.target.value)} disabled={reviewBusy}/></label><label>New Time<input type="time" value={newTime} onChange={e=>setNewTime(e.target.value)} disabled={reviewBusy}/></label></div>}</> : <p>{selected.admin_remarks || "No remarks"}</p>}
             {reviewError && <p role="alert" className="svr-error">{reviewError}</p>}
           </div>
           <footer>{["confirmed","completed","cancelled"].includes(selected.status) && <button disabled={reviewBusy} onClick={()=>{const v=visits.find(v=>v.request_id===selected.id); if(!v){setReviewError("Linked visit not found. Refresh scheduled visits.");return;} setSelected(null);editVisit(v);}}><Pencil size={16}/> Edit Visit</button>}<button disabled={reviewBusy} onClick={()=>setSelected(null)}>Close</button>{selected.status === "pending" && <><button className="reject" disabled={reviewBusy} onClick={()=>review("reject")}><X size={16}/> Reject</button><button className="svr-reschedule" disabled={reviewBusy} onClick={()=>setRescheduling(v=>!v)}><CalendarDays size={16}/>{rescheduling?"Cancel change":"Reschedule"}</button><button className="approve" disabled={reviewBusy} onClick={()=>review(rescheduling?"reschedule":"approve")}><CheckCircle2 size={16}/>{reviewBusy?"Saving...":rescheduling?"Confirm New Time":"Approve"}</button></>}</footer>

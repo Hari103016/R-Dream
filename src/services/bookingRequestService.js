@@ -1,4 +1,3 @@
-
 import { supabase } from "./supabase";
 
 /* VERIFY ADMIN ACCESS */
@@ -106,6 +105,26 @@ export async function getBookingRequests() {
   }));
 }
 
+/* GET PENDING BOOKING REQUEST COUNT */
+
+export async function getPendingBookingRequestCount() {
+  await verifyBookingAdmin();
+
+  const { count, error } = await supabase
+    .from("booking_requests")
+    .select("id", {
+      count: "exact",
+      head: true,
+    })
+    .eq("status", "Pending");
+
+  if (error) {
+    throw new Error(error.message);
+  }
+
+  return count ?? 0;
+}
+
 /* APPROVE REQUEST */
 
 export async function approveBookingRequest(
@@ -161,6 +180,41 @@ async function reviewBookingRequest(
   if (data !== true) {
     throw new Error(
       "Unable to review booking request."
+    );
+  }
+
+  return true;
+}
+
+/* DELETE BOOKING REQUEST */
+
+export async function deleteBookingRequest(
+  requestId
+) {
+  await verifyBookingAdmin();
+
+  const id = String(requestId ?? "").trim();
+
+  if (!id) {
+    throw new Error(
+      "Invalid booking request ID."
+    );
+  }
+
+  const { data, error } = await supabase.rpc(
+    "rd_admin_delete_booking_request",
+    {
+      p_request_id: id,
+    }
+  );
+
+  if (error) {
+    throw new Error(error.message);
+  }
+
+  if (data !== true) {
+    throw new Error(
+      "Request could not be deleted. It may already be approved or removed."
     );
   }
 

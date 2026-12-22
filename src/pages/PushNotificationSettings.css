@@ -1,0 +1,58 @@
+/* Scoped additions for the device-registration row in Settings.jsx. */
+.settings-page .rd-push-settings-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.settings-page .rd-push-settings-row .setting-row-icon {
+  flex: 0 0 auto;
+}
+
+.settings-page .rd-push-settings-row .setting-row-copy {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+
+.settings-page .rd-push-settings-row .save-settings-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: auto;
+  min-height: 44px;
+  margin: 0 0 0 auto;
+  padding: 10px 16px;
+  border: 1px solid #478cf6;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #367fe9, #2260ba);
+  color: #fff;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: normal;
+  cursor: pointer;
+}
+
+.settings-page .rd-push-settings-row .save-settings-btn:hover:not(:disabled) {
+  background: #367fe9;
+}
+
+.settings-page .rd-push-settings-row .save-settings-btn:focus-visible {
+  outline: 2px solid #a5ceff;
+  outline-offset: 3px;
+}
+
+.settings-page .rd-push-settings-row .save-settings-btn:disabled {
+  opacity: 0.75;
+  cursor: default;
+}
+
+@media (max-width: 700px) {
+  .settings-page .rd-push-settings-row .save-settings-btn {
+    flex: 1 0 100%;
+    width: 100%;
+    margin: 4px 0 0;
+  }
+}

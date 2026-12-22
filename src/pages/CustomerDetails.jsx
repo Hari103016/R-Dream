@@ -889,8 +889,10 @@ Thank you for choosing R Dream Infra Developers.
           <section className="edit-modal-card c360-edit-dialog" role="dialog" aria-modal="true" aria-labelledby="c360-edit-title" onKeyDown={e => {if(e.key === "Escape" && !savingEdit) setShowEdit(false);}}>
             <header className="c360-edit-heading"><Pencil size={24}/><h2 id="c360-edit-title">Edit Customer – Complete Details</h2><button type="button" aria-label="Close" disabled={savingEdit} onClick={()=>setShowEdit(false)}><X size={22}/></button></header>
             <form className="c360-edit-form" onSubmit={e=>{e.preventDefault();saveCustomer();}}>
-<div className="c360-edit-fields c360-single-grid">
-<section className="c360-single-panel c360-personal-panel"><h3><UserRound size={19}/> Personal Details</h3><div className="c360-single-fields">
+<div className="c360-edit-fields c360-single-grid c360-compact-editor">
+                <div className="c360-compact-columns">
+                  <div className="c360-compact-column">
+                    <section className="c360-single-panel c360-personal-panel"><h3><UserRound size={19}/> Personal Details</h3><div className="c360-single-fields">
                   <label>Customer Name *<input autoFocus required value={formData.name} onChange={e=>setFormData(p=>({...p,name:e.target.value}))}/></label>
                   <label>Mobile Number *<input required type="tel" value={formData.mobile} onChange={e=>setFormData(p=>({...p,mobile:e.target.value}))}/></label>
                   <label>Email<input type="email" disabled={!hasField("email")} placeholder="Enter email" value={formData.email} onChange={e=>setFormData(p=>({...p,email:e.target.value}))}/></label>
@@ -899,16 +901,76 @@ Thank you for choosing R Dream Infra Developers.
                   <label className="wide">Address<textarea disabled={!hasField("address")} placeholder="Enter address" value={formData.address} onChange={e=>setFormData(p=>({...p,address:e.target.value}))}/></label>
                   {(!hasField("email") || !hasField("address")) && <small className="wide">Unavailable fields require database columns.</small>}
                 </div></section>
-<section className="c360-single-panel c360-property-panel"><h3><MapPin size={19}/> Property Details</h3><div className="c360-single-fields">
+                    <section className="c360-single-panel c360-booking-panel"><h3><CalendarDays size={19}/> Booking Details</h3><div className="c360-single-fields">
+                  <label>Booking Date<input type="date" required value={formData.booking_date} onChange={e=>setFormData(p=>({...p,booking_date:e.target.value}))}/></label>
+                  <label>Booking Status<select className={formData.status === "Sold" ? "c360-status-sold" : "c360-status-booked"} value={formData.status||"Booked"} onChange={e=>setFormData(p=>({...p,status:e.target.value}))}><option>Booked</option><option>Sold</option></select></label>
+                </div></section>
+                    <section className="c360-single-panel c360-registration-panel"><h3><BadgeCheck size={19}/> Registration Details</h3><div className="c360-single-fields">
+                  <label>Registration Status<select className={formData.registration_status === "Completed" ? "c360-status-done" : "c360-status-pending"} value={formData.registration_status} onChange={e=>setFormData(p=>({...p,registration_status:e.target.value}))}><option>Pending</option><option>Completed</option></select></label>
+                  <label>Registration Date<input type="date" disabled={!hasField("registration_date")} value={formData.registration_date} onChange={e=>setFormData(p=>({...p,registration_date:e.target.value}))}/></label>
+                  
+                </div></section>
+                  </div>
+                  <div className="c360-compact-column">
+                    <section className="c360-single-panel c360-property-panel"><h3><MapPin size={19}/> Property Details</h3><div className="c360-single-fields">
                   <div className="wide c360-property-section">
-                    {linkedPlots.length !== 1 && <h3>Booked Plots · {linkedPlots.length}</h3>}
+                    <h3>Booked Plots · {linkedPlots.length}</h3>
                     {linkedPlots.length === 0 && <small>No verified linked plots. Check the existing booking before assigning more.</small>}
-                    {linkedPlots.map(p=><div className="c360-booked-grid" key={p.id}>
-                      <label>Venture / Phase<input readOnly value={allVentures.find(v=>String(v.id)===String(p.venture_id)) ? `${allVentures.find(v=>String(v.id)===String(p.venture_id)).village} — ${allVentures.find(v=>String(v.id)===String(p.venture_id)).phase_name}` : ventureDisplay+" — "+phaseDisplay}/></label>
-                      <label>Plot Number<input readOnly value={p.plot_no??""}/></label>
-                      <label>Plot Size<input readOnly value={formatPlotSize(p.plot_size)}/></label>
-                      <label>Facing<input readOnly value={p.facing??""}/></label><label>Road Width<input readOnly value={p.road_width??""}/></label>
-                    </div>)}
+                    {linkedPlots.length > 0 && (() => {
+                      const rows = linkedPlots.map(plot => {
+                        const venture = allVentures.find(
+                          item => String(item.id) === String(plot.venture_id)
+                        );
+                        return {
+                          plot,
+                          ventureLabel: venture
+                            ? `${venture.village} — ${venture.phase_name}`
+                            : ventureDisplay + " — " + phaseDisplay,
+                        };
+                      });
+                      const sameVenture = rows.every(
+                        row => String(row.plot.venture_id) === String(rows[0].plot.venture_id) && row.ventureLabel === rows[0].ventureLabel
+                      );
+                      return (
+                        <>
+                          {sameVenture && (
+                            <div className="c360-compact-venture">
+                              <span>Venture / Phase</span>
+                              <strong>{rows[0].ventureLabel}</strong>
+                            </div>
+                          )}
+                          <div
+                            className="c360-compact-plot-scroll"
+                            role="region"
+                            aria-label="Booked plot details"
+                            tabIndex={0}
+                          >
+                            <table className="c360-compact-plot-table">
+                              <thead>
+                                <tr>
+                                  {!sameVenture && <th scope="col">Venture / Phase</th>}
+                                  <th scope="col">Plot No.</th>
+                                  <th scope="col">Size</th>
+                                  <th scope="col">Facing</th>
+                                  <th scope="col">Road Width</th>
+                                </tr>
+                              </thead>
+                              <tbody>
+                                {rows.map(({ plot, ventureLabel }) => (
+                                  <tr key={plot.id}>
+                                    {!sameVenture && <td>{ventureLabel}</td>}
+                                    <td>{plot.plot_no ?? "—"}</td>
+                                    <td>{formatPlotSize(plot.plot_size)}</td>
+                                    <td>{plot.facing || "—"}</td>
+                                    <td>{plot.road_width == null || plot.road_width === "" ? "—" : plot.road_width}</td>
+                                  </tr>
+                                ))}
+                              </tbody>
+                            </table>
+                          </div>
+                        </>
+                      );
+                    })()}
                     <label>Agreed Rate per Sq.Yd<input disabled={!hasField("agreed_rate")} type="number" min="0" step="0.01" value={formData.agreed_rate??""} onChange={e=>setFormData(p=>({...p,agreed_rate:e.target.value}))}/></label>
                     
                   </div>
@@ -923,18 +985,11 @@ Thank you for choosing R Dream Infra Developers.
                     </>}
                   </div>
                 </div></section>
-<section className="c360-single-panel c360-booking-panel"><h3><CalendarDays size={19}/> Booking Details</h3><div className="c360-single-fields">
-                  <label>Booking Date<input type="date" required value={formData.booking_date} onChange={e=>setFormData(p=>({...p,booking_date:e.target.value}))}/></label>
-                  <label>Booking Status<select className={formData.status === "Sold" ? "c360-status-sold" : "c360-status-booked"} value={formData.status||"Booked"} onChange={e=>setFormData(p=>({...p,status:e.target.value}))}><option>Booked</option><option>Sold</option></select></label>
-                </div></section>
-<section className="c360-single-panel c360-financial-panel"><h3><WalletCards size={19}/> Financial Details</h3><div className="c360-single-fields"><label>Agreed Total (₹)<input type="number" min={calculatedPaid} step="0.01" required value={formData.total_amount} onChange={e=>setFormData(p=>({...p,total_amount:e.target.value}))}/></label><label>Registration Charges (₹)<input type="number" min="0" step="0.01" disabled={!hasField("registration_amount")} value={formData.registration_amount??""} onChange={e=>setFormData(p=>({...p,registration_amount:e.target.value}))}/></label><label>Discount (₹)<input type="number" min="0" step="0.01" disabled={!hasField("discount")} value={formData.discount??0} onChange={e=>setFormData(p=>({...p,discount:e.target.value}))}/></label><label>Additional Charges (₹)<input type="number" min="0" step="0.01" disabled={!hasField("additional_charges")} value={formData.additional_charges??0} onChange={e=>setFormData(p=>({...p,additional_charges:e.target.value}))}/></label><label>Amount Paid<input className="c360-paid" readOnly value={money(calculatedPaid)}/></label><label>Pending Balance<input className="c360-balance" readOnly value={money(Number(formData.total_amount||0)+(assignMore?Number(formData.extra_total||0):0)-calculatedPaid)}/></label><small className="wide c360-finance-hint">Agreed total includes charges and discounts.</small></div></section>
-<section className="c360-single-panel c360-registration-panel"><h3><BadgeCheck size={19}/> Registration Details</h3><div className="c360-single-fields">
-                  <label>Registration Status<select className={formData.registration_status === "Completed" ? "c360-status-done" : "c360-status-pending"} value={formData.registration_status} onChange={e=>setFormData(p=>({...p,registration_status:e.target.value}))}><option>Pending</option><option>Completed</option></select></label>
-                  <label>Registration Date<input type="date" disabled={!hasField("registration_date")} value={formData.registration_date} onChange={e=>setFormData(p=>({...p,registration_date:e.target.value}))}/></label>
-                  
-                </div></section>
-<section className="c360-single-panel c360-notes-panel"><h3><FileText size={19}/> Customer Notes</h3><div className="c360-single-fields"><label className="wide">Notes and remarks<textarea rows={3} maxLength={4000} disabled={!hasField("notes")} value={formData.notes} onChange={e=>setFormData(p=>({...p,notes:e.target.value}))}/></label></div></section>
-</div>
+                  </div>
+                </div>
+                <section className="c360-single-panel c360-financial-panel"><h3><WalletCards size={19}/> Financial Details</h3><div className="c360-single-fields"><label>Agreed Total (₹)<input type="number" min={calculatedPaid} step="0.01" required value={formData.total_amount} onChange={e=>setFormData(p=>({...p,total_amount:e.target.value}))}/></label><label>Registration Charges (₹)<input type="number" min="0" step="0.01" disabled={!hasField("registration_amount")} value={formData.registration_amount??""} onChange={e=>setFormData(p=>({...p,registration_amount:e.target.value}))}/></label><label>Discount (₹)<input type="number" min="0" step="0.01" disabled={!hasField("discount")} value={formData.discount??0} onChange={e=>setFormData(p=>({...p,discount:e.target.value}))}/></label><label>Additional Charges (₹)<input type="number" min="0" step="0.01" disabled={!hasField("additional_charges")} value={formData.additional_charges??0} onChange={e=>setFormData(p=>({...p,additional_charges:e.target.value}))}/></label><label>Amount Paid<input className="c360-paid" readOnly value={money(calculatedPaid)}/></label><label>Pending Balance<input className="c360-balance" readOnly value={money(Number(formData.total_amount||0)+(assignMore?Number(formData.extra_total||0):0)-calculatedPaid)}/></label><small className="wide c360-finance-hint">Agreed total includes charges and discounts.</small></div></section>
+                <section className="c360-single-panel c360-notes-panel"><h3><FileText size={19}/> Customer Notes</h3><div className="c360-single-fields"><label className="wide">Notes and remarks<textarea rows={3} maxLength={4000} disabled={!hasField("notes")} value={formData.notes} onChange={e=>setFormData(p=>({...p,notes:e.target.value}))}/></label></div></section>
+              </div>
               <footer className="c360-edit-footer"><button type="button" className="edit-cancel-btn" disabled={savingEdit} onClick={()=>setShowEdit(false)}>Cancel</button><button type="submit" className="edit-save-btn" disabled={savingEdit || paymentError}><Check size={17}/>{savingEdit?"Updating...":"Update Customer"}</button></footer>
             </form>
           </section>

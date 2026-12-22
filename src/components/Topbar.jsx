@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 
 import {
@@ -10,6 +10,8 @@ import {
   Settings,
   LogOut,
   ChevronDown,
+  RefreshCw,
+  X,
 } from "lucide-react";
 
 import { supabase } from "../services/supabase";
@@ -19,15 +21,85 @@ import {
   getUnreadCount,
   markAsRead,
   markAllRead,
+  deleteNotification,
   clearNotifications,
+  getNotificationClearPreview,
 } from "../services/notificationService";
 
 import { searchCustomers } from "../services/searchService";
+import { useSuccessPopup } from "../context/SuccessPopupContext";
 
 import "./Topbar.css";
 
+const NOTIFICATION_REFRESH_INTERVAL = 20000;
+let notificationChannelSequence = 0;
+
+function DeleteNotificationDialog({ target, busy, onClose, onConfirm }) {
+  const dialogRef = useRef(null);
+  const clearAll = target.kind === "all";
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    if (!dialog.open) dialog.showModal();
+    return () => {
+      if (dialog.open) dialog.close();
+    };
+  }, []);
+
+  return (
+    <dialog
+      ref={dialogRef}
+      className="rd-topbar-notice-dialog"
+      role="alertdialog"
+      aria-labelledby="rd-topbar-notice-title"
+      aria-describedby="rd-topbar-notice-description"
+      onCancel={(event) => {
+        event.preventDefault();
+        if (!busy) onClose();
+      }}
+    >
+      <button type="button"
+        className="rd-topbar-notice-close"
+        aria-label="Close confirmation"
+        disabled={busy}
+        onClick={onClose}>
+        <X size={20} />
+      </button>
+
+      <div className="rd-topbar-notice-emblem" aria-hidden="true">
+        <Trash2 size={43} strokeWidth={1.7} />
+      </div>
+
+      <h2 id="rd-topbar-notice-title">
+        {clearAll ? "Clear All Notifications?" : "Delete Notification?"}
+      </h2>
+
+      <p id="rd-topbar-notice-description">
+        {clearAll
+          ? `Permanently delete the ${target.count.toLocaleString("en-IN")} existing notifications (read and unread)? Newer notification IDs will be kept.`
+          : `Permanently delete "${target.title || "this notification"}"?`}
+        {" "}This cannot be undone.
+      </p>
+
+      <div className="rd-topbar-notice-dialog-actions">
+        <button type="button" autoFocus disabled={busy}
+          className="rd-topbar-notice-cancel" onClick={onClose}>
+          Cancel
+        </button>
+        <button type="button" disabled={busy}
+          className="rd-topbar-notice-confirm" onClick={onConfirm}>
+          <Trash2 size={16} />
+          {busy ? "Deleting..." : clearAll ? "Clear All" : "Delete Notification"}
+        </button>
+      </div>
+    </dialog>
+  );
+}
+
 export default function Topbar() {
   const navigate = useNavigate();
+  const showSuccess = useSuccessPopup();
   const topbarRef = useRef(null);
   const searchRequest = useRef(0);
 
@@ -46,6 +118,15 @@ export default function Topbar() {
   const [notifications, setNotifications] = useState([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [showDropdown, setShowDropdown] = useState(false);
+  const [notificationLoading, setNotificationLoading] = useState(true);
+  const [notificationRefreshing, setNotificationRefreshing] = useState(false);
+  const [notificationError, setNotificationError] = useState("");
+  const [notificationBusy, setNotificationBusy] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const notificationMounted = useRef(false);
+  const notificationVersion = useRef(0);
+  const notificationFetching = useRef(false);
+  const notificationMutation = useRef(false);
 
   /* GLOBAL SEARCH */
 
@@ -58,7 +139,6 @@ export default function Topbar() {
 
   useEffect(() => {
     loadAdmin();
-    loadNotifications();
   }, []);
 
   /* CLOSE DROPDOWNS */
@@ -74,7 +154,8 @@ export default function Topbar() {
     }
 
     function handleEscape(event) {
-      if (event.key === "Escape") {
+      if (event.key === "Escape" &&
+          !document.querySelector(".rd-topbar-notice-dialog[open]")) {
         closeDropdowns();
       }
     }
@@ -154,54 +235,232 @@ export default function Topbar() {
     }
   }
 
-  /* LOAD NOTIFICATIONS */
+  /* LOAD NOTIFICATIONS — global topbar inbox and exact unread count */
 
-  async function loadNotifications() {
+  const loadNotifications = useCallback(async () => {
+    if (!notificationMounted.current) return;
+    const version = ++notificationVersion.current;
+    notificationFetching.current = true;
+    setNotificationRefreshing(true);
+
     try {
-      const data = await getNotifications();
-      const count = await getUnreadCount();
+      const [data, count] = await Promise.all([
+        getNotifications(20),
+        getUnreadCount(),
+      ]);
+
+      if (!notificationMounted.current ||
+          version !== notificationVersion.current) return;
 
       setNotifications(data || []);
       setUnreadCount(Number(count || 0));
+      setNotificationError("");
     } catch (error) {
-      console.error("Notifications Error:", error);
-    }
-  }
+      if (!notificationMounted.current ||
+          version !== notificationVersion.current) return;
 
-  /* MARK ONE NOTIFICATION */
+      console.error("Notifications Error:", error);
+      setNotificationError(error.message || "Unable to load notifications.");
+    } finally {
+      if (notificationMounted.current &&
+          version === notificationVersion.current) {
+        notificationFetching.current = false;
+        setNotificationLoading(false);
+        setNotificationRefreshing(false);
+      }
+    }
+  }, []);
+
+  /* Keep the bell updated on every admin page, even if Realtime disconnects. */
+
+  useEffect(() => {
+    let active = true;
+    notificationMounted.current = true;
+    let channel = null;
+    let scheduled;
+
+    const queueRefresh = () => {
+      if (!active) return;
+      window.clearTimeout(scheduled);
+      scheduled = window.setTimeout(() => {
+        if (active) void loadNotifications();
+      }, 200);
+    };
+
+    void loadNotifications();
+
+    try {
+      channel = supabase
+        .channel("rd-topbar-notifications-" + Date.now() + "-" + (++notificationChannelSequence))
+        .on(
+          "postgres_changes",
+          { event: "INSERT", schema: "public", table: "notifications" },
+          queueRefresh
+        )
+        .on(
+          "postgres_changes",
+          { event: "UPDATE", schema: "public", table: "notifications" },
+          queueRefresh
+        )
+        .on(
+          "postgres_changes",
+          { event: "DELETE", schema: "public", table: "notifications" },
+          queueRefresh
+        )
+        .subscribe((status) => {
+          if (active && status === "SUBSCRIBED") queueRefresh();
+        });
+    } catch (error) {
+      // The periodic refresh remains available without Realtime.
+      console.warn("Notification Realtime unavailable:", error);
+    }
+
+    const onVisible = () => {
+      if (document.visibilityState === "visible") queueRefresh();
+    };
+
+    const interval = window.setInterval(() => {
+      if (active && !notificationFetching.current &&
+          document.visibilityState === "visible" && navigator.onLine) {
+        void loadNotifications();
+      }
+    }, NOTIFICATION_REFRESH_INTERVAL);
+
+    window.addEventListener("focus", onVisible);
+    window.addEventListener("online", queueRefresh);
+    window.addEventListener("rd-notifications-changed", queueRefresh);
+    document.addEventListener("visibilitychange", onVisible);
+
+    return () => {
+      active = false;
+      notificationMounted.current = false;
+      notificationVersion.current++;
+      notificationFetching.current = false;
+      window.clearInterval(interval);
+      window.clearTimeout(scheduled);
+      window.removeEventListener("focus", onVisible);
+      window.removeEventListener("online", queueRefresh);
+      window.removeEventListener("rd-notifications-changed", queueRefresh);
+      document.removeEventListener("visibilitychange", onVisible);
+      if (channel) void supabase.removeChannel(channel);
+    };
+  }, [loadNotifications]);
+
+  /* MARK SINGLE / ALL NOTIFICATIONS */
 
   async function handleMarkRead(id) {
+    if (notificationMutation.current || deleteTarget) return;
+    notificationMutation.current = true;
+    setNotificationBusy(true);
+
     try {
       await markAsRead(id);
+      window.dispatchEvent(new Event("rd-notifications-changed"));
       await loadNotifications();
     } catch (error) {
-      console.error("Mark Notification Error:", error);
+      if (notificationMounted.current) {
+        showSuccess(error.message || "Unable to mark notification as read.", "error");
+      }
+    } finally {
+      notificationMutation.current = false;
+      if (notificationMounted.current) setNotificationBusy(false);
     }
   }
-
-  /* MARK ALL NOTIFICATIONS */
 
   async function handleMarkAllRead() {
+    if (notificationMutation.current || deleteTarget) return;
+    notificationMutation.current = true;
+    setNotificationBusy(true);
+
     try {
       await markAllRead();
+      window.dispatchEvent(new Event("rd-notifications-changed"));
       await loadNotifications();
     } catch (error) {
-      console.error("Mark All Notifications Error:", error);
+      if (notificationMounted.current) {
+        showSuccess(error.message || "Unable to mark all notifications as read.", "error");
+      }
+    } finally {
+      notificationMutation.current = false;
+      if (notificationMounted.current) setNotificationBusy(false);
     }
   }
 
-  /* CLEAR NOTIFICATIONS */
+  /* CUSTOM DELETE CONFIRMATION */
+
+  function requestDelete(item) {
+    if (notificationMutation.current || deleteTarget) return;
+    setDeleteTarget({ kind: "one", id: item.id, title: item.title });
+  }
 
   async function handleClearAll() {
-    if (!window.confirm("Delete all notifications?")) {
-      return;
-    }
+    if (notificationMutation.current || deleteTarget) return;
+    notificationMutation.current = true;
+    setNotificationBusy(true);
 
     try {
-      await clearNotifications();
+      const preview = await getNotificationClearPreview();
+
+      if (!notificationMounted.current) return;
+      if (!preview.count) {
+        await loadNotifications();
+        return;
+      }
+      setDeleteTarget({
+        kind: "all",
+        throughId: preview.throughId,
+        count: preview.count,
+      });
+    } catch (error) {
+      if (notificationMounted.current) {
+        showSuccess(error.message || "Unable to prepare deletion.", "error");
+      }
+    } finally {
+      notificationMutation.current = false;
+      if (notificationMounted.current) setNotificationBusy(false);
+    }
+  }
+
+  function closeDeleteDialog() {
+    if (!notificationMutation.current) setDeleteTarget(null);
+  }
+
+  async function confirmDelete() {
+    if (!deleteTarget || notificationMutation.current) return;
+    const target = deleteTarget;
+    notificationMutation.current = true;
+    setNotificationBusy(true);
+
+    try {
+      const count = target.kind === "all"
+        ? await clearNotifications(target.throughId)
+        : await deleteNotification(target.id);
+
+      if (!count) {
+        throw new Error("No notifications were deleted. They may already have been removed.");
+      }
+
+      window.dispatchEvent(new Event("rd-notifications-changed"));
+
+      if (!notificationMounted.current) return;
+
+      setDeleteTarget(null);
+      showSuccess(
+        target.kind === "all"
+          ? `${count} Notification${count === 1 ? "" : "s"} Deleted Successfully!`
+          : "Notification Deleted Successfully!",
+        "delete"
+      );
       await loadNotifications();
     } catch (error) {
-      console.error("Clear Notifications Error:", error);
+      if (notificationMounted.current) {
+        setDeleteTarget(null);
+        showSuccess(error.message || "Unable to delete notifications.", "error");
+        void loadNotifications();
+      }
+    } finally {
+      notificationMutation.current = false;
+      if (notificationMounted.current) setNotificationBusy(false);
     }
   }
 
@@ -505,7 +764,8 @@ export default function Topbar() {
             aria-label="Notifications"
             aria-expanded={showDropdown}
             onClick={() => {
-              setShowDropdown((previous) => !previous);
+              if (!showDropdown) void loadNotifications();
+              setShowDropdown(!showDropdown);
               setShowProfile(false);
               setShowSearch(false);
             }}
@@ -523,13 +783,28 @@ export default function Topbar() {
             <div className="notification-dropdown">
 
               <div className="notification-header">
-                <h3>Notifications</h3>
+                <div>
+                  <h3>Notifications</h3>
+                  <span className="notification-unread-summary">
+                    {unreadCount} unread
+                  </span>
+                </div>
 
                 <div className="notification-actions">
+                  <button
+                    type="button"
+                    onClick={loadNotifications}
+                    disabled={notificationRefreshing}
+                    title="Refresh notifications"
+                    aria-label="Refresh notifications"
+                  >
+                    <RefreshCw size={17} className={notificationRefreshing ? "notification-refreshing" : ""} />
+                  </button>
 
                   <button
                     type="button"
                     onClick={handleMarkAllRead}
+                    disabled={notificationBusy || !!deleteTarget || unreadCount === 0}
                     title="Mark all as read"
                     aria-label="Mark all as read"
                   >
@@ -539,6 +814,8 @@ export default function Topbar() {
                   <button
                     type="button"
                     onClick={handleClearAll}
+                    className="notification-clear-all"
+                    disabled={notificationBusy || !!deleteTarget || notifications.length === 0}
                     title="Delete all notifications"
                     aria-label="Delete all notifications"
                   >
@@ -548,40 +825,64 @@ export default function Topbar() {
                 </div>
               </div>
 
-              <div className="notification-list">
+              {notificationError && (
+                <p role="alert" className="notification-load-error">
+                  {notificationError}
+                </p>
+              )}
 
-                {notifications.length === 0 ? (
+              <div className="notification-list" aria-busy={notificationRefreshing}>
+                {notificationLoading ? (
+                  <div className="notification-empty">
+                    <RefreshCw size={25} className="notification-refreshing" />
+                    <span>Loading notifications...</span>
+                  </div>
+                ) : notifications.length === 0 ? (
                   <div className="notification-empty">
                     <Bell size={28} />
-                    <span>No Notifications</span>
+                    <span>{notificationError ? "Unable to load notifications" : "No Notifications"}</span>
                   </div>
                 ) : (
                   notifications.map((item) => (
-                    <button
-                      type="button"
+                    <article
                       key={item.id}
-                      className={`notification-item ${
-                        item.is_read ? "" : "unread"
-                      }`}
-                      onClick={() =>
-                        handleMarkRead(item.id)
-                      }
+                      className={`notification-item ${item.is_read === true ? "" : "unread"}`}
                     >
-                      <h4>{item.title}</h4>
+                      <button
+                        type="button"
+                        className="notification-item-content"
+                        disabled={notificationBusy || !!deleteTarget}
+                        onClick={() => {
+                          if (item.is_read !== true) void handleMarkRead(item.id);
+                        }}
+                        title={item.is_read === true ? undefined : "Mark as read"}
+                      >
+                        <h4>{item.title}</h4>
 
-                      <p>{item.message}</p>
+                        <p>{item.message}</p>
 
-                      <small>
-                        {item.created_at
-                          ? new Date(
-                              item.created_at
-                            ).toLocaleString("en-IN")
-                          : "Unknown time"}
-                      </small>
-                    </button>
+                        <small>
+                          {item.created_at && !Number.isNaN(new Date(item.created_at).getTime())
+                            ? new Date(item.created_at).toLocaleString("en-IN", {
+                                timeZone: "Asia/Kolkata",
+                              })
+                            : "Unknown time"}
+                        </small>
+                      </button>
+
+                      <button
+                        type="button"
+                        className="notification-delete-one"
+                        aria-label="Delete notification"
+                        title="Delete notification"
+                        disabled={notificationBusy || !!deleteTarget}
+                        onClick={() => requestDelete(item)}
+                      >
+                        <Trash2 size={16} />
+                      </button>
+                    </article>
                   ))
                 )}
-
               </div>
             </div>
           )}
@@ -689,6 +990,15 @@ export default function Topbar() {
         </div>
 
       </div>
+
+      {deleteTarget && (
+        <DeleteNotificationDialog
+          target={deleteTarget}
+          busy={notificationBusy}
+          onClose={closeDeleteDialog}
+          onConfirm={confirmDelete}
+        />
+      )}
     </div>
   );
 }

@@ -943,25 +943,27 @@ export default function BookPlotModal({
                   </h3>
                 </div>
 
-                <div className="qb-summary-line">
-                  <span>Plot Amount</span>
+                <div className="qb-summary-line qb-summary-highlight qb-summary-plot">
+                  <div className="qb-summary-label">
+                    <Coins size={19} aria-hidden="true" />
+                    <span>Plot Amount (Before Registration)</span>
+                  </div>
                   <strong>{money(base)}</strong>
                 </div>
 
-                <div className="qb-summary-line">
-
-                  <span>
-                    Registration Charges
-
-                    {include && (
-                      <small>
-                        {" "}({size} × {money(regRate)})
-                      </small>
-                    )}
-                  </span>
-
+                <div className="qb-summary-line qb-summary-highlight qb-summary-registration">
+                  <div className="qb-summary-label">
+                    <FileText size={19} aria-hidden="true" />
+                    <span>
+                      Registration Charges
+                      {include && (
+                        <small>
+                          {" "}({size} × {money(regRate)})
+                        </small>
+                      )}
+                    </span>
+                  </div>
                   <strong>{money(registration)}</strong>
-
                 </div>
 
                 <div className="qb-summary-line">

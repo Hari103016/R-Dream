@@ -3977,3 +3977,235 @@ button {
     padding-bottom: calc(10px + env(safe-area-inset-bottom));
   }
 }
+
+/* Compact Customer 360 editor — independent columns and booked-plot table. */
+.c360-edit-dialog .c360-single-grid.c360-compact-editor {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+  flex: 1 1 auto;
+  min-height: 0;
+  height: auto;
+  max-height: none;
+  padding: 12px 16px;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+.c360-edit-dialog .c360-compact-editor > * {
+  flex: 0 0 auto;
+  min-width: 0;
+}
+.c360-compact-editor .c360-compact-columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 10px;
+}
+.c360-compact-editor .c360-compact-column {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+  min-width: 0;
+}
+.c360-edit-dialog .c360-compact-editor .c360-single-panel {
+  align-self: auto;
+  flex: 0 0 auto;
+  grid-column: auto;
+  grid-row: auto;
+  min-height: 0;
+  height: auto;
+  min-width: 0;
+  padding: 12px;
+  box-sizing: border-box;
+}
+.c360-edit-dialog .c360-compact-editor .c360-single-panel h3 {
+  margin: 0 0 9px;
+  padding-bottom: 7px;
+}
+.c360-edit-dialog .c360-compact-editor .c360-single-fields {
+  gap: 8px 12px;
+}
+.c360-edit-dialog .c360-compact-editor .c360-single-fields input:not([type="checkbox"]),
+.c360-edit-dialog .c360-compact-editor .c360-single-fields select {
+  min-height: 36px;
+  height: 36px;
+  padding: 7px 10px;
+}
+.c360-edit-dialog .c360-compact-editor .c360-personal-panel textarea {
+  min-height: 52px;
+  height: 52px;
+  resize: vertical;
+}
+.c360-edit-dialog .c360-compact-editor .c360-property-section {
+  gap: 9px;
+}
+.c360-compact-editor .c360-compact-plot-scroll {
+  min-width: 0;
+  width: 100%;
+  max-height: 250px;
+  overflow: auto;
+  border: 1px solid #39556a;
+  border-radius: 8px;
+  scrollbar-color: #74623d #0b2232;
+}
+.c360-compact-editor .c360-compact-plot-scroll:focus-visible {
+  outline: 2px solid #f5d58b;
+  outline-offset: 2px;
+}
+.c360-edit-dialog .c360-compact-editor .c360-compact-plot-table {
+  width: 100%;
+  min-width: 315px;
+  border-collapse: collapse;
+  table-layout: auto;
+  color: #eaf1f6;
+  font-size: 12px;
+  text-align: left;
+  background: #0b2332;
+}
+.c360-edit-dialog .c360-compact-editor .c360-compact-plot-table th,
+.c360-edit-dialog .c360-compact-editor .c360-compact-plot-table td {
+  text-align: left;
+  white-space: normal;
+  padding: 9px 8px;
+  border-bottom: 1px solid #345063;
+  overflow-wrap: anywhere;
+  font-size: 12px;
+  line-height: 1.4;
+}
+.c360-edit-dialog .c360-compact-editor .c360-compact-plot-table th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: #173547;
+  color: #f5d58b;
+  font-weight: 650;
+}
+.c360-edit-dialog .c360-compact-editor .c360-compact-plot-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+.c360-edit-dialog .c360-compact-editor .c360-compact-plot-table tbody tr:hover {
+  background: #153245;
+}
+.c360-edit-dialog .c360-compact-editor .c360-financial-panel .c360-single-fields {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+.c360-edit-dialog .c360-compact-editor .c360-financial-panel label:nth-child(5),
+.c360-edit-dialog .c360-compact-editor .c360-financial-panel label:nth-child(6) {
+  grid-column: auto;
+}
+.c360-edit-dialog .c360-compact-editor .c360-notes-panel textarea {
+  min-height: 46px;
+  height: 46px;
+  resize: vertical;
+}
+@media (max-width: 1000px) {
+  .c360-compact-editor .c360-compact-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .c360-edit-dialog .c360-compact-editor .c360-financial-panel .c360-single-fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 520px) {
+  .c360-edit-dialog .c360-single-grid.c360-compact-editor {
+    padding: 8px;
+    gap: 8px;
+  }
+  .c360-edit-dialog .c360-compact-editor .c360-single-panel {
+    padding: 10px;
+  }
+  .c360-compact-editor .c360-compact-columns,
+  .c360-compact-editor .c360-compact-column {
+    gap: 8px;
+  }
+  .c360-edit-dialog .c360-compact-editor .c360-single-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .c360-edit-dialog .c360-compact-editor .c360-single-fields input:not([type="checkbox"]),
+  .c360-edit-dialog .c360-compact-editor .c360-single-fields select,
+  .c360-edit-dialog .c360-compact-editor textarea {
+    font-size: 16px;
+    min-height: 44px;
+  }
+}
+
+
+/* Match the read-only venture field in the reference without repeating it
+   for every plot in the same venture. Mixed ventures stay in the table. */
+.c360-edit-dialog .c360-compact-editor .c360-compact-venture {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.c360-edit-dialog .c360-compact-editor .c360-compact-venture span {
+  color: #eef3f7;
+  font-size: 12px;
+  font-weight: 600;
+}
+.c360-edit-dialog .c360-compact-editor .c360-compact-venture strong {
+  min-width: 0;
+  padding: 8px 10px;
+  background: #101b2c;
+  border: 1px solid #40596b;
+  border-radius: 7px;
+  color: #d6e1eb;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.c360-edit-dialog .c360-compact-editor .c360-property-panel .c360-single-fields {
+  grid-template-columns: minmax(0, 1fr);
+}
+.c360-edit-dialog .c360-compact-editor .c360-plot-options label {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.c360-edit-dialog .c360-compact-editor .c360-plot-options input[type="checkbox"] {
+  width: 17px;
+  height: 17px;
+  min-height: 17px;
+  padding: 0;
+  flex-shrink: 0;
+}
+.c360-edit-dialog .c360-compact-editor .c360-assign-heading {
+  justify-content: flex-end;
+}
+.c360-edit-dialog .c360-compact-editor .c360-assign-heading button {
+  color: #f5d58b;
+  background: transparent;
+  border: 1px solid #a88a48;
+}
+@media (min-width: 1001px) {
+  .c360-edit-dialog .c360-compact-editor .c360-compact-plot-table th,
+  .c360-edit-dialog .c360-compact-editor .c360-compact-plot-table td {
+    padding: 10px 8px;
+  }
+}
+@media (max-width: 600px) {
+  .c360-edit-dialog .c360-compact-editor .c360-single-fields input:not([type="checkbox"]),
+  .c360-edit-dialog .c360-compact-editor .c360-single-fields select {
+    min-height: 44px;
+    height: 44px;
+    font-size: 16px;
+  }
+  .c360-edit-dialog .c360-compact-editor textarea {
+    min-height: 60px;
+    height: 60px;
+    font-size: 16px;
+  }
+  .c360-edit-dialog .c360-compact-editor .c360-financial-panel .c360-single-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (min-width: 601px) and (max-width: 1000px) {
+  .c360-edit-dialog .c360-compact-editor .c360-booking-panel .c360-single-fields,
+  .c360-edit-dialog .c360-compact-editor .c360-registration-panel .c360-single-fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

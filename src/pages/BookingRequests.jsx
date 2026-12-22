@@ -1,5 +1,5 @@
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ClipboardList,
   Clock3,
@@ -13,6 +13,7 @@ import {
   MapPin,
   Wallet,
   CalendarDays,
+  Trash2,
 } from "lucide-react";
 
 import { toast } from "react-toastify";
@@ -22,7 +23,11 @@ import {
   getBookingRequests,
   approveBookingRequest,
   rejectBookingRequest,
+  deleteBookingRequest,
 } from "../services/bookingRequestService";
+
+import { useSuccessPopup } from "../context/SuccessPopupContext";
+import { supabase } from "../services/supabase";
 
 import Topbar from "../components/Topbar";
 import Sidebar from "../components/Sidebar";
@@ -79,6 +84,63 @@ function Status({ value }) {
   );
 }
 
+/* DELETE CONFIRMATION — matches the existing R Dream popup theme */
+function DeleteBookingDialog({ request, busy, onClose, onConfirm }) {
+  const dialogRef = useRef(null);
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    dialog.showModal();
+    return () => {
+      if (dialog.open) dialog.close();
+    };
+  }, []);
+
+  return (
+    <dialog
+      ref={dialogRef}
+      className="br-delete-dialog"
+      role="alertdialog"
+      aria-labelledby="br-delete-title"
+      aria-describedby="br-delete-description"
+      onCancel={(event) => {
+        event.preventDefault();
+        if (!busy) onClose();
+      }}
+    >
+      <button
+        type="button"
+        className="br-delete-close"
+        disabled={busy}
+        aria-label="Close confirmation"
+        onClick={onClose}
+      >
+        <X size={20} />
+      </button>
+      <div className="br-delete-emblem">
+        <Trash2 size={43} strokeWidth={1.7} />
+      </div>
+      <h2 id="br-delete-title">Delete Booking Request?</h2>
+      <p id="br-delete-description">
+        Permanently delete request #BR-{request.id} for {request.customer_name}?
+        This cannot be undone.
+      </p>
+      <div className="br-delete-dialog-actions">
+        <button type="button" autoFocus disabled={busy}
+          className="br-delete-cancel" onClick={onClose}>
+          Cancel
+        </button>
+        <button type="button" disabled={busy}
+          className="br-delete-confirm" onClick={onConfirm}>
+          <Trash2 size={16} />
+          {busy ? "Deleting..." : "Delete Request"}
+        </button>
+      </div>
+    </dialog>
+  );
+}
+
 export default function BookingRequests() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [requests, setRequests] = useState([]);
@@ -92,28 +154,104 @@ export default function BookingRequests() {
 
   const [selected, setSelected] = useState(null);
   const [remarks, setRemarks] = useState("");
+  const showSuccess = useSuccessPopup();
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [deleteBusy, setDeleteBusy] = useState(false);
+  const deleteBusyRef = useRef(false);
+  const mounted = useRef(false);
+  const loadSequence = useRef(0);
 
   /* LOAD BOOKING REQUESTS */
 
-  async function loadRequests() {
-    try {
+  const loadRequests = useCallback(async ({ silent = false } = {}) => {
+    const sequence = ++loadSequence.current;
+    if (!silent) {
       setLoading(true);
       setLoadError("");
-
-      const data = await getBookingRequests();
-
-      setRequests(data || []);
-    } catch (error) {
-      setLoadError(error.message);
-      toast.error(error.message);
-    } finally {
-      setLoading(false);
     }
-  }
+    const isCurrent = () => mounted.current && sequence === loadSequence.current;
+
+    try {
+      const data = await getBookingRequests();
+      if (!isCurrent()) return;
+      setRequests(data || []);
+      setLoadError("");
+    } catch (error) {
+      if (isCurrent() && !silent) {
+        setLoadError(error.message);
+        toast.error(error.message);
+      }
+    } finally {
+      if (isCurrent()) setLoading(false);
+    }
+  }, []);
 
   useEffect(() => {
-    loadRequests();
-  }, []);
+    mounted.current = true;
+    void loadRequests();
+
+    function refreshIfVisible() {
+      if (document.visibilityState === "visible") {
+        void loadRequests({ silent: true });
+      }
+    }
+
+    const channel = supabase
+      .channel("rd-booking-page-" + crypto.randomUUID())
+      .on("postgres_changes", {
+        event: "INSERT",
+        schema: "public",
+        table: "notifications",
+        filter: "type=eq.booking",
+      }, refreshIfVisible)
+      .subscribe();
+
+    const timer = window.setInterval(refreshIfVisible, 30000);
+    window.addEventListener("focus", refreshIfVisible);
+    document.addEventListener("visibilitychange", refreshIfVisible);
+
+    return () => {
+      mounted.current = false;
+      ++loadSequence.current;
+      window.clearInterval(timer);
+      window.removeEventListener("focus", refreshIfVisible);
+      document.removeEventListener("visibilitychange", refreshIfVisible);
+      void supabase.removeChannel(channel);
+    };
+  }, [loadRequests]);
+
+  function requestDelete(request) {
+    if (processing || deleteBusyRef.current ||
+        !["Pending", "Rejected"].includes(request.status)) return;
+    setDeleteTarget(request);
+  }
+
+  async function confirmDelete() {
+    if (!deleteTarget || deleteBusyRef.current) return;
+    const id = deleteTarget.id;
+    deleteBusyRef.current = true;
+    setDeleteBusy(true);
+
+    try {
+      await deleteBookingRequest(id);
+      window.dispatchEvent(new Event("rd-booking-requests-changed"));
+      if (!mounted.current) return;
+      setRequests(previous => previous.filter(
+        request => String(request.id) !== String(id)
+      ));
+      setDeleteTarget(null);
+      showSuccess("Booking Request Deleted Successfully!", "delete");
+      void loadRequests({ silent: true });
+    } catch (error) {
+      if (!mounted.current) return;
+      setDeleteTarget(null);
+      showSuccess(error.message || "Unable to delete booking request.", "error");
+      void loadRequests({ silent: true });
+    } finally {
+      deleteBusyRef.current = false;
+      if (mounted.current) setDeleteBusy(false);
+    }
+  }
 
   /* CLOSE POPUP USING ESCAPE */
 
@@ -278,6 +416,8 @@ export default function BookingRequests() {
         );
       }
 
+      window.dispatchEvent(new Event("rd-booking-requests-changed"));
+
       toast.success(
         action === "Approved"
           ? "Booking approved successfully."
@@ -363,7 +503,7 @@ export default function BookingRequests() {
 
         <button
           className="br-refresh"
-          onClick={loadRequests}
+          onClick={() => loadRequests()}
           disabled={loading}
         >
           <RefreshCw
@@ -499,7 +639,7 @@ export default function BookingRequests() {
 
             <button
               className="br-refresh"
-              onClick={loadRequests}
+              onClick={() => loadRequests()}
             >
               Try Again
             </button>
@@ -573,15 +713,28 @@ export default function BookingRequests() {
                     </td>
 
                     <td>
-                      <button
-                        className="br-view-btn"
-                        onClick={() =>
-                          openRequest(request)
-                        }
-                      >
-                        <Eye size={15} />
-                        View
-                      </button>
+                      <div className="br-row-actions">
+                        <button
+                          type="button"
+                          className="br-view-btn"
+                          onClick={() => openRequest(request)}
+                        >
+                          <Eye size={15} />
+                          View
+                        </button>
+                        {["Pending", "Rejected"].includes(request.status) && (
+                          <button
+                            type="button"
+                            className="br-delete-btn"
+                            disabled={processing || deleteBusy}
+                            aria-label={`Delete booking request #BR-${request.id}`}
+                            onClick={() => requestDelete(request)}
+                          >
+                            <Trash2 size={15} />
+                            Delete
+                          </button>
+                        )}
+                      </div>
                     </td>
                   </tr>
                 ))}
@@ -590,6 +743,17 @@ export default function BookingRequests() {
           </div>
         )}
       </div>
+
+      {deleteTarget && (
+        <DeleteBookingDialog
+          request={deleteTarget}
+          busy={deleteBusy}
+          onClose={() => {
+            if (!deleteBusyRef.current) setDeleteTarget(null);
+          }}
+          onConfirm={confirmDelete}
+        />
+      )}
 
       {/* BOOKING DETAILS POPUP */}
 

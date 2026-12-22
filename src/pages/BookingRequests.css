@@ -999,3 +999,129 @@
     animation: none !important;
   }
 }
+
+
+/* Booking request row actions and delete confirmation */
+.br-row-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+.br-delete-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 8px 12px;
+  border: 1px solid rgba(251, 113, 133, .5);
+  border-radius: 9px;
+  background: rgba(239, 68, 68, .09);
+  color: #fb7185;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.br-delete-btn:hover:not(:disabled) {
+  background: rgba(239, 68, 68, .19);
+  border-color: #fb7185;
+}
+.br-delete-dialog {
+  width: min(456px, calc(100% - 24px));
+  max-height: calc(100dvh - 24px);
+  box-sizing: border-box;
+  margin: auto;
+  padding: 38px 26px 30px;
+  border: 1px solid #c9aa65;
+  border-radius: 22px;
+  background: linear-gradient(155deg, #102738, #091722 72%);
+  color: #e7eef6;
+  text-align: center;
+  box-shadow: 0 24px 80px rgba(0,0,0,.55);
+  overflow: auto;
+  font: inherit;
+}
+.br-delete-dialog::backdrop {
+  background: rgba(2, 8, 18, .79);
+  backdrop-filter: blur(5px);
+}
+.br-delete-close {
+  position: absolute;
+  right: 16px;
+  top: 16px;
+  width: 33px;
+  height: 33px;
+  display: grid;
+  place-items: center;
+  border: 1px solid #9f895c;
+  border-radius: 50%;
+  background: transparent;
+  color: #f5d58b;
+  cursor: pointer;
+}
+.br-delete-emblem {
+  width: 102px;
+  height: 102px;
+  display: grid;
+  place-items: center;
+  margin: 6px auto 28px;
+  border: 1.5px solid #fb5274;
+  border-radius: 26px;
+  background: rgba(244,63,94,.1);
+  color: #fb5274;
+  box-shadow: 0 0 30px rgba(244,63,94,.3), inset 0 0 20px rgba(244,63,94,.08);
+}
+.br-delete-dialog h2 {
+  margin: 0 0 12px;
+  font: 700 clamp(22px, 4vw, 29px)/1.2 Georgia, serif;
+  color: #fb7185;
+}
+.br-delete-dialog p {
+  margin: 0 auto 26px;
+  font-size: 14px;
+  line-height: 1.7;
+  color: #c8d5e3;
+  overflow-wrap: anywhere;
+}
+.br-delete-dialog-actions {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+}
+.br-delete-dialog-actions button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 10px 15px;
+  border-radius: 10px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.br-delete-cancel {
+  border: 1px solid #a88e56;
+  background: #102438;
+  color: #f5d58b;
+}
+.br-delete-confirm {
+  border: 1px solid #fb7185;
+  background: linear-gradient(180deg,#fb7185,#dc284d);
+  color: white;
+  box-shadow: 0 5px 18px rgba(225,29,72,.22);
+}
+.br-delete-dialog button:disabled, .br-delete-btn:disabled {
+  opacity: .55;
+  cursor: not-allowed;
+}
+.br-delete-dialog button:focus-visible, .br-delete-btn:focus-visible {
+  outline: 2px solid #f5d58b;
+  outline-offset: 3px;
+}
+@media (max-width: 360px) {
+  .br-delete-dialog-actions { flex-direction: column; }
+}

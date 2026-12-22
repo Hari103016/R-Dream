@@ -1,2024 +1,521 @@
-@import url(
-  "https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800;900&family=Pacifico&display=swap"
-);
-
-/* =========================================================
-   GLOBAL
-========================================================= */
-
-* {
+/* R DREAM INFRA DEVELOPERS — Design 05 / Crimson & White
+   Scoped styles. The receipt artboard is A4 portrait. */
+.receipt-page.rd-crimson-receipt,
+.receipt-empty {
+  --rd-crimson: #a90927;
+  --rd-red: #c8193b;
+  --rd-deep-red: #81051d;
+  --rd-rose: #fbe0e6;
+  --rd-text: #202020;
+  --rd-line: #d2bfc3;
   box-sizing: border-box;
-}
-
-html,
-body,
-#root {
-  margin: 0;
-  padding: 0;
-  width: 100%;
-  min-height: 100%;
-}
-
-body {
-  font-family:
-    "Poppins",
-    Arial,
-    Helvetica,
-    sans-serif;
-
-  background: #07111f;
-  color: #111;
-}
-
-/* =========================================================
-   PAGE
-========================================================= */
-
-.receipt-page {
   width: 100%;
   min-height: 100vh;
-
-  padding: 18px 12px 40px;
-
-  display: flex;
-  flex-direction: column;
-  align-items: center;
+  padding: 20px 16px 38px;
+  background: #101923;
+  color: #e6edf5;
+  font-family: Arial, Helvetica, sans-serif;
 }
+.rd-crimson-receipt *,
+.rd-crimson-receipt *::before,
+.rd-crimson-receipt *::after,
+.receipt-empty * { box-sizing: border-box; }
 
-/* =========================================================
-   ACTION BUTTONS
-========================================================= */
-
-.receipt-actions {
-  width: min(1280px, 100%);
-
+.rd-crimson-receipt .receipt-actions {
+  width: min(100%, 794px);
+  margin: 0 auto 16px;
   display: flex;
-  justify-content: center;
   align-items: center;
-
+  justify-content: space-between;
+  flex-wrap: wrap;
   gap: 10px;
-
-  margin: 0 auto 12px;
 }
-
-.download-btn,
-.whatsapp-btn {
+.rd-crimson-receipt .receipt-action-group { display: flex; flex-wrap: wrap; gap: 8px; }
+.rd-crimson-receipt .receipt-actions button,
+.receipt-empty button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
   min-height: 40px;
-
-  padding: 10px 20px;
-
-  border: 0;
-  border-radius: 6px;
-
+  padding: 10px 15px;
+  border: 1px solid #435365;
+  border-radius: 8px;
+  background: #233446;
   color: #fff;
-
-  font-family: inherit;
-
-  font-size: 13px;
-  font-weight: 800;
-
+  font: 600 13px/1.2 Arial, Helvetica, sans-serif;
   cursor: pointer;
-
-  transition:
-    transform .15s ease,
-    opacity .15s ease;
+}
+.rd-crimson-receipt .receipt-actions button:hover:not(:disabled) { filter: brightness(1.13); }
+.rd-crimson-receipt .receipt-actions button:disabled { opacity: .6; cursor: wait; }
+.rd-crimson-receipt .receipt-actions button:focus-visible,
+.receipt-empty button:focus-visible { outline: 2px solid #ffabb9; outline-offset: 3px; }
+.rd-crimson-receipt .receipt-actions .download-btn {
+  border-color: #d32c4c;
+  background: #b50d32;
+}
+.rd-crimson-receipt .receipt-actions .whatsapp-btn {
+  border-color: #347658;
+  background: #14513b;
+}
+.rd-crimson-receipt .receipt-action-error {
+  width: min(100%, 794px);
+  margin: 0 auto 12px;
+  color: #ffced8;
+  border: 1px solid #9e5162;
+  background: #4b2330;
+  padding: 12px 14px;
+  border-radius: 8px;
 }
 
-.download-btn {
-  background: #e60000;
-}
-
-.whatsapp-btn {
-  background: #20c968;
-}
-
-.download-btn:hover,
-.whatsapp-btn:hover {
-  transform: translateY(-1px);
-}
-
-.download-btn:disabled,
-.whatsapp-btn:disabled {
-  opacity: .65;
-  cursor: not-allowed;
-  transform: none;
-}
-
-/* =========================================================
-   RECEIPT PAPER
-========================================================= */
-
-.receipt-paper {
-  width: min(1280px, 100%);
-
-  background: #fff;
-
-  border: 1px solid #aaa;
-
-  box-shadow:
-    0 15px 45px
-    rgba(0, 0, 0, .25);
-
-  overflow: hidden;
-}
-
-/* =========================================================
-   HEADER
-   MATCHED TO YOUR REFERENCE
-========================================================= */
-
-.receipt-header {
-  position: relative;
-
+/* A fixed A4-width artboard prevents the exported receipt from changing
+   composition on mobile. A phone can scroll the visible paper sideways. */
+.rd-crimson-receipt .receipt-paper-scroll {
   width: 100%;
-
-  height: 190px;
-  min-height: 190px;
-
-  display: grid;
-
-  /*
-     Wider center than previous version.
-  */
-  grid-template-columns:
-    35%
-    30%
-    35%;
-
-  background: #fff;
-
-  overflow: hidden;
-
-  border-bottom:
-    3px solid #f00000;
+  max-width: 830px;
+  overflow-x: auto;
+  margin: 0 auto;
+  padding-bottom: 14px;
 }
-
-/* =========================================================
-   LEFT BLACK PANEL
-========================================================= */
-
-.receipt-header::before {
-  content: "";
-
-  position: absolute;
-
-  left: 0;
-  top: 0;
-
-  width: 38%;
-  height: 100%;
-
-  background: #111;
-
-  clip-path:
-    polygon(
-      0 0,
-      83% 0,
-      100% 100%,
-      0 100%
-    );
-
-  z-index: 1;
-}
-
-/* =========================================================
-   RIGHT BLACK PANEL
-========================================================= */
-
-.receipt-header::after {
-  content: "";
-
-  position: absolute;
-
-  right: 0;
-  top: 0;
-
-  width: 38%;
-  height: 100%;
-
-  background: #111;
-
-  clip-path:
-    polygon(
-      17% 0,
-      100% 0,
-      100% 100%,
-      0 100%
-    );
-
-  z-index: 1;
-}
-
-/* =========================================================
-   SIDE CONTENT
-========================================================= */
-
-.reference-side {
+.rd-crimson-receipt .receipt-paper {
   position: relative;
-
-  height: 190px;
-
+  width: 794px;
+  min-width: 794px;
+  min-height: 1123px;
+  margin: 0 auto;
+  background: #fff;
+  color: var(--rd-text);
   display: flex;
   flex-direction: column;
-
-  justify-content: center;
-
-  color: #fff;
-
-  z-index: 10;
+  font: 14px/1.42 Arial, Helvetica, sans-serif;
+  font-variant-numeric: tabular-nums;
+  box-shadow: 0 16px 48px rgba(0,0,0,.35);
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
 }
+.rd-crimson-receipt .receipt-paper h1,
+.rd-crimson-receipt .receipt-paper h2,
+.rd-crimson-receipt .receipt-paper p,
+.rd-crimson-receipt .receipt-paper dl,
+.rd-crimson-receipt .receipt-paper dt,
+.rd-crimson-receipt .receipt-paper dd { margin: 0; }
 
-.reference-side-left {
-  grid-column: 1;
-
-  padding-left: 46px;
-  padding-right: 55px;
-
+/* Selected reference: white logo panel, diagonal crimson receipt panel. */
+.rd-crimson-receipt .receipt-header {
+  position: relative;
+  display: grid;
+  grid-template-columns: 55% 45%;
+  align-items: center;
+  min-height: 172px;
+  padding: 26px 30px 28px;
+  color: #fff;
+  background: linear-gradient(128deg, #fff 0%, #fff 49%, #d32043 49%, #d32043 50.25%, #a7092b 50.25%, #90051f 100%);
+  border-bottom: 4px solid #bc1736;
+}
+.rd-crimson-receipt .receipt-brand {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+/* Retain the current company artwork. The centered crop isolates its mark
+   above the original stacked wordmark. Adjust only this crop if the logo
+   file has a different amount of surrounding whitespace. */
+.rd-crimson-receipt .receipt-logo-box {
+  flex: 0 0 88px;
+  width: 88px;
+  height: 62px;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  background: #fff;
+}
+.rd-crimson-receipt .receipt-logo {
+  display: block;
+  flex: 0 0 auto;
+  width: 330px;
+  height: 230px;
+  max-width: none;
+  max-height: none;
+  object-fit: contain;
+  transform: translateY(26px);
+}
+.rd-crimson-receipt .receipt-brand-name {
+  flex: 0 1 auto;
+  min-width: 0;
+  color: #21191c;
+  border-left: 1px solid #a43a4f;
+  padding-left: 15px;
+}
+.rd-crimson-receipt .receipt-brand-name strong {
+  display: block;
+  color: #21191c;
+  font: 700 30px/1.08 Georgia, "Times New Roman", serif;
+  letter-spacing: .6px;
+  white-space: nowrap;
+}
+.rd-crimson-receipt .receipt-brand-name span {
+  display: block;
+  margin-top: 6px;
+  color: #32242a;
+  font: 500 11px/1.35 Arial, Helvetica, sans-serif;
+  letter-spacing: 2.1px;
+  white-space: nowrap;
+}
+.rd-crimson-receipt .receipt-header-meta {
+  text-align: right;
+  min-width: 0;
+  padding-left: 36px;
+}
+.rd-crimson-receipt .receipt-header-meta h1 {
+  display: block;
+  color: #fff;
+  font: 700 25px/1.2 Georgia, "Times New Roman", serif;
+  text-transform: uppercase;
+  margin: 0 0 16px;
+  white-space: nowrap;
+}
+.rd-crimson-receipt .receipt-header-meta dl {
+  margin-left: auto;
+  max-width: 247px;
+}
+.rd-crimson-receipt .receipt-header-meta .receipt-detail {
+  grid-template-columns: max-content minmax(0, 1fr);
+  justify-content: end;
+  gap: 14px;
+  font-size: 14px;
+  line-height: 1.6;
+}
+.rd-crimson-receipt .receipt-header-meta .receipt-detail dt {
+  color: #fff;
+  font-weight: 500;
   text-align: left;
 }
-
-.reference-side-right {
-  grid-column: 3;
-
-  padding-left: 55px;
-  padding-right: 46px;
-
-  text-align: right;
-
-  align-items: flex-end;
-}
-
-/* =========================================================
-   QUOTES
-========================================================= */
-
-.reference-quote {
-  color: #f00000;
-
-  font-family:
-    Georgia,
-    "Times New Roman",
-    serif;
-
-  font-size: 48px;
-
-  font-weight: 900;
-
-  line-height: .45;
-
-  margin-bottom: 12px;
-}
-
-/* =========================================================
-   SIDE SLOGAN
-========================================================= */
-
-.reference-slogan {
+.rd-crimson-receipt .receipt-header-meta .receipt-detail dd {
   color: #fff;
-
-  font-family:
-    Arial,
-    Helvetica,
-    sans-serif;
-
-  font-size: 14px;
-
-  line-height: 1.3;
-
-  font-weight: 900;
-
-  letter-spacing: .25px;
-}
-
-.reference-slogan span {
-  color: #f00000;
-}
-
-/* =========================================================
-   RED LINE
-========================================================= */
-
-.reference-line {
-  width: 55px;
-  height: 4px;
-
-  margin-top: 12px;
-
-  background: #f00000;
-}
-
-.reference-line-right {
-  align-self: flex-end;
-}
-
-/* =========================================================
-   FEATURES
-========================================================= */
-
-.reference-features {
-  display: flex;
-
-  align-items: center;
-
-  gap: 22px;
-
-  margin-top: 15px;
-}
-
-.reference-features-right {
-  justify-content: flex-end;
-}
-
-.reference-feature {
-  display: flex;
-
-  align-items: center;
-
-  gap: 10px;
-}
-
-.reference-feature-circle {
-  width: 48px;
-  height: 48px;
-
-  flex:
-    0 0 48px;
-
-  display: flex;
-
-  align-items: center;
-  justify-content: center;
-
-  border:
-    3px solid #f3c400;
-
-  border-radius: 50%;
-
-  color: #f3c400;
-}
-
-.feature-svg {
-  width: 25px;
-  height: 25px;
-
-  fill: none;
-
-  stroke: currentColor;
-
-  stroke-width: 2.2;
-
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.reference-feature > span:last-child {
-  color: #fff;
-
-  font-family:
-    Arial,
-    Helvetica,
-    sans-serif;
-
-  font-size: 12px;
-
-  line-height: 1.2;
-
-  font-weight: 900;
-
-  white-space: nowrap;
-}
-
-.reference-feature-divider {
-  width: 1px;
-  height: 50px;
-
-  background:
-    rgba(255, 255, 255, .55);
-}
-
-/* =========================================================
-   CENTER WHITE SECTION
-========================================================= */
-
-.reference-center {
-  position: relative;
-
-  grid-column: 2;
-
-  width: 100%;
-  height: 190px;
-
-  display: flex;
-
-  flex-direction: column;
-
-  align-items: center;
-  justify-content: center;
-
-  text-align: center;
-
-  background: #fff;
-
-  z-index: 5;
-}
-
-/* =========================================================
-   CENTER RED DIAGONALS
-========================================================= */
-
-.reference-center::before {
-  content: "";
-
-  position: absolute;
-
-  left: -2px;
-  top: 0;
-
-  width: 23px;
-  height: 100%;
-
-  background: #f00000;
-
-  clip-path:
-    polygon(
-      0 0,
-      100% 0,
-      100% 100%,
-      60% 100%
-    );
-
-  z-index: 2;
-}
-
-.reference-center::after {
-  content: "";
-
-  position: absolute;
-
-  right: -2px;
-  top: 0;
-
-  width: 23px;
-  height: 100%;
-
-  background: #f00000;
-
-  clip-path:
-    polygon(
-      0 0,
-      40% 0,
-      100% 100%,
-      0 100%
-    );
-
-  z-index: 2;
-}
-
-/* =========================================================
-   LOGO HOLDER
-========================================================= */
-
-.logo-holder {
-  position: relative;
-
-  z-index: 10;
-
-  width: 100%;
-  height: 115px;
-
-  display: flex;
-
-  align-items: center;
-  justify-content: center;
-
-  overflow: visible;
-}
-
-/* =========================================================
-   ACTUAL LOGO
-
-   IMPORTANT:
-   NO transform: scale()
-========================================================= */
-
-.receipt-logo {
-  display: block;
-
-  width: 320px;
-  height: 105px;
-
-  max-width: 90%;
-
-  object-fit: contain;
-
-  object-position: center;
-
-  margin: 0;
-
-  padding: 0;
-
-  border: 0;
-  outline: 0;
-
-  background: transparent;
-
-  opacity: 1;
-
-  transform: none;
-
-  position: relative;
-
-  z-index: 11;
-}
-
-/* =========================================================
-   LOGO TEXT
-
-   These are hidden if your PNG already contains the
-   DREAM / INFRA DEVELOPERS text.
-========================================================= */
-
-.logo-company,
-.logo-infra {
-  display: none;
-}
-
-/* =========================================================
-   TAGLINE
-========================================================= */
-
-.logo-tagline {
-  position: relative;
-
-  z-index: 12;
-
-  display: flex;
-
-  align-items: center;
-  justify-content: center;
-
-  gap: 12px;
-
-  margin-top: -4px;
-
-  color: #111;
-
-  font-family:
-    Arial,
-    Helvetica,
-    sans-serif;
-
-  font-size: 13px;
-
-  font-weight: 800;
-
-  white-space: nowrap;
-}
-
-.logo-tagline span {
-  display: block;
-
-  width: 38px;
-  height: 2px;
-
-  background: #f00000;
-}
-
-/* =========================================================
-   TITLE
-========================================================= */
-
-.title-wrap {
-  margin:
-    0
-    42px
-    18px;
-}
-
-.main-title {
-  min-height: 64px;
-
-  padding:
-    8px
-    25px;
-
-  display: flex;
-
-  align-items: center;
-  justify-content: center;
-
-  gap: 25px;
-
-  background: #e60000;
-
-  color: #fff;
-
-  border-radius: 9px;
-
-  font-size: 36px;
-
-  line-height: 1;
-
-  font-weight: 900;
-}
-
-.title-chevron {
-  color: #111;
-
-  font-family:
-    Arial,
-    Helvetica,
-    sans-serif;
-
-  font-size: 58px;
-
-  font-weight: 300;
-
-  line-height: .5;
-}
-
-.title-subline {
-  margin-top: 6px;
-
-  text-align: center;
-
-  color: #222;
-
-  font-size: 10px;
-
-  font-weight: 800;
-
-  letter-spacing: 5px;
-}
-
-/* =========================================================
-   META
-========================================================= */
-
-.meta-grid {
-  margin:
-    0
-    42px
-    17px;
-
-  padding:
-    11px
-    16px
-    7px;
-
-  display: grid;
-
-  grid-template-columns:
-    1fr
-    1fr;
-
-  column-gap: 60px;
-
-  border:
-    1px solid #b4b4b4;
-
-  border-radius: 6px;
-
-  background: #fff;
-}
-
-.meta-row {
-  display: grid;
-
-  grid-template-columns:
-    145px
-    16px
-    minmax(0, 1fr);
-
-  column-gap: 7px;
-
-  align-items: start;
-
-  min-height: 37px;
-
-  padding: 2px 0;
-
-  font-size: 16px;
-
-  line-height: 1.35;
-}
-
-.row-label {
-  color: #111 !important;
-  font-weight: 500;
-}
-
-.row-colon {
-  color: #111 !important;
-  font-weight: 500;
-}
-
-.row-value {
-  color: #111 !important;
-
   font-weight: 700;
+  text-align: right;
+}
 
+/* Interior content: deliberate, evenly distributed A4 page spacing. */
+.rd-crimson-receipt .receipt-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 20px 29px 30px;
+  gap: 24px;
+}
+.rd-crimson-receipt .receipt-heading {
+  text-align: center;
+  border-bottom: 1px solid #d6667d;
+  padding: 1px 5px 13px;
+}
+.rd-crimson-receipt .receipt-heading p {
+  font: 14px/1.5 Georgia, "Times New Roman", serif;
+  color: #242024;
+}
+.rd-crimson-receipt .receipt-party-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 23px;
+}
+.rd-crimson-receipt .receipt-party { min-width: 0; }
+.rd-crimson-receipt .receipt-property { border-left: 1px solid #deb0bb; padding-left: 22px; }
+.rd-crimson-receipt .receipt-paper .receipt-section-strip,
+.rd-crimson-receipt .receipt-paper .receipt-section-heading {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 32px;
+  background: transparent;
+  border-bottom: 1px solid #d96880;
+  border-radius: 0;
+  color: var(--rd-deep-red);
+  font: 700 20px/1.2 Georgia, "Times New Roman", serif;
+  padding: 0 0 8px;
+  margin: 0 0 10px;
+}
+.rd-crimson-receipt .receipt-section-strip svg,
+.rd-crimson-receipt .receipt-section-heading svg {
+  flex-shrink: 0;
+  color: #b50c2e;
+  stroke-width: 1.9;
+}
+.rd-crimson-receipt .receipt-party dl { padding: 2px 0; }
+.rd-crimson-receipt .receipt-detail {
+  display: grid;
+  grid-template-columns: 116px minmax(0, 1fr);
+  align-items: start;
+  column-gap: 13px;
+  padding: 3px 0;
+  font: 14px/1.42 Arial, Helvetica, sans-serif;
+}
+.rd-crimson-receipt .receipt-detail dt {
+  color: #2b2225;
+  font-weight: 500;
+}
+.rd-crimson-receipt .receipt-detail dd {
+  position: relative;
   min-width: 0;
-
+  font-weight: 500;
   overflow-wrap: anywhere;
 }
-
-.meta-row.accent .row-label {
-  color: #e60000 !important;
-
-  font-weight: 800;
+.rd-crimson-receipt .receipt-party dd::before {
+  content: ":";
+  position: absolute;
+  left: -9px;
+  color: #5b4149;
 }
-
-/* =========================================================
-   SECTIONS
-========================================================= */
-
-.receipt-section {
-  margin:
-    0
-    42px
-    15px;
-}
-
-.section-title {
-  min-height: 43px;
-
-  padding:
-    7px
-    16px;
-
-  display: flex;
-
-  align-items: center;
-
-  background: #e60000;
-
-  color: #fff !important;
-
-  border-radius:
-    8px
-    8px
-    0
-    0;
-
-  font-size: 20px;
-
-  font-weight: 900;
-}
-
-.detail-row {
+.rd-crimson-receipt .receipt-transaction dl {
   display: grid;
-
-  grid-template-columns:
-    185px
-    16px
-    minmax(0, 1fr);
-
-  column-gap: 7px;
-
-  align-items: start;
-
-  min-height: 37px;
-
-  padding:
-    6px
-    0;
-
-  border-bottom:
-    1px solid #e7e7e7;
-
-  font-size: 15px;
-
-  line-height: 1.35;
+  grid-template-columns: .82fr 1fr 1.22fr;
+  align-items: stretch;
 }
-
-.detail-row:last-child {
-  border-bottom: 0;
+.rd-crimson-receipt .receipt-transaction .receipt-detail {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 8px;
+  row-gap: 3px;
+  padding: 5px 12px;
+  border-left: 1px solid #e0a7b5;
+  min-width: 0;
 }
-
-.detail-row .row-value {
-  font-weight: 700;
+.rd-crimson-receipt .receipt-transaction .receipt-detail:first-child {
+  padding-left: 0;
+  border-left: 0;
 }
-
-/* =========================================================
-   PAYMENT TABLE
-========================================================= */
-
-.payment-table-container {
-  border:
-    1px solid #555;
-
-  border-top: 0;
-
-  border-radius:
-    0
-    0
-    6px
-    6px;
-
+.rd-crimson-receipt .receipt-transaction .receipt-detail:last-child { padding-right: 0; }
+.rd-crimson-receipt .receipt-transaction .receipt-detail dt::after {
+  content: ":";
+  margin-left: 4px;
+}
+.rd-crimson-receipt .receipt-transaction .receipt-detail dd {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+.rd-crimson-receipt .receipt-received {
+  display: grid;
+  grid-template-columns: minmax(0, .95fr) minmax(0, 1.05fr) minmax(0, 1.45fr);
+  align-items: center;
+  text-align: center;
+  gap: 0;
+  min-height: 68px;
+  border: 1px solid #b80f32;
+  border-radius: 8px;
+  background: #fff1f4;
+  padding: 12px 8px;
+  color: #890821;
+}
+.rd-crimson-receipt .receipt-received-label {
+  font: 700 18px/1.25 Georgia, "Times New Roman", serif;
+  padding: 0 9px;
+}
+.rd-crimson-receipt .receipt-received-number {
+  border-left: 1px solid #d96880;
+  border-right: 1px solid #d96880;
+  padding: 0 10px;
+  color: #82071e;
+  font: 700 30px/1.12 Georgia, "Times New Roman", serif;
+  overflow-wrap: anywhere;
+}
+.rd-crimson-receipt .receipt-received-words {
+  font: italic 13px/1.35 Georgia, "Times New Roman", serif;
+  padding: 0 12px;
+  color: #33282b;
+  overflow-wrap: anywhere;
+}
+.rd-crimson-receipt .receipt-table-wrap {
+  border: 1px solid #bfb4b7;
+  border-radius: 6px;
   overflow: hidden;
 }
-
-.payment-table {
-  width: 100%;
-
-  border-collapse: collapse;
-
+.rd-crimson-receipt .payment-table {
   table-layout: fixed;
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  color: #292326;
 }
-
-.payment-table .col-sno {
-  width: 14%;
+.rd-crimson-receipt .receipt-col-number { width: 12%; }
+.rd-crimson-receipt .receipt-col-particulars { width: 51%; }
+.rd-crimson-receipt .receipt-col-amount { width: 37%; }
+.rd-crimson-receipt .payment-table th {
+  background: #ad0929;
+  color: #fff;
+  font-weight: 700;
+  text-align: center;
+  padding: 9px 12px;
+  font-size: 13px;
 }
-
-.payment-table .col-particulars {
-  width: 56%;
+.rd-crimson-receipt .payment-table td {
+  padding: 8px 12px;
+  border-top: 1px solid #d2c5c8;
+  border-right: 1px solid #d2c5c8;
+  text-align: center;
+  overflow-wrap: anywhere;
+  vertical-align: middle;
 }
-
-.payment-table .col-amount {
-  width: 30%;
-}
-
-.payment-table th,
-.payment-table td {
-  border:
-    1px solid #aaa;
-
+.rd-crimson-receipt .payment-table td:last-child,
+.rd-crimson-receipt .payment-table th:last-child { border-right: 0; }
+.rd-crimson-receipt .payment-table td:nth-child(2) { text-align: left; }
+.rd-crimson-receipt .payment-table td:last-child { font-variant-numeric: tabular-nums; }
+.rd-crimson-receipt .receipt-current-label {
+  display: inline-block;
+  font: 700 9px/1.2 Arial, Helvetica, sans-serif;
+  text-transform: uppercase;
+  color: #a10827;
+  background: #f9e0e6;
+  border-radius: 3px;
+  padding: 2px 4px;
+  margin-left: 7px;
   vertical-align: middle;
 }
 
-.payment-table th {
-  height: 47px;
-
-  padding:
-    7px
-    10px;
-
-  background: #222 !important;
-
-  color: #fff !important;
-
-  text-align: center;
-
-  font-size: 16px;
-
-  font-weight: 900;
+/* Exactly like the selected reference: balance at left, declaration at right. */
+.rd-crimson-receipt .receipt-bottom-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: stretch;
+  gap: 24px;
+  flex: 0 0 auto;
 }
-
-.payment-table td {
-  min-height: 41px;
-
-  padding:
-    7px
-    12px;
-
-  background: #fff !important;
-
-  color: #111 !important;
-
-  text-align: center;
-
-  font-size: 15px;
-
-  line-height: 1.3;
-
+.rd-crimson-receipt .receipt-balance-section,
+.rd-crimson-receipt .receipt-declaration-section { min-width: 0; }
+.rd-crimson-receipt .receipt-summary-list {
+  border: 1px solid #c8b8bd;
+  border-radius: 6px;
+  overflow: hidden;
+}
+.rd-crimson-receipt .receipt-amount-row {
+  display: grid;
+  grid-template-columns: minmax(0,1.15fr) minmax(0, .85fr);
+  font-size: 13px;
+  line-height: 1.4;
+  min-height: 32px;
+  border-bottom: 1px solid #d1c3c7;
+}
+.rd-crimson-receipt .receipt-amount-row:last-child { border-bottom: 0; }
+.rd-crimson-receipt .receipt-amount-row dt {
+  padding: 6px 9px;
   overflow-wrap: anywhere;
 }
-
-.payment-table .amount-value {
+.rd-crimson-receipt .receipt-amount-row dd {
+  border-left: 1px solid #d1c3c7;
+  padding: 6px 9px;
   text-align: right;
-
-  padding-right: 22px;
-
-  white-space: nowrap;
-
-  font-weight: 900;
+  overflow-wrap: anywhere;
 }
-
-.payment-table .total-row td {
-  height: 47px;
-
-  background:
-    #f7d2d2 !important;
-
-  color: #111 !important;
-
-  font-size: 17px;
-
-  font-weight: 900;
+.rd-crimson-receipt .receipt-total-paid {
+  background: #f8c8d2;
+  color: #82071e;
+  font-weight: 700;
 }
-
-.payment-table
-.total-row
-td:first-child {
-  text-align: right;
-
-  padding-right: 22px;
-}
-
-.no-payment {
-  padding: 18px !important;
-
-  font-weight: 600 !important;
-}
-
-/* =========================================================
-   AMOUNT WORDS
-========================================================= */
-
-.compact-section {
-  margin-bottom: 15px;
-}
-
-.words-value {
-  min-height: 55px;
-
-  padding:
-    12px
-    16px;
-
-  border:
-    1px solid #efbebe;
-
-  border-top: 0;
-
-  border-radius:
-    0
-    0
-    6px
-    6px;
-
-  background: #ffe0e0;
-
-  color: #111 !important;
-
-  font-size: 15px;
-
-  font-weight: 600;
-
-  line-height: 1.4;
-}
-
-/* =========================================================
-   DECLARATION
-========================================================= */
-
-.declaration {
-  margin:
-    0
-    42px
-    8px;
-
-  padding:
-    11px
-    14px;
-
-  border-left:
-    4px solid #e60000;
-
-  background: #fff5f5;
-
-  color: #111;
-}
-
-.declaration strong {
-  display: block;
-
-  margin-bottom: 4px;
-
-  color: #111 !important;
-
-  font-size: 14px;
-}
-
-.declaration p {
-  margin: 0;
-
-  color: #111 !important;
-
-  font-size: 10px;
-
-  line-height: 1.5;
-}
-
-/* =========================================================
-   SIGNATURE
-========================================================= */
-
-.signature-area {
-  min-height: 145px;
-
-  padding:
-    12px
-    50px
-    15px;
-
-  display: flex;
-
-  align-items: flex-end;
-
-  justify-content: space-between;
-
-  gap: 40px;
-
+.rd-crimson-receipt .receipt-balance {
+  font-weight: 700;
+  color: #160f12;
   background: #fff;
 }
-
-.thank-you-script {
-  color: #e60000;
-
-  font-family:
-    "Pacifico",
-    "Brush Script MT",
-    cursive;
-
-  font-size: 50px;
-
-  line-height: 1;
+.rd-crimson-receipt .receipt-declaration-section {
+  min-height: 0;
+  border-left: 1px solid #dba9b5;
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
 }
-
-.thank-you-sub {
-  margin:
-    6px
-    0
-    0
-    10px;
-
-  color: #111;
-
-  font-size: 14px;
+.rd-crimson-receipt .receipt-declaration {
+  text-align: left;
+  font: 13px/1.55 Arial, Helvetica, sans-serif;
+  overflow-wrap: anywhere;
 }
-
-.authorized {
-  width: 280px;
-
-  flex:
-    0 0 280px;
-
+.rd-crimson-receipt .receipt-authorized {
+  margin-top: auto;
+  padding-top: 40px;
   text-align: center;
 }
-
-.signature-script {
-  height: 50px;
-
-  color: #111;
-
-  font-family:
-    "Brush Script MT",
-    "Segoe Script",
-    cursive;
-
-  font-size: 38px;
-
-  font-style: italic;
-
-  line-height: 1.1;
+.rd-crimson-receipt .receipt-signature-line {
+  border-top: 1px solid #9e1833;
+  width: 90%;
+  margin: 0 auto 6px;
+}
+.rd-crimson-receipt .receipt-authorized strong,
+.rd-crimson-receipt .receipt-authorized span { display: block; font-size: 12px; color: #2b2225; }
+.rd-crimson-receipt .receipt-authorized span { font-size: 10px; margin-top: 2px; }
+.rd-crimson-receipt .receipt-footer {
+  height: 32px;
+  min-height: 32px;
+  background: linear-gradient(145deg, #82071f 0%, #a60928 87%, #f29aad 87.2%, #f29aad 89%, #ce2344 89.2%, #bd0d30 100%);
+  border-top: 2px solid #e87c91;
 }
 
-.signature-line {
-  width: 240px;
-
-  margin:
-    0
-    auto
-    6px;
-
-  border-top:
-    1px solid #111;
-}
-
-.authorized-title {
-  color: #111;
-
-  font-size: 14px;
-}
-
-.authorized-company {
-  margin-top: 2px;
-
-  color: #111;
-
-  font-size: 15px;
-
-  font-weight: 800;
-}
-
-/* =========================================================
-   FOOTER
-========================================================= */
-
-.receipt-footer {
-  min-height: 70px;
-
-  padding:
-    9px
-    32px;
-
-  display: flex;
-
-  align-items: center;
-
-  justify-content: space-between;
-
-  gap: 20px;
-
-  background: #202020;
-
+.receipt-empty { display: grid; place-items: center; }
+.receipt-empty .receipt-empty-card {
+  background: #1b2a3a;
   color: #fff;
-
-  border-top:
-    5px solid #e60000;
-}
-
-.footer-left {
-  display: flex;
-
-  align-items: center;
-
-  flex-wrap: wrap;
-
-  gap: 8px;
-
-  color: #fff;
-
-  font-size: 12px;
-}
-
-.footer-left i {
-  color: #ddd;
-
-  font-style: normal;
-}
-
-.footer-right {
-  display: flex;
-
-  align-items: center;
-
-  gap: 7px;
-
-  color: #fff;
-
-  font-size: 11px;
-
-  line-height: 1.2;
-
-  white-space: nowrap;
-}
-
-.footer-right b {
-  color: #e60000;
-
-  font-size: 50px;
-
-  line-height: .7;
-
-  transform: rotate(20deg);
-}
-
-.receipt-bottom-border {
-  height: 5px;
-
-  background: #fff;
-
-  border-top:
-    1px solid #ccc;
-}
-
-/* =========================================================
-   EMPTY
-========================================================= */
-
-.receipt-empty {
-  min-height: 100vh;
-
-  display: grid;
-
-  place-items: center;
-
-  background: #07111f;
-}
-
-.receipt-empty-card {
-  padding: 30px;
-
-  background: #fff;
-
-  border-radius: 8px;
-
+  width: min(100%, 445px);
+  padding: 30px 24px;
   text-align: center;
+  border: 1px solid #6a4250;
+  border-radius: 12px;
 }
+.receipt-empty .receipt-empty-card h2 { color: #ffc0cb; margin: 0 0 12px; }
+.receipt-empty .receipt-empty-card p { color: #d8e2ed; line-height: 1.6; margin: 0 0 20px; }
 
-/* =========================================================
-   PRINT
-========================================================= */
-
-.receipt-paper,
-.receipt-header,
-.receipt-header::before,
-.receipt-header::after,
-.reference-center,
-.section-title,
-.main-title,
-.payment-table th,
-.payment-table .total-row td,
-.receipt-footer {
-  -webkit-print-color-adjust: exact !important;
-  print-color-adjust: exact !important;
+@media screen and (max-width: 830px) {
+  .receipt-page.rd-crimson-receipt { padding: 12px 10px 25px; }
+  .rd-crimson-receipt .receipt-actions { justify-content: flex-start; }
+  .rd-crimson-receipt .receipt-actions button { font-size: 12px; min-height: 37px; padding: 9px 11px; }
+  .rd-crimson-receipt .receipt-paper { margin-left: 0; margin-right: 0; }
 }
 
 @media print {
+  @page { size: A4 portrait; margin: 0; }
 
-  @page {
-    size: A4 portrait;
-    margin: 0;
-  }
-
-  html,
-  body {
-    background: #fff !important;
-
-    -webkit-print-color-adjust:
-      exact !important;
-
-    print-color-adjust:
-      exact !important;
-  }
-
-  .receipt-page {
+  html:has(.rd-crimson-receipt),
+  body:has(.rd-crimson-receipt),
+  #root:has(.rd-crimson-receipt) {
+    margin: 0 !important;
     padding: 0 !important;
-
-    display: block !important;
+    width: 210mm !important;
+    min-height: 0 !important;
+    background: #fff !important;
   }
-
-  .receipt-actions {
-    display: none !important;
+  .receipt-page.rd-crimson-receipt {
+    width: 210mm !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #fff !important;
   }
-
-  .receipt-paper {
-    width: 100% !important;
-
-    border: 0 !important;
-
+  .rd-crimson-receipt .receipt-actions,
+  .rd-crimson-receipt .receipt-action-error { display: none !important; }
+  .rd-crimson-receipt .receipt-paper-scroll {
+    width: 210mm !important;
+    max-width: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    overflow: visible !important;
+  }
+  .rd-crimson-receipt .receipt-paper {
+    width: 210mm !important;
+    min-width: 0 !important;
+    min-height: 296.5mm !important;
     box-shadow: none !important;
+    margin: 0 !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
   }
-
-  .receipt-header,
-  .meta-grid,
-  .receipt-section,
-  .declaration,
-  .signature-area,
-  .receipt-footer {
-    break-inside: avoid;
-
-    page-break-inside: avoid;
-  }
-
-  .payment-table tr {
-    break-inside: avoid;
-
-    page-break-inside: avoid;
-  }
-}
-
-/* =========================================================
-   TABLET
-========================================================= */
-
-@media (max-width: 1000px) {
-
-  .receipt-header {
-    height: 175px;
-    min-height: 175px;
-
-    grid-template-columns:
-      35%
-      30%
-      35%;
-  }
-
-  .reference-center,
-  .reference-side {
-    height: 175px;
-  }
-
-  .reference-side-left {
-    padding-left: 28px;
-    padding-right: 40px;
-  }
-
-  .reference-side-right {
-    padding-left: 40px;
-    padding-right: 28px;
-  }
-
-  .reference-slogan {
-    font-size: 11px;
-  }
-
-  .reference-quote {
-    font-size: 38px;
-  }
-
-  .reference-features {
-    gap: 12px;
-  }
-
-  .reference-feature-circle {
-    width: 40px;
-    height: 40px;
-    flex-basis: 40px;
-  }
-
-  .reference-feature > span:last-child {
-    font-size: 9px;
-  }
-
-  .receipt-logo {
-    width: 270px;
-    height: 95px;
-  }
-
-  .logo-tagline {
-    font-size: 10px;
-  }
-
-  .main-title {
-    font-size: 30px;
-  }
-}
-
-/* =========================================================
-   MOBILE
-========================================================= */
-
-@media (max-width: 700px) {
-
-  .receipt-page {
-    padding: 8px;
-  }
-
-  .receipt-actions {
-    flex-direction: column;
-  }
-
-  .download-btn,
-  .whatsapp-btn {
-    width: 100%;
-  }
-
-  .receipt-header {
-    height: 220px;
-    min-height: 220px;
-
-    grid-template-columns: 1fr;
-
-    grid-template-rows:
-      125px
-      47px
-      48px;
-  }
-
-  .receipt-header::before {
-    width: 100%;
-    height: 47px;
-
-    top: 125px;
-
-    clip-path:
-      polygon(
-        0 0,
-        100% 0,
-        96% 100%,
-        0 100%
-      );
-  }
-
-  .receipt-header::after {
-    width: 100%;
-    height: 48px;
-
-    top: 172px;
-
-    clip-path:
-      polygon(
-        4% 0,
-        100% 0,
-        100% 100%,
-        0 100%
-      );
-  }
-
-  .reference-center {
-    grid-column: 1;
-    grid-row: 1;
-
-    height: 125px;
-  }
-
-  .reference-center::before,
-  .reference-center::after {
-    width: 14px;
-  }
-
-  .reference-side {
-    height: 47px;
-
-    flex-direction: row;
-
-    align-items: center;
-    justify-content: center;
-
-    gap: 10px;
-
-    padding: 0 12px;
-
-    text-align: center;
-  }
-
-  .reference-side-left {
-    grid-column: 1;
-    grid-row: 2;
-  }
-
-  .reference-side-right {
-    grid-column: 1;
-    grid-row: 3;
-
-    align-items: center;
-  }
-
-  .reference-quote,
-  .reference-line,
-  .reference-features {
-    display: none;
-  }
-
-  .reference-slogan {
-    font-size: 8px;
-    line-height: 1.2;
-  }
-
-  .logo-holder {
-    height: 78px;
-  }
-
-  .receipt-logo {
-    width: 245px;
-    height: 75px;
-    max-width: 88%;
-  }
-
-  .logo-tagline {
-    font-size: 8px;
-    gap: 6px;
-  }
-
-  .logo-tagline span {
-    width: 18px;
-    height: 1px;
-  }
-
-  .title-wrap {
-    margin:
-      10px
-      12px
-      13px;
-  }
-
-  .main-title {
-    min-height: 52px;
-
-    padding:
-      8px
-      10px;
-
-    font-size: 22px;
-
-    gap: 7px;
-  }
-
-  .title-chevron {
-    font-size: 42px;
-  }
-
-  .title-subline {
-    font-size: 7px;
-
-    letter-spacing: 2px;
-  }
-
-  .meta-grid {
-    margin:
-      0
-      12px
-      13px;
-
-    grid-template-columns: 1fr;
-
-    column-gap: 0;
-  }
-
-  .meta-row {
-    grid-template-columns:
-      110px
-      12px
-      minmax(0, 1fr);
-
-    min-height: 31px;
-
-    font-size: 12px;
-  }
-
-  .receipt-section,
-  .declaration {
-    margin-left: 12px;
-    margin-right: 12px;
-  }
-
-  .section-title {
-    min-height: 39px;
-
-    padding:
-      7px
-      12px;
-
-    font-size: 16px;
-  }
-
-  .detail-row {
-    grid-template-columns:
-      120px
-      12px
-      minmax(0, 1fr);
-
-    min-height: 31px;
-
-    font-size: 12px;
-  }
-
-  .payment-table th,
-  .payment-table td {
-    font-size: 10px;
-
-    padding:
-      7px
-      5px;
-  }
-
-  .payment-table .amount-value {
-    padding-right: 7px;
-  }
-
-  .payment-table .total-row td {
-    font-size: 12px;
-  }
-
-  .words-value {
-    font-size: 12px;
-  }
-
-  .signature-area {
-    min-height: 125px;
-
-    padding:
-      8px
-      18px
-      14px;
-
-    gap: 15px;
-  }
-
-  .thank-you-script {
-    font-size: 36px;
-  }
-
-  .thank-you-sub {
-    font-size: 10px;
-  }
-
-  .authorized {
-    width: 170px;
-
-    flex-basis: 170px;
-  }
-
-  .signature-script {
-    font-size: 27px;
-  }
-
-  .signature-line {
-    width: 150px;
-  }
-
-  .authorized-title,
-  .authorized-company {
-    font-size: 10px;
-  }
-
-  .receipt-footer {
-    padding:
-      9px
-      12px;
-  }
-
-  .footer-left {
-    font-size: 8px;
-    gap: 5px;
-  }
-
-  .footer-right {
-    font-size: 7px;
-  }
-}
-/* =========================================================
-   FINAL HEADER — DO NOT CHANGE HEIGHT
-========================================================= */
-
-.receipt-header {
-  position: relative;
-  width: 100%;
-  height: 245px;
-  min-height: 245px;
-
-  display: grid;
-  grid-template-columns: 30% 40% 30%;
-
-  background: #fff;
-  overflow: hidden;
-
-  border-bottom: 3px solid #f00000;
-}
-
-.receipt-header::before {
-  content: "";
-
-  position: absolute;
-  left: 0;
-  top: 0;
-
-  width: 36%;
-  height: 100%;
-
-  background: #111;
-
-  clip-path: polygon(
-    0 0,
-    82% 0,
-    100% 100%,
-    0 100%
-  );
-
-  z-index: 1;
-}
-
-.receipt-header::after {
-  content: "";
-
-  position: absolute;
-  right: 0;
-  top: 0;
-
-  width: 36%;
-  height: 100%;
-
-  background: #111;
-
-  clip-path: polygon(
-    18% 0,
-    100% 0,
-    100% 100%,
-    0 100%
-  );
-
-  z-index: 1;
-}
-
-/* =========================================================
-   LEFT / RIGHT
-========================================================= */
-
-.reference-side {
-  position: relative;
-
-  height: 245px;
-
-  display: flex;
-  flex-direction: column;
-
-  justify-content: center;
-
-  color: #fff;
-
-  z-index: 10;
-}
-
-.reference-side-left {
-  grid-column: 1;
-
-  padding-left: 35px;
-  padding-right: 25px;
-
-  text-align: left;
-}
-
-.reference-side-right {
-  grid-column: 3;
-
-  padding-left: 25px;
-  padding-right: 35px;
-
-  text-align: right;
-
-  align-items: flex-end;
-}
-
-.reference-quote {
-  color: #ff0000;
-
-  font-family:
-    Georgia,
-    "Times New Roman",
-    serif;
-
-  font-size: 58px;
-
-  font-weight: 900;
-
-  line-height: .3;
-
-  margin-bottom: 17px;
-}
-
-.reference-slogan {
-  color: #fff;
-
-  font-family:
-    Arial,
-    Helvetica,
-    sans-serif;
-
-  font-size: 17px;
-
-  line-height: 1.2;
-
-  font-weight: 900;
-}
-
-.reference-slogan span {
-  color: #ff0000;
-}
-
-.reference-line {
-  width: 82px;
-  height: 5px;
-
-  margin-top: 15px;
-
-  background: #ff0000;
-}
-
-.reference-line-right {
-  align-self: flex-end;
-}
-
-/* =========================================================
-   FEATURES
-========================================================= */
-
-.reference-features {
-  display: flex;
-
-  align-items: center;
-
-  gap: 13px;
-
-  margin-top: 19px;
-}
-
-.reference-features-right {
-  justify-content: flex-end;
-}
-
-.reference-feature {
-  display: flex;
-
-  align-items: center;
-
-  gap: 8px;
-}
-
-.reference-feature-circle {
-  width: 49px;
-  height: 49px;
-
-  flex: 0 0 49px;
-
-  display: flex;
-
-  align-items: center;
-  justify-content: center;
-
-  border: 3px solid #f4c400;
-
-  border-radius: 50%;
-
-  color: #f4c400;
-}
-
-.feature-svg {
-  width: 25px;
-  height: 25px;
-
-  fill: none;
-
-  stroke: currentColor;
-
-  stroke-width: 2.2;
-
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.reference-feature > span:last-child {
-  color: #fff;
-
-  font-family:
-    Arial,
-    Helvetica,
-    sans-serif;
-
-  font-size: 12px;
-
-  line-height: 1.1;
-
-  font-weight: 900;
-
-  white-space: nowrap;
-}
-
-.reference-feature-divider {
-  width: 2px;
-  height: 55px;
-
-  background:
-    rgba(255,255,255,.6);
-}
-
-/* =========================================================
-   CENTER
-========================================================= */
-
-.reference-center {
-  position: relative;
-
-  grid-column: 2;
-
-  width: 100%;
-  height: 245px;
-
-  display: flex;
-
-  flex-direction: column;
-
-  align-items: center;
-  justify-content: center;
-
-  background: #fff;
-
-  z-index: 5;
-}
-
-.reference-center::before {
-  content: "";
-
-  position: absolute;
-
-  left: -1px;
-  top: 0;
-
-  width: 28px;
-  height: 100%;
-
-  background: #ff0000;
-
-  clip-path: polygon(
-    0 0,
-    100% 0,
-    100% 100%,
-    58% 100%
-  );
-
-  z-index: 2;
-}
-
-.reference-center::after {
-  content: "";
-
-  position: absolute;
-
-  right: -1px;
-  top: 0;
-
-  width: 28px;
-  height: 100%;
-
-  background: #ff0000;
-
-  clip-path: polygon(
-    0 0,
-    42% 0,
-    100% 100%,
-    0 100%
-  );
-
-  z-index: 2;
-}
-
-/* =========================================================
-   LOGO — SLIGHTLY BIGGER
-========================================================= */
-
-.logo-holder {
-  position: relative;
-
-  z-index: 10;
-
-  width: 100%;
-  height: 165px;
-
-  display: flex;
-
-  align-items: center;
-  justify-content: center;
-
-  overflow: hidden;
-
-  transform: translateY(-5px);
-}
-
-.receipt-logo {
-  display: block;
-
-  width: 520px;
-  height: 215px;
-
-  max-width: none;
-
-  object-fit: contain;
-  object-position: center;
-
-  margin: 0;
-  padding: 0;
-
-  border: 0;
-  outline: 0;
-
-  background: #fff;
-
-  transform: none;
-
-  position: relative;
-  z-index: 11;
-}
-
-/* =========================================================
-   TAGLINE
-========================================================= */
-
-.logo-tagline {
-  position: relative;
-
-  z-index: 12;
-
-  display: flex;
-
-  align-items: center;
-  justify-content: center;
-
-  gap: 13px;
-
-  margin-top: -7px;
-
-  color: #111;
-
-  font-family:
-    Arial,
-    Helvetica,
-    sans-serif;
-
-  font-size: 13px;
-
-  font-weight: 800;
-
-  white-space: nowrap;
-}
-
-.logo-tagline span {
-  display: block;
-
-  width: 45px;
-  height: 2px;
-
-  background: #ff0000;
+  .rd-crimson-receipt .receipt-header,
+  .rd-crimson-receipt .receipt-heading,
+  .rd-crimson-receipt .receipt-party-grid,
+  .rd-crimson-receipt .receipt-transaction,
+  .rd-crimson-receipt .receipt-received,
+  .rd-crimson-receipt .payment-table tr,
+  .rd-crimson-receipt .receipt-bottom-grid,
+  .rd-crimson-receipt .receipt-footer { break-inside: avoid; }
+  .rd-crimson-receipt .payment-table thead { display: table-header-group; }
 }

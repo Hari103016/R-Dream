@@ -23,6 +23,8 @@ import {
   Globe,
 } from "lucide-react";
 
+import { supabase } from "../services/supabase";
+import { getPendingBookingRequestCount } from "../services/bookingRequestService";
 import "./Sidebar.css";
 
 /* MAIN NAVIGATION */
@@ -134,6 +136,117 @@ export default function Sidebar() {
   const [showMore, setShowMore] = useState(false);
   const [showBookings, setShowBookings] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [pendingSiteVisits, setPendingSiteVisits] = useState(null);
+  const [pendingBookings, setPendingBookings] = useState(null);
+
+  /* PENDING SITE VISIT REQUEST COUNT */
+  useEffect(() => {
+    let disposed = false;
+    let sequence = 0;
+
+    async function refreshSiteVisitCount() {
+      const current = ++sequence;
+      try {
+        const { count, error } = await supabase
+          .from("site_visit_requests")
+          .select("id", { count: "exact", head: true })
+          .eq("status", "pending");
+
+        if (disposed || current !== sequence) return;
+        if (error) throw error;
+        setPendingSiteVisits(count ?? 0);
+      } catch (error) {
+        if (!disposed && current === sequence) {
+          console.warn("Site visit counter:", error.message);
+        }
+      }
+    }
+
+    function refreshIfVisible() {
+      if (document.visibilityState === "visible") {
+        void refreshSiteVisitCount();
+      }
+    }
+
+    void refreshSiteVisitCount();
+
+    const channel = supabase
+      .channel("rd-site-visits-badge-" + crypto.randomUUID())
+      .on("postgres_changes", {
+        event: "INSERT",
+        schema: "public",
+        table: "notifications",
+        filter: "type=eq.site_visit",
+      }, refreshIfVisible)
+      .subscribe(status => {
+        if (status === "SUBSCRIBED") refreshIfVisible();
+      });
+
+    // Covers changes from other browsers and missed realtime messages.
+    const timer = window.setInterval(refreshIfVisible, 15000);
+    window.addEventListener("rd-site-visits-changed", refreshSiteVisitCount);
+    window.addEventListener("focus", refreshIfVisible);
+    document.addEventListener("visibilitychange", refreshIfVisible);
+
+    return () => {
+      disposed = true;
+      window.clearInterval(timer);
+      window.removeEventListener("rd-site-visits-changed", refreshSiteVisitCount);
+      window.removeEventListener("focus", refreshIfVisible);
+      document.removeEventListener("visibilitychange", refreshIfVisible);
+      void supabase.removeChannel(channel);
+    };
+  }, []);
+
+  /* PENDING BOOKING REQUEST COUNT */
+  useEffect(() => {
+    let disposed = false;
+    let sequence = 0;
+
+    async function refreshBookingCount() {
+      const current = ++sequence;
+      try {
+        const count = await getPendingBookingRequestCount();
+        if (!disposed && current === sequence) setPendingBookings(count);
+      } catch (error) {
+        if (!disposed && current === sequence) {
+          console.warn("Booking request counter:", error.message);
+        }
+      }
+    }
+
+    function refreshIfVisible() {
+      if (document.visibilityState === "visible") void refreshBookingCount();
+    }
+
+    void refreshBookingCount();
+
+    const channel = supabase
+      .channel("rd-booking-requests-badge-" + crypto.randomUUID())
+      .on("postgres_changes", {
+        event: "INSERT",
+        schema: "public",
+        table: "notifications",
+        filter: "type=eq.booking",
+      }, refreshIfVisible)
+      .subscribe(status => {
+        if (status === "SUBSCRIBED") refreshIfVisible();
+      });
+
+    const timer = window.setInterval(refreshIfVisible, 15000);
+    window.addEventListener("rd-booking-requests-changed", refreshBookingCount);
+    window.addEventListener("focus", refreshIfVisible);
+    document.addEventListener("visibilitychange", refreshIfVisible);
+
+    return () => {
+      disposed = true;
+      window.clearInterval(timer);
+      window.removeEventListener("rd-booking-requests-changed", refreshBookingCount);
+      window.removeEventListener("focus", refreshIfVisible);
+      document.removeEventListener("visibilitychange", refreshIfVisible);
+      void supabase.removeChannel(channel);
+    };
+  }, []);
 
   /* CLOSE ALL MENUS */
 
@@ -248,6 +361,35 @@ export default function Sidebar() {
         : "Admin Workspace"
     );
 
+  function renderBookingBadge() {
+    if (!(pendingBookings > 0)) return null;
+    return (
+      <span
+        aria-label={`${pendingBookings} pending booking requests`}
+        title={`${pendingBookings} pending booking requests`}
+        style={{
+          display: "inline-flex",
+          alignItems: "center",
+          justifyContent: "center",
+          flexShrink: 0,
+          minWidth: 21,
+          height: 21,
+          padding: "0 6px",
+          borderRadius: 999,
+          background: "#dc2626",
+          color: "#fff",
+          fontSize: 11,
+          fontWeight: 800,
+          lineHeight: 1,
+          fontVariantNumeric: "tabular-nums",
+          boxSizing: "border-box",
+        }}
+      >
+        {pendingBookings}
+      </span>
+    );
+  }
+
   /* RENDER NAVIGATION LINK */
 
   function renderLink(item) {
@@ -267,6 +409,32 @@ export default function Sidebar() {
         <Icon size={18} strokeWidth={1.9} />
 
         <span>{item.name}</span>
+        {item.path === "/booking-requests" && renderBookingBadge()}
+        {item.path === "/site-visits" && pendingSiteVisits > 0 && (
+          <span
+            aria-label={`${pendingSiteVisits} pending site visit requests`}
+            title={`${pendingSiteVisits} pending site visit requests`}
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              justifyContent: "center",
+              flexShrink: 0,
+              minWidth: 21,
+              height: 21,
+              padding: "0 6px",
+              borderRadius: 999,
+              background: "#dc2626",
+              color: "#fff",
+              fontSize: 11,
+              fontWeight: 800,
+              lineHeight: 1,
+              fontVariantNumeric: "tabular-nums",
+              boxSizing: "border-box",
+            }}
+          >
+            {pendingSiteVisits}
+          </span>
+        )}
       </Link>
     );
   }
@@ -300,6 +468,7 @@ export default function Sidebar() {
           />
 
           <span>Bookings</span>
+          {renderBookingBadge()}
 
           <ChevronDown
             size={13}
