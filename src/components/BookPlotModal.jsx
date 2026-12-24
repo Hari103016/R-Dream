@@ -12,6 +12,7 @@ import {
 import { toast } from "react-toastify";
 import { supabase } from "../services/supabase";
 import BookingSuccessPopup from "./BookingSuccessPopup";
+import { bookPlotsWithReservation } from "../services/plotReservationService";
 import "./BookPlotModal.css";
 
 const money = (value) =>
@@ -45,6 +46,7 @@ const preparePlot = (plot) => ({
 export default function BookPlotModal({
   plot,
   selectedPlots = [],
+  reservation = null,
   onClose
 }) {
 
@@ -66,7 +68,15 @@ export default function BookPlotModal({
 
   const [type, setType] = useState("new");
   const [cid, setCid] = useState("");
-  const [person, setPerson] = useState(emptyCustomer);
+  const [person, setPerson] = useState(() => reservation
+    ? {...emptyCustomer, name: reservation.customer_name || "", mobile: reservation.mobile || ""}
+    : {...emptyCustomer});
+  const [reservationNow, setReservationNow] = useState(Date.now());
+  useEffect(() => {
+    if (!reservation) return;
+    const timer = window.setInterval(() => setReservationNow(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, [reservation]);
 
   const [date, setDate] = useState(today);
   const [status, setStatus] = useState("Booked");
@@ -220,7 +230,9 @@ export default function BookPlotModal({
               customer.alternate_mobile || "",
             email: customer.email || ""
           }
-        : { ...emptyCustomer }
+        : reservation
+          ? {...emptyCustomer, name: reservation.customer_name || "", mobile: reservation.mobile || ""}
+          : { ...emptyCustomer }
     );
   }
 
@@ -349,6 +361,16 @@ export default function BookPlotModal({
 
   async function saveBooking() {
     if (busy) return;
+    if (reservation) {
+      if (Date.parse(reservation.expires_at) <= Date.now()) {
+        toast.error("This reservation has expired. Return to Plots and refresh.");
+        return;
+      }
+      if (rows.length !== 1 || String(rows[0].id) !== String(reservation.plot_id) || person.mobile !== reservation.mobile) {
+        toast.error("Reserved plots must be booked for the same reserved mobile number.");
+        return;
+      }
+    }
 
     if (!ready) {
       toast.error("Booking details are not loaded");
@@ -436,10 +458,7 @@ export default function BookPlotModal({
     setBusy(true);
 
     try {
-      const { error } = await supabase.rpc(
-        "admin_book_plots_full",
-        {
-          p_data: {
+      await bookPlotsWithReservation({
             plots: rows.map((item) => ({
               id: item.id,
               plot_size: Number(item.plot_size),
@@ -465,11 +484,8 @@ export default function BookPlotModal({
             registration_amount: registration,
             total_amount: total,
             advance: advanceAmount
-          }
-        }
+          }, reservation?.id || null
       );
-
-      if (error) throw error;
 
       setSuccess(true);
 
@@ -532,7 +548,7 @@ export default function BookPlotModal({
             </h2>
 
             <p>
-              Register a booking and record payment details
+              {reservation ? "Convert reservation into a confirmed booking" : "Register a booking and record payment details"}
             </p>
           </div>
 
@@ -552,6 +568,12 @@ export default function BookPlotModal({
         <div className="qb-body">
 
           <fieldset disabled={busy}>
+            {reservation && <div className="qb-reservation-banner" role="status">
+              <CalendarDays size={18}/>
+              <div><strong>{Date.parse(reservation.expires_at) <= reservationNow ? "Reservation expired — cannot confirm" : "Reserved for " + reservation.customer_name}</strong>
+                <span>Expires: {new Date(reservation.expires_at).toLocaleString("en-IN", {timeZone:"Asia/Kolkata"})} IST. Booking will consume this reservation only after successful confirmation.</span>
+              </div>
+            </div>}
 
             {/* PROPERTY DETAILS */}
 
@@ -570,6 +592,8 @@ export default function BookPlotModal({
                   onClick={() =>
                     setEditProperty(!editProperty)
                   }
+                  disabled={!!reservation}
+                  title={reservation ? "Reserved plot is fixed during conversion" : "Edit property"}
                 >
                   {editProperty
                     ? <CheckCircle2 size={15} />
@@ -1229,7 +1253,7 @@ export default function BookPlotModal({
           <button
             className="qb-confirm"
             onClick={saveBooking}
-            disabled={busy || !ready}
+            disabled={busy || !ready || (!!reservation && Date.parse(reservation.expires_at) <= reservationNow)}
           >
 
             <CheckCircle2 size={20} />

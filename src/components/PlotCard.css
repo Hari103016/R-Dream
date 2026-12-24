@@ -1051,3 +1051,11 @@ button:focus-visible {
     white-space: normal;
   }
 }
+/* R Dream - temporary reservation actions */
+.rd-royal-card .royal-status.reserved{background:#142e4b;border-color:#407db8;color:#94cfff}
+.rd-royal-card .royal-status.reserved .royal-status-dot{background:#5db6ff;box-shadow:0 0 8px #5db6ff77}
+.rd-royal-card .royal-reservation-summary{display:flex;align-items:center;gap:9px;margin:7px 0;padding:9px 10px;border:1px solid #365e87;background:#0f2942;border-radius:8px;color:#a7d6ff;min-width:0}
+.rd-royal-card .royal-reservation-summary div{display:grid;gap:3px;min-width:0}.rd-royal-card .royal-reservation-summary strong{font-size:12px;overflow-wrap:anywhere}.rd-royal-card .royal-reservation-summary small{font-size:11px;color:#c2daf0;font-variant-numeric:tabular-nums}
+.rd-royal-card .royal-actions.royal-reservation-actions{display:flex;margin-top:8px}
+.rd-royal-card .royal-actions .royal-reserve-btn{flex:1;width:100%;border:1px solid #427db5;background:#163858;color:#b8deff}
+.rd-royal-card .royal-reserve-btn:hover{background:#204f78;color:#e6f3ff}

@@ -1321,3 +1321,9 @@
     font-size: 14px;
   }
 }
+
+/* Reservation conversion */
+.qb-reservation-banner{display:flex;gap:10px;align-items:flex-start;margin-bottom:12px;border:1px solid #3e79aa;background:#112d46;color:#bcdfff;border-radius:10px;padding:12px}
+.qb-reservation-banner div{display:grid;gap:4px}
+.qb-reservation-banner strong{font-size:14px}
+.qb-reservation-banner span{font-size:12px;color:#c4d9ec}

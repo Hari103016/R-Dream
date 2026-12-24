@@ -1242,3 +1242,65 @@
 .sv-tabs{display:flex;gap:10px;margin-bottom:12px;border-bottom:1px solid #263b50}.sv-tabs button{display:flex;align-items:center;gap:8px;padding:11px 18px;background:#0c1c2b;border:1px solid #304458;border-radius:9px 9px 0 0;color:#c7d5e3;font:inherit;font-size:13px;cursor:pointer}.sv-tabs button.active{border-color:#d9b66e;color:#f5d58b}.sv-tabs b{background:#eac775;color:#182331;border-radius:20px;padding:2px 8px}
 .site-visits-panel{border-radius:12px;background:#0b1b29;box-shadow:none}.site-visits-toolbar{min-height:0;padding:10px;gap:9px;flex-wrap:wrap}.site-visits-search input{height:40px}.site-visits-toolbar select,.site-visits-toolbar>input{height:40px;background:#0a1928;color:#e3eaf2;border:1px solid #304458;border-radius:8px;padding:0 12px;font:inherit;font-size:13px;color-scheme:dark}.site-visits-secondary{min-height:40px;font-size:13px;color:#f5d58b;border-color:#594e34}.sv-record-title{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:1px solid #25384a}.sv-record-title h2{font-size:19px;color:#f5d58b;margin:0}.sv-record-title p{font-size:12px;color:#9aafc2;margin:4px 0 0}.site-visits-table th{height:40px;color:#f5d58b;padding:0 12px}.site-visits-table td{height:58px;padding:7px 12px;font-size:13px}.site-visits-table{min-width:980px}.site-visitor-avatar{border-radius:50%;background:#164b91;color:#fff}.sv-actions{display:flex;gap:6px}.sv-edit,.site-delete-button{width:32px;height:32px;border-radius:7px}.sv-edit{display:grid;place-items:center;border:1px solid #28558a;background:#123c6c;color:#b9d9ff;cursor:pointer}.site-visits-empty{min-height:210px;padding:24px}.site-visits-modal{border-color:#8d7546;border-radius:15px}.site-visits-modal-kicker,.site-form-section-title,.site-form-field>span b{color:#f5d58b}.site-visits-modal-header{padding:16px 20px}.site-visits-form{padding:16px 20px}.site-form-grid{gap:12px}.site-form-field input,.site-form-field select{min-height:40px;color-scheme:dark}.site-form-field textarea{min-height:65px}.site-visits-modal-footer{margin-top:14px;padding-top:12px}
 @media(max-width:800px){.site-visits-page{padding:12px}.site-visits-hero{flex-wrap:wrap}.site-visits-hero-content{min-width:0}.site-visits-hero>.site-visits-primary{width:100%}.site-visits-toolbar{flex-direction:row}.site-visits-search{min-width:100%;flex-basis:100%}.site-visits-toolbar select,.site-visits-toolbar>input{flex:1;min-width:0}.sv-tabs button{padding:10px;font-size:12px}.site-visits-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.site-visit-stat{padding:10px;gap:8px}.site-visit-stat span{font-size:11px}.site-visits-hero h1{font-size:23px}}
+
+/* Pickup facility: scoped to the scheduling modal */
+.sv-pickup-box{grid-column:1/-1;min-width:0;border:1px solid #b38b43;border-radius:12px;padding:14px;background:linear-gradient(120deg,#1d251f,#0b1928)}
+.sv-pickup-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.sv-pickup-heading strong{display:flex;align-items:center;gap:8px;color:#f5d58b;font-size:15px}
+.sv-pickup-heading small,.sv-pickup-help{display:block;color:#a5b6c8;font-size:12px;margin-top:5px}
+.sv-pickup-choice{display:flex;gap:16px;align-items:center;color:#f5f7fa;font-size:13px;font-weight:700}
+.sv-pickup-choice label{display:flex;align-items:center;gap:6px;cursor:pointer}
+.sv-pickup-choice input{accent-color:#e9bd61;width:17px;height:17px;margin:0}
+.sv-pickup-fields{margin-top:14px}.sv-pickup-fields textarea{min-height:44px}.sv-pickup-fields select:focus,.sv-pickup-fields textarea:focus{border-color:#e9bd61;box-shadow:0 0 0 3px #e9bd611a}
+@media(max-width:600px){.sv-pickup-fields{grid-template-columns:1fr}.sv-pickup-box{padding:12px}}
+
+/* Compact schedule/edit dialog — does not affect the visits table. */
+.site-visits-modal-overlay { padding: 16px; backdrop-filter: blur(4px); }
+.site-visits-modal {
+  width: min(1050px, 100%); max-height: calc(100dvh - 32px);
+  box-sizing: border-box; display: flex; flex-direction: column;
+  overflow: hidden; background: #0d1c2c; border: 1px solid #a98a4e;
+}
+.site-visits-modal > .site-visits-modal-header { flex: 0 0 auto; padding: 13px 22px; align-items: center; }
+.site-visits-modal-header h2 { font-size: 23px; }
+.site-visits-modal-header p { margin-top: 4px; }
+.site-visits-modal > .site-visits-form {
+  display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0;
+  padding: 0; overflow: hidden;
+}
+.site-visits-form > .site-form-section-title { flex: 0 0 auto; margin: 0; padding: 12px 22px 7px; }
+.site-visits-form > .site-form-grid {
+  flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px 14px; padding: 3px 22px 14px; align-content: start;
+  scrollbar-width: thin; scrollbar-color: #42556c transparent;
+}
+.site-visits-form > .site-form-grid > .site-form-field:first-child { grid-column: auto; }
+.site-visits-form > .site-form-grid > .site-form-field:nth-child(7) { grid-column: span 2; }
+.site-visits-form > .site-form-grid > .site-form-field:nth-child(7) > small { font-size: 10px; line-height: 1.3; }
+.site-visits-modal .site-form-field { gap: 5px; }
+.site-visits-modal .site-form-field > span { font-size: 12px; }
+.site-visits-modal .site-form-field input,
+.site-visits-modal .site-form-field select,
+.site-visits-modal .site-form-field textarea { min-height: 37px; padding: 7px 11px; font-size: 13px; }
+.site-visits-modal .site-input-with-icon input { padding-left: 37px; }
+.site-visits-modal .site-form-field textarea { min-height: 52px; }
+.site-visits-modal .sv-pickup-box { padding: 10px 13px; }
+.site-visits-modal .sv-pickup-fields { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; margin-top: 9px; }
+.site-visits-modal .sv-pickup-fields textarea { min-height: 37px; height: 37px; }
+.site-visits-modal .sv-pickup-help { grid-column: 1/-1; }
+.site-visits-modal .site-visits-modal-footer { flex: 0 0 auto; margin: 0; padding: 11px 22px; background: #0d1c2c; }
+@media(max-width: 760px) {
+ .site-visits-form > .site-form-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+ .site-visits-form > .site-form-grid > .site-form-field:nth-child(7) { grid-column: 1/-1; }
+}
+@media(max-width: 520px) {
+ .site-visits-modal-overlay { padding: 8px; }
+ .site-visits-modal { max-height: calc(100dvh - 16px); }
+ .site-visits-form > .site-form-grid, .site-visits-modal .sv-pickup-fields { grid-template-columns: minmax(0,1fr); }
+ .site-visits-form > .site-form-grid { padding: 4px 14px 12px; }
+ .site-visits-modal > .site-visits-modal-header, .site-visits-modal .site-visits-modal-footer { padding: 12px 14px; }
+ .site-visits-form > .site-form-section-title { padding-left: 14px; }
+ .site-visits-modal .site-visits-modal-footer { flex-direction: row; }
+ .site-visits-modal .site-visits-modal-footer button { width: auto; flex: 1; }
+}

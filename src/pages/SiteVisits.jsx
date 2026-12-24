@@ -18,6 +18,7 @@ import Topbar from "../components/Topbar";
 import Sidebar from "../components/Sidebar";
 import { supabase } from "../services/supabase";
 import { useSuccessPopup } from "../context/SuccessPopupContext";
+import { getDuplicateRecords, isActiveVisit, visitMatches, confirmPossibleDuplicates } from "../services/duplicateService";
 import "./SiteVisits.css";
 import "./SiteVisitRequestPopup.css";
 import { getSiteVisitRequests, reviewSiteVisitRequest, editConfirmedSiteVisit } from "../services/siteVisitRequestService";
@@ -25,6 +26,7 @@ import { getSiteVisitRequests, reviewSiteVisitRequest, editConfirmedSiteVisit } 
 import { whatsappLink, openWhatsAppWithMessage } from "../services/whatsappService";
 
 const EMPTY_FORM = {
+  pickup_required: false, pickup_point: "", pickup_address: "",
   mobile:"", alternate_mobile:"", email:"", venture_name:"", visitors:1,
   visitor_name: "",
   customer_id: "",
@@ -39,6 +41,25 @@ function SiteVisits() {
   const showSuccess = useSuccessPopup();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [editId, setEditId] = useState(null);
+  const [linkedRequest, setLinkedRequest] = useState(false);
+  const [pickupOptions, setPickupOptions] = useState([]);
+  const [pickupError, setPickupError] = useState("");
+  const [pickupLoading, setPickupLoading] = useState(true);
+  useEffect(() => {
+    let cancelled = false;
+    async function loadPickups() {
+      try {
+        const {data,error} = await supabase.from("rd_website_published").select("content").eq("module","site-visits").maybeSingle();
+        if (error) throw error;
+        const configured = data?.content?.config?.pickups;
+        const points = Array.isArray(configured) ? configured.filter(x => x.enabled === true || x.enabled === "true").map(x => x.value).filter(x => typeof x === "string" && x.trim()) : ["Vijayawada Bus Stand - Opposite E Three", "Varadhi", "R Dream Office"];
+        if (!cancelled) setPickupOptions([...new Set(points)]);
+      } catch (e) { if (!cancelled) setPickupError(e.message || "Unable to load pickup points."); }
+      finally { if (!cancelled) setPickupLoading(false); }
+    }
+    loadPickups();
+    return () => { cancelled = true; };
+  }, []);
   const [statusFilter, setStatusFilter] = useState("");
   const [dateFilter, setDateFilter] = useState("");
   const [tab, setTab] = useState("visits");
@@ -46,6 +67,8 @@ function SiteVisits() {
   const [requestError, setRequestError] = useState("");
   const [requestLoading, setRequestLoading] = useState(false);
   const requestSequence = useRef(0);
+  const duplicateSaveRef = useRef(false);
+  const duplicateReviewRef = useRef(false);
   const [requestSearch, setRequestSearch] = useState("");
   const [requestVenture, setRequestVenture] = useState("");
   const [requestStatus, setRequestStatus] = useState("");
@@ -53,8 +76,8 @@ function SiteVisits() {
   const [message,setMessage]=useState("");
   async function notifyVisit(v) {
     setConfirmation(v);
-    setMessage(`Dear ${v.visitor_name},\nYour site visit with R Dream Infra Developers is ${v.status === "Cancelled" ? "cancelled" : v.status === "Completed" ? "completed" : "confirmed"}.\nVenture: ${v.venture_name || "—"}\nDate: ${formatDate(v.visit_date)}\nTime: ${formatTime(v.visit_time)}\nVisitors: ${v.visitors || 1}\nThank you.`);
-    if (!["Cancelled","Completed"].includes(v.status)) {try {const {data,error}=await supabase.from("rd_website_published").select("content").eq("module","site-visits").maybeSingle();if(error)throw error;const template=settings(data?.content||{}).message;const values={name:v.visitor_name,venture:v.venture_name,date:formatDate(v.visit_date),time:formatTime(v.visit_time),pickup:v.pickup_point,visitors:v.visitors||1};setMessage(template.replace(/\{(name|venture|date|time|pickup|visitors)\}/g,(_,k)=>String(values[k]||"—")));}catch(e){console.warn(e.message);}}
+    setMessage(`Dear ${v.visitor_name},\nYour site visit with R Dream Infra Developers is ${v.status === "Cancelled" ? "cancelled" : v.status === "Completed" ? "completed" : "confirmed"}.\nVenture: ${v.venture_name || "—"}\nDate: ${formatDate(v.visit_date)}\nTime: ${formatTime(v.visit_time)}\nVisitors: ${v.visitors || 1}\nPickup: ${v.pickup_point || "Self travel"}\nThank you.`);
+    if (!["Cancelled","Completed"].includes(v.status)) {try {const {data,error}=await supabase.from("rd_website_published").select("content").eq("module","site-visits").maybeSingle();if(error)throw error;const template=settings(data?.content||{}).message;const values={name:v.visitor_name,venture:v.venture_name,date:formatDate(v.visit_date),time:formatTime(v.visit_time),pickup:v.pickup_point || "Self travel",visitors:v.visitors||1};setMessage(template.replace(/\{(name|venture|date|time|pickup|visitors)\}/g,(_,k)=>String(values[k]||"—")));}catch(e){console.warn(e.message);}}
   }
   const [selected, setSelected] = useState(null);
   const [remarks, setRemarks] = useState("");
@@ -75,11 +98,21 @@ function SiteVisits() {
     setRescheduling(false); setReviewError("");
   }
   async function review(action) {
-    if (reviewBusy || !selected || selected.status !== "pending") return;
+    if (reviewBusy || duplicateReviewRef.current || !selected || selected.status !== "pending") return;
+    duplicateReviewRef.current = true;
     setReviewBusy(true);
     setReviewError("");
     try {
       const isReject = action === "reject";
+      if (!isReject) {
+        const proposed = {...selected,visit_date:action === "reschedule" ? newDate : selected.visit_date,visit_time:action === "reschedule" ? newTime : selected.visit_time};
+        const [freshVisits, freshRequests] = await Promise.all([getDuplicateRecords("site_visits"),getSiteVisitRequests()]);
+        const similar = [
+          ...visitMatches(proposed,freshVisits,{excludeRequestId:selected.id}).map(r=>({...r,_duplicateSource:"Scheduled visit"})),
+          ...visitMatches(proposed,freshRequests,{excludeId:selected.id}).map(r=>({...r,_duplicateSource:"Website request"})),
+        ];
+        if (!await confirmPossibleDuplicates(similar,{message:"A visit for this contact, venture, date and time already exists. Check before confirming another visit.",continueLabel:"Continue Anyway"})) return;
+      }
       const reviewRemarks = remarks.trim() ||
         (isReject ? "Rejected by administrator." : "");
       const id = await reviewSiteVisitRequest({
@@ -130,6 +163,7 @@ function SiteVisits() {
     } catch (e) {
       setReviewError(e.message || "Unable to review request.");
     } finally {
+      duplicateReviewRef.current = false;
       setReviewBusy(false);
     }
   }
@@ -193,7 +227,8 @@ function SiteVisits() {
 
   function editVisit(visit) {
     setEditId(visit.id);
-    setForm({mobile:visit.mobile || visit.customers?.mobile || "",alternate_mobile:visit.alternate_mobile || "",email:visit.email || "",venture_name:visit.venture_name || "",visitors:visit.visitors || 1,visitor_name:visit.visitor_name || visit.customers?.name || "", customer_id:visit.customer_id || "", visit_date:visit.visit_date || "", visit_time:visit.visit_time?.slice(0,5) || "", status:visit.status || "Scheduled", assigned_to:visit.assigned_to || "", notes:visit.notes || ""});
+    setLinkedRequest(Boolean(visit.request_id));
+    setForm({pickup_required:Boolean(visit.pickup_point),pickup_point:visit.pickup_point || "",pickup_address:visit.pickup_address || "",mobile:visit.mobile || visit.customers?.mobile || "",alternate_mobile:visit.alternate_mobile || "",email:visit.email || "",venture_name:visit.venture_name || "",visitors:visit.visitors || 1,visitor_name:visit.visitor_name || visit.customers?.name || "", customer_id:visit.customer_id || "", visit_date:visit.visit_date || "", visit_time:visit.visit_time?.slice(0,5) || "", status:visit.status || "Scheduled", assigned_to:visit.assigned_to || "", notes:visit.notes || ""});
     setShowForm(true);
   }
   const [visits, setVisits] = useState([]);
@@ -252,6 +287,7 @@ function SiteVisits() {
 
   function openForm() {
     setEditId(null);
+    setLinkedRequest(false);
     setForm({
       ...EMPTY_FORM,
       visit_date: todayIST(),
@@ -287,6 +323,7 @@ function SiteVisits() {
 
   async function save(event) {
     event.preventDefault();
+    if (duplicateSaveRef.current || saving) return;
 
     const visitorName = form.visitor_name.trim();
 
@@ -310,9 +347,16 @@ function SiteVisits() {
       return;
     }
 
+    if (form.pickup_required && !form.pickup_point.trim()) {
+      setNotice({open:true,type:"warning",title:"Pickup point required",message:"Select a pickup point before saving."});
+      return;
+    }
+    duplicateSaveRef.current = true;
     setSaving(true);
 
     const payload = {
+      pickup_point: form.pickup_required ? form.pickup_point.trim() : null,
+      pickup_address: form.pickup_required ? form.pickup_address.trim() || null : null,
       mobile:form.mobile, alternate_mobile:form.alternate_mobile,email:form.email,venture_name:form.venture_name,visitors:Number(form.visitors),
       visitor_name: visitorName,
       customer_id: form.customer_id || null,
@@ -326,10 +370,26 @@ function SiteVisits() {
     let error = null;
     let updated = null;
     try {
+      if (isActiveVisit(payload)) {
+      const linked = customers.find(c => String(c.id) === String(payload.customer_id));
+      const proposed = {...payload,mobile:payload.mobile || linked?.mobile};
+      const [freshVisits,freshRequests] = await Promise.all([getDuplicateRecords("site_visits"),getSiteVisitRequests()]);
+      const old = freshVisits.find(v=>String(v.id)===String(editId));
+      const similar = [
+        ...visitMatches(proposed,freshVisits,{excludeId:editId}).map(r=>({...r,_duplicateSource:"Scheduled visit"})),
+        ...visitMatches(proposed,freshRequests,{excludeId:old?.request_id ?? null}).map(r=>({...r,_duplicateSource:"Website request"})),
+      ];
+      if (!await confirmPossibleDuplicates(similar,{message:"A matching active visit already exists for this date and time. Review it before saving."})) {
+        duplicateSaveRef.current = false;
+        setSaving(false);
+        return;
+      }
+      }
       if(editId !== null) updated = await editConfirmedSiteVisit(editId,payload);
       else { const result = await supabase.from("site_visits").insert([payload]); error=result.error; }
     } catch(e) { error=e; }
 
+    duplicateSaveRef.current = false;
     setSaving(false);
 
     if (error) {
@@ -456,6 +516,7 @@ function SiteVisits() {
         customer.mobile,
         visit.mobile,
         visit.venture_name,
+        visit.pickup_point,
         customer.plot_no,
         visit.assigned_to,
         visit.status,
@@ -541,7 +602,7 @@ function SiteVisits() {
           <select aria-label="Request status" value={requestStatus} onChange={e=>setRequestStatus(e.target.value)}><option value="">All Statuses</option>{["pending","confirmed","rejected","completed","cancelled"].map(v=><option key={v} value={v}>{statusLabel(v)}</option>)}</select>
           <button className="site-visits-secondary" onClick={()=>{setRequestSearch("");setRequestVenture("");setRequestStatus("");}}>Reset</button>
         </div>
-        {requestLoading ? <div className="site-visits-empty">Loading requests...</div> : requestError ? <div className="site-visits-empty"><h3>Unable to load website requests</h3><p>{requestError}</p></div> : !filteredRequests.length ? <div className="site-visits-empty">No matching website requests.</div> : <div className="site-visits-table-wrap"><table className="site-visits-table"><thead><tr>{["Visitor","Mobile","Venture","Date","Time","Visitors","Status","Action"].map(h=><th key={h}>{h}</th>)}</tr></thead><tbody>{filteredRequests.map(r=><tr key={r.id}><td>{r.full_name}</td><td>{r.mobile}</td><td>{r.venture}</td><td>{formatDate(r.visit_date)}</td><td>{formatTime(r.visit_time)}</td><td>{r.visitors}</td><td><span className={`svr-status ${r.status}`}>{statusLabel(r.status)}</span></td><td>
+        {requestLoading ? <div className="site-visits-empty">Loading requests...</div> : requestError ? <div className="site-visits-empty"><h3>Unable to load website requests</h3><p>{requestError}</p></div> : !filteredRequests.length ? <div className="site-visits-empty">No matching website requests.</div> : <div className="site-visits-table-wrap"><table className="site-visits-table"><thead><tr>{["Visitor","Mobile","Venture","Date","Time","Visitors","Status","Action"].map(h=><th key={h}>{h}</th>)}</tr></thead><tbody>{filteredRequests.map(r=><tr key={r.id}><td>{r.full_name}</td><td>{r.mobile}</td><td>{r.venture}</td><td>{formatDate(r.visit_date)}</td><td>{formatTime(r.visit_time)}</td><td>{r.visitors}</td><td><span className={`svr-status ${r.status}`}>{statusLabel(r.status)}</span>{visitMatches(r,requests,{excludeId:r.id}).length > 0 && <div><span className="rddup-badge">Possible Duplicate</span></div>}</td><td>
           <div className="sv-actions" style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
             <button type="button" className="site-visits-secondary" onClick={() => openRequest(r)}>View</button>
             <button
@@ -646,6 +707,7 @@ function SiteVisits() {
 
                           <div>
                             <strong>{displayName}</strong>
+                            {visitMatches(visit,visits,{excludeId:visit.id}).length>0 && <span className="rddup-badge">Possible Duplicate</span>}
                             <small>
                               {visit.mobile || customer.mobile || "Manual visitor"}
                             </small>
@@ -954,6 +1016,25 @@ function SiteVisits() {
                   />
                 </label>
 
+                <section className="sv-pickup-box">
+                  <div className="sv-pickup-heading">
+                    <div><strong><MapPin size={18}/> Pickup Facility</strong><small>Arrange pickup from a preferred location.</small></div>
+                    <div className="sv-pickup-choice" role="group" aria-label="Pickup required">
+                      {[true,false].map(value => <label key={String(value)}><input type="radio" name="pickup_required" checked={form.pickup_required === value} disabled={linkedRequest || saving} onChange={() => setForm(prev => ({...prev,pickup_required:value,pickup_point:value ? prev.pickup_point : "",pickup_address:value ? prev.pickup_address : ""}))}/>{value ? "Yes" : "No"}</label>)}
+                    </div>
+                  </div>
+                  {form.pickup_required && <div className="site-form-grid sv-pickup-fields">
+                    <label className="site-form-field"><span>Pickup Point <b>*</b></span>
+                      <select required value={form.pickup_point} disabled={linkedRequest || pickupLoading || saving} onChange={e=>updateForm("pickup_point",e.target.value)}>
+                        <option value="">{pickupLoading ? "Loading pickup points..." : "Select pickup point"}</option>
+                        {[...new Set([...pickupOptions,...(form.pickup_point ? [form.pickup_point] : [])])].map(point=><option key={point} value={point}>{point}</option>)}
+                      </select>
+                    </label>
+                    <label className="site-form-field"><span>Pickup Address (Optional)</span><textarea maxLength={500} value={form.pickup_address} disabled={saving} onChange={e=>updateForm("pickup_address",e.target.value)} placeholder="Enter pickup address or landmark..."/></label>
+                    {pickupError && <small className="sv-pickup-help" role="alert">{pickupError}</small>}
+                  </div>}
+                  {linkedRequest && <small className="sv-pickup-help">Pickup point is retained from the original website request.</small>}
+                </section>
                 <label className="site-form-field full">
                   <span>Notes</span>
                   <textarea
@@ -989,7 +1070,7 @@ function SiteVisits() {
           </div>
         </div>
       )}
-      {confirmation && <div className="svr-overlay"><section className="svr-modal svr-confirm" role="dialog" aria-modal="true" aria-label="Visit notification"><header><h2><CheckCircle2 size={23}/> {confirmation.status === "Cancelled" ? "Site Visit Cancelled" : confirmation.status === "Completed" ? "Site Visit Completed" : "Site Visit Confirmed"}</h2><button onClick={()=>setConfirmation(null)} aria-label="Close"><X size={20}/></button></header><div className="svr-body"><div className="svr-grid svr-visitor-grid">{[["Visitor",confirmation.visitor_name],["Venture",confirmation.venture_name],["Date",formatDate(confirmation.visit_date)],["Time",formatTime(confirmation.visit_time)]].map(([k,v])=><div key={k}><small>{k}</small><strong>{v || "—"}</strong></div>)}</div><h3>Customer Notification</h3><div className="svr-fields"><label>Editable WhatsApp message (if text is missing in WhatsApp, press Ctrl + V)<textarea rows={7} value={message} onChange={e=>setMessage(e.target.value)}/></label></div>{!whatsappLink(confirmation,message) && <p className="svr-error">A valid Indian mobile number is required.</p>}</div><footer><button onClick={()=>setConfirmation(null)}>Close</button><button onClick={()=>{editVisit(confirmation);setConfirmation(null);}}><Pencil size={16}/> Edit Visit</button><button className="approve" disabled={!message.trim() || !whatsappLink(confirmation,message)} onClick={()=>openWhatsAppWithMessage(confirmation,message)}><MessageCircle size={16}/> Open WhatsApp</button></footer></section></div>}
+      {confirmation && <div className="svr-overlay"><section className="svr-modal svr-confirm" role="dialog" aria-modal="true" aria-label="Visit notification"><header><h2><CheckCircle2 size={23}/> {confirmation.status === "Cancelled" ? "Site Visit Cancelled" : confirmation.status === "Completed" ? "Site Visit Completed" : "Site Visit Confirmed"}</h2><button onClick={()=>setConfirmation(null)} aria-label="Close"><X size={20}/></button></header><div className="svr-body"><div className="svr-grid svr-visitor-grid">{[["Visitor",confirmation.visitor_name],["Venture",confirmation.venture_name],["Date",formatDate(confirmation.visit_date)],["Time",formatTime(confirmation.visit_time)],["Pickup Point",confirmation.pickup_point || "Self travel"],["Pickup Address",confirmation.pickup_address]].map(([k,v])=><div key={k}><small>{k}</small><strong>{v || "—"}</strong></div>)}</div><h3>Customer Notification</h3><div className="svr-fields"><label>Editable WhatsApp message (if text is missing in WhatsApp, press Ctrl + V)<textarea rows={7} value={message} onChange={e=>setMessage(e.target.value)}/></label></div>{!whatsappLink(confirmation,message) && <p className="svr-error">A valid Indian mobile number is required.</p>}</div><footer><button onClick={()=>setConfirmation(null)}>Close</button><button onClick={()=>{editVisit(confirmation);setConfirmation(null);}}><Pencil size={16}/> Edit Visit</button><button className="approve" disabled={!message.trim() || !whatsappLink(confirmation,message)} onClick={()=>openWhatsAppWithMessage(confirmation,message)}><MessageCircle size={16}/> Open WhatsApp</button></footer></section></div>}
       {selected && <div className="svr-overlay" onClick={()=>!reviewBusy && setSelected(null)}>
         <section className="svr-modal" role="dialog" aria-modal="true" aria-labelledby="svr-title" onClick={e=>e.stopPropagation()}>
           <header><h2 id="svr-title"><CalendarDays size={23}/> Site Visit Request Details</h2><span className={`svr-status ${selected.status}`}>{statusLabel(selected.status)}</span><button aria-label="Close" disabled={reviewBusy} onClick={()=>setSelected(null)}><X size={20}/></button></header>
@@ -999,7 +1080,8 @@ function SiteVisits() {
             <h3><MapPin size={17}/> Visit Information</h3><div className="svr-grid svr-visit-grid">{[["Venture",selected.venture],["Visit Date",formatDate(selected.visit_date)],["Visit Time",formatTime(selected.visit_time)],["Pickup Point",selected.pickup_point],["Visitors",selected.visitors],["Customer Consent",selected.consent ? "Accepted":"Not accepted"]].map(([k,v])=><div key={k}><small>{k}</small><strong className={k === "Customer Consent" ? (selected.consent ? "svr-consent accepted" : "svr-consent") : undefined}>{k === "Customer Consent" && <ShieldCheck size={14}/>} {v ?? "—"}</strong></div>)}</div>
             <h3><ClipboardList size={17}/> Admin Review</h3>
             {selected.status === "pending" ? <><div className="svr-fields"><label>Assigned Staff<input value={staff} disabled={reviewBusy} onChange={e=>setStaff(e.target.value)} placeholder="Enter staff name"/></label><label>Admin Remarks<textarea value={remarks} disabled={reviewBusy} onChange={e=>setRemarks(e.target.value)} placeholder="Optional remarks (a default rejection reason is used if blank)"/></label></div>{rescheduling && <div className="svr-fields"><label>New Date<input type="date" min={todayIST()} value={newDate} onChange={e=>setNewDate(e.target.value)} disabled={reviewBusy}/></label><label>New Time<input type="time" value={newTime} onChange={e=>setNewTime(e.target.value)} disabled={reviewBusy}/></label></div>}</> : <p>{selected.admin_remarks || "No remarks"}</p>}
-            {reviewError && <p role="alert" className="svr-error">{reviewError}</p>}
+            {visitMatches(selected,requests,{excludeId:selected.id}).length > 0 && <div className="rddup-detail">Possible duplicate website request for the same contact, venture, date and time.</div>}
+          {reviewError && <p role="alert" className="svr-error">{reviewError}</p>}
           </div>
           <footer>{["confirmed","completed","cancelled"].includes(selected.status) && <button disabled={reviewBusy} onClick={()=>{const v=visits.find(v=>v.request_id===selected.id); if(!v){setReviewError("Linked visit not found. Refresh scheduled visits.");return;} setSelected(null);editVisit(v);}}><Pencil size={16}/> Edit Visit</button>}<button disabled={reviewBusy} onClick={()=>setSelected(null)}>Close</button>{selected.status === "pending" && <><button className="reject" disabled={reviewBusy} onClick={()=>review("reject")}><X size={16}/> Reject</button><button className="svr-reschedule" disabled={reviewBusy} onClick={()=>setRescheduling(v=>!v)}><CalendarDays size={16}/>{rescheduling?"Cancel change":"Reschedule"}</button><button className="approve" disabled={reviewBusy} onClick={()=>review(rescheduling?"reschedule":"approve")}><CheckCircle2 size={16}/>{reviewBusy?"Saving...":rescheduling?"Confirm New Time":"Approve"}</button></>}</footer>
         </section>

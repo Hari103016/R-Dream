@@ -4209,3 +4209,47 @@ button {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+/* R Dream customer timeline — scoped to Customer 360. */
+.c360-page .rdct-panel{min-width:0;display:flex;flex-direction:column;gap:12px}
+.c360-page .rdct-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.c360-page .rdct-heading h3{margin:0;display:flex;align-items:center;gap:8px;flex:1}
+.c360-page .rdct-heading h3 svg{color:#edc16b}
+.c360-page .rdct-heading button,.c360-page .rdct-controls button,.c360-page .rdct-more{display:inline-flex;justify-content:center;align-items:center;gap:7px;border:1px solid #ac9258;background:#122b3d;color:#f6d68d;font:inherit;font-size:13px;font-weight:600;border-radius:8px;padding:8px 12px;cursor:pointer}
+.c360-page .rdct-controls{display:grid;grid-template-columns:minmax(140px,1.2fr) repeat(2,minmax(115px,1fr)) auto;align-items:end;gap:9px;padding:10px;background:#0c1e2c;border:1px solid #2d4557;border-radius:10px}
+.c360-page .rdct-controls label{display:grid;gap:5px;font-size:12px;color:#b5c7d5;min-width:0}
+.c360-page .rdct-controls select,.c360-page .rdct-controls input{width:100%;min-width:0;border:1px solid #385367;border-radius:7px;padding:9px;background:#102637;color:#e8f0f8;min-height:38px;color-scheme:dark;font:inherit;font-size:13px}
+.c360-page .rdct-list{padding:0;margin:0;list-style:none}
+.c360-page .rdct-event{display:grid;grid-template-columns:105px 38px minmax(0,1fr) auto;gap:12px;align-items:start;position:relative;padding:14px 0;border-bottom:1px solid #2f4657;min-width:0}
+.c360-page .rdct-event:last-child{border-bottom:0}
+.c360-page .rdct-event:not(:last-child)::after{content:"";height:calc(100% - 30px);width:1px;background:#496174;position:absolute;top:42px;left:136px;z-index:0}
+.c360-page .rdct-date{padding-top:4px;display:grid;gap:3px;color:#e9eff5;font-size:12px}
+.c360-page .rdct-date small,.c360-page .rdct-description small{font-size:11px;color:#abc2d2}
+.c360-page .rdct-icon{width:36px;height:36px;display:grid;place-items:center;border:1px solid currentColor;border-radius:50%;z-index:1}
+.c360-page .rdct-description{min-width:0;padding-top:3px;overflow-wrap:anywhere}
+.c360-page .rdct-description strong{font-size:14px;color:#eef5fb}
+.c360-page .rdct-description p{margin:4px 0 0;color:#aec1d0;font-size:12px;line-height:1.5}
+.c360-page .rdct-badge{align-self:start;border-radius:7px;font-size:11px;font-weight:650;padding:5px 8px;white-space:nowrap}
+.c360-page .rdct-blue{background:#183651;color:#9fc8ff}
+.c360-page .rdct-green{background:#143d32;color:#77e2b2}
+.c360-page .rdct-gold{background:#3b311a;color:#f7cf83}
+.c360-page .rdct-purple{background:#352a4a;color:#cdb1ff}
+.c360-page .rdct-cyan{background:#133c45;color:#7bdee9}
+.c360-page .rdct-warning,.c360-page .rdct-message,.c360-page .rdct-source{font-size:12px;color:#aabfce;margin:0;line-height:1.5}
+.c360-page .rdct-warning{color:#ffc895;background:#48331e;padding:9px;border-radius:7px}
+.c360-page .rdct-empty{text-align:center;display:grid;place-items:center;gap:8px;padding:25px 10px;color:#a9bfd0}
+.c360-page .rdct-more{align-self:center}
+.c360-page .rd360-activity.rdct-panel .rdct-event{grid-template-columns:30px minmax(0,1fr);gap:6px 10px;padding:10px 0}
+.c360-page .rd360-activity.rdct-panel .rdct-date{grid-column:2;grid-row:2;padding:0;display:flex;flex-wrap:wrap;gap:5px;font-size:11px}
+.c360-page .rd360-activity.rdct-panel .rdct-icon{grid-column:1;grid-row:1/span 2;width:29px;height:29px}
+.c360-page .rd360-activity.rdct-panel .rdct-event:after{display:none}
+@media(max-width:760px){
+ .c360-page .rdct-controls{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .c360-page .rdct-controls label:first-child{grid-column:1/-1}
+ .c360-page .rdct-controls button{grid-column:1/-1}
+ .c360-page .rdct-event{grid-template-columns:34px minmax(0,1fr);gap:5px 9px;padding:12px 0}
+ .c360-page .rdct-date{grid-column:2;grid-row:2;display:flex;gap:6px;flex-wrap:wrap}
+ .c360-page .rdct-icon{grid-column:1;grid-row:1/span 2;width:32px;height:32px}
+ .c360-page .rdct-badge{grid-column:2;justify-self:start;margin-top:3px}
+ .c360-page .rdct-event:after{display:none}
+}

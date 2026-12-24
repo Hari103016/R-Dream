@@ -988,3 +988,58 @@
 @media(min-width:1051px){.payments-unique-page .payment-stat-grid {grid-template-columns:repeat(4,minmax(0,1fr));}}
 @media(max-width:1050px){.payments-unique-page .payment-toolbar {grid-template-columns:repeat(3,minmax(0,1fr));}.payments-unique-page .payment-toolbar > .payment-search {grid-column:1/-1;}.payments-unique-page .payment-toolbar > .payment-filter {grid-column:auto;}.payments-unique-page .payment-toolbar > button {grid-column:auto;width:100%;}}
 @media(max-width:600px){.payments-unique-page {padding:9px;}.payments-unique-page .payment-stat-grid {grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;}.payments-unique-page .payment-stat-card {padding:8px;gap:6px;min-height:80px;}.payments-unique-page .payment-stat-icon {width:28px;height:28px;flex-basis:28px;}.payments-unique-page .payment-stat-content strong {font-size:17px;}.payments-unique-page .payment-stat-content span,.payments-unique-page .payment-stat-content small {font-size:10px;}.payments-unique-page .payment-toolbar {grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;}.payments-unique-page .payment-toolbar > .payment-refresh-btn {grid-column:1/-1;}.payments-unique-page .payment-record-head {flex-direction:row;align-items:center;gap:6px;}.payments-unique-page .payment-live-badge {font-size:9px;padding:5px 7px;}.payments-unique-page .payments-title-row h1 {font-size:22px;}}
+
+/* Customer / Booking directory visual alignment */
+.payments-unique-page {padding:20px 24px 32px;font-family:Inter,system-ui,sans-serif;color:#edf2fa;background:linear-gradient(110deg,#06121e,#0a1b2e);}
+.payments-unique-page .payments-hero {min-height:180px;padding:20px 15px;margin-bottom:12px;border:1px solid #192b3b;border-radius:3px;background:linear-gradient(105deg,#040e17,#0a2039 75%,#040e17);box-shadow:none;}
+.payments-unique-page .payments-hero-content {padding:0;}
+.payments-unique-page .payments-kicker {color:#ffc75b;font-size:11px;font-weight:800;letter-spacing:.16em;}
+.payments-unique-page .payments-title-row {padding:0;border:0;margin:6px 0 0;}
+.payments-unique-page .payments-title-row h1 {font-family:Poppins,Inter,sans-serif;font-size:clamp(30px,4vw,48px);font-weight:800;letter-spacing:-.045em;line-height:1.1;}
+.payments-unique-page .payments-title-row p {color:#dce6f3;font-size:16px;font-weight:400;margin-top:6px;}
+.payments-unique-page .payment-stat-card {min-height:82px;padding:14px;gap:12px;border-radius:10px;}
+.payments-unique-page .payment-stat-icon {width:43px;height:43px;flex:0 0 43px;border-radius:9px;}
+.payments-unique-page .payment-stat-content span {font-size:13px;font-weight:500;color:#e2eaf4;}
+.payments-unique-page .payment-stat-content strong {font-size:25px;font-weight:800;line-height:1.1;margin-top:5px;}
+.payments-unique-page .payment-stat-content small {display:none;}
+.payments-unique-page .payment-stat-card.blue {background:linear-gradient(125deg,#123b83,#0c2b61);border-color:#354cff80;}
+.payments-unique-page .payment-stat-card.blue .payment-stat-icon {background:#354cff;color:#fff;}
+.payments-unique-page .payment-stat-card.green {background:linear-gradient(125deg,#07523f,#063b31);border-color:#0da97880;}
+.payments-unique-page .payment-stat-card.green .payment-stat-icon {background:#0da978;color:#fff;}
+.payments-unique-page .payment-stat-card.gold {background:linear-gradient(125deg,#4b3b0b,#322808);border-color:#79571b80;}
+.payments-unique-page .payment-stat-card.gold .payment-stat-icon {background:#79571b;color:#fff;}
+.payments-unique-page .payment-stat-card.red {background:linear-gradient(125deg,#521623,#34101c);border-color:#df405480;}
+.payments-unique-page .payment-stat-card.red .payment-stat-icon {background:#df4054;color:#fff;}
+.payments-unique-page .payment-toolbar {grid-template-columns:minmax(180px,2fr) minmax(150px,1fr) minmax(140px,.8fr) repeat(3,auto);align-items:center;}
+.payments-unique-page .payment-toolbar > * {grid-column:auto;grid-row:auto;}
+.payments-unique-page .payment-search,.payments-unique-page .payment-filter,.payments-unique-page .payment-export-btn,.payments-unique-page .payment-clear-btn {height:48px;min-height:48px;background:#0b1a2a;border:1px solid #263b50;border-radius:10px;}
+.payments-unique-page .payment-filter {padding:0 10px;}
+.payments-unique-page .payment-filter span {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);}
+.payments-unique-page .payment-filter select,.payments-unique-page .payment-filter input {margin:0;height:100%;min-width:0;font-size:13px;}
+.payments-unique-page .payment-export-btn,.payments-unique-page .payment-refresh-btn {color:#edf2fa;font-size:13px;white-space:nowrap;}
+.payments-unique-page .payment-record-panel {border-radius:12px;box-shadow:none;background:#081522;}
+.payments-unique-page .payment-record-head {min-height:72px;padding:14px 16px;background:#0d1d2c;}
+.payments-unique-page .payment-record-head h2 {color:#fff;font-size:22px;}
+.payments-unique-page .payments-table thead th {background:#0d1d2c;color:#b8cce1;font-size:12px;letter-spacing:.035em;height:auto;padding:12px 10px;}
+.payments-unique-page .payments-table tbody td {font-size:13px;height:auto;padding:12px 10px;}
+.payments-unique-page .payment-view-btn {color:#d4e5f8;border-color:#294761;background:#0e2339;}
+.payments-unique-page .payment-toolbar button:disabled {opacity:.5;cursor:not-allowed;transform:none;}
+@media(max-width:1050px){.payments-unique-page .payment-toolbar {grid-template-columns:repeat(3,minmax(0,1fr));}.payments-unique-page .payment-toolbar > .payment-search {grid-column:1/-1;}}
+@media(max-width:760px){.payments-unique-page {padding:12px 10px;}.payments-unique-page .payments-hero {min-height:130px;}.payments-unique-page .payment-stat-card {padding:9px;gap:8px;}.payments-unique-page .payment-stat-content strong {font-size:19px;}.payments-unique-page .payment-stat-icon {width:34px;height:34px;flex-basis:34px;}.payments-unique-page .payment-toolbar {grid-template-columns:repeat(2,minmax(0,1fr));}}
+
+/* Final compact spacing — page scoped; existing colors and typography retained */
+.payments-unique-page {padding-top:12px;}
+.payments-unique-page .payments-hero {min-height:130px;height:auto;padding:12px 15px;margin-bottom:12px;}
+.payments-unique-page .payment-stat-card {min-height:76px;padding:10px 12px;}
+.payments-unique-page .payment-stats-section {margin-bottom:12px;}
+.payments-unique-page .payment-toolbar-section {margin-top:0;margin-bottom:12px;}
+.payments-unique-page .payment-search, .payments-unique-page .payment-filter, .payments-unique-page .payment-export-btn, .payments-unique-page .payment-clear-btn {height:44px;min-height:44px;}
+.payments-unique-page .payment-record-head {min-height:60px;padding:10px 16px;}
+.payments-unique-page .payments-table thead th {height:auto;padding-top:10px;padding-bottom:10px;}
+.payments-unique-page .payments-table tbody td {height:auto;padding-top:9px;padding-bottom:9px;}
+.payments-unique-page > .rdim-tabs {margin:0 0 12px;padding:0 0 8px;gap:8px;}
+.payments-unique-page > .rdim-tabs > button {min-height:40px;height:auto;padding:8px 14px;}
+@media(max-width:760px) {
+.payments-unique-page .payments-hero {min-height:0;padding:14px 12px;}
+.payments-unique-page .payment-stat-card {padding:9px;min-height:76px;}
+}

@@ -3,6 +3,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import { supabase } from "../services/supabase";
 import { toast } from "react-toastify";
 import Swal from "sweetalert2";
+import { bookPlotsWithReservation } from "../services/plotReservationService";
 import "./BookPlot.css";
 
 function BookPlot() {
@@ -179,8 +180,8 @@ function BookPlot() {
   ========================================================== */
 
   async function saveBooking() {
-    if (!plot) {
-      toast.error("Plot information is missing.");
+    if (!plot || plot.status !== "Available" || plot.customer_id != null) {
+      toast.error("This plot is not available. Return to Plots to manage its current status.");
       return;
     }
 
@@ -254,164 +255,36 @@ function BookPlot() {
       return;
     }
 
-    const balance = Math.max(
-      totalAmount - amountPaid,
-      0
-    );
-
     setSaving(true);
-
     try {
-      /* ======================================================
-         1. CREATE CUSTOMER
-      ====================================================== */
-
-      const {
-        data: customer,
-        error: customerError,
-      } = await supabase
-        .from("customers")
-        .insert([
-          {
-            name: formData.name.trim(),
-
-            mobile,
-
-            plot_no: plot.plot_no,
-
-            plot_size: plot.plot_size,
-
-            facing: plot.facing,
-
-            status: "Booked",
-
-            /*
-             * Registration is independent from payment.
-             */
-            registration_status: "Pending",
-
-            total_amount: totalAmount,
-
-            amount_paid: amountPaid,
-
-            balance,
-
-            booking_date: formData.booking_date,
-
-            /*
-             * Save the plot's venture ID.
-             */
-            venture_id: ventureId,
-          },
-        ])
-        .select()
-        .single();
-
-      if (customerError) {
-        console.error(
-          "Customer insert error:",
-          customerError
-        );
-
-        throw new Error(
-          `Customer: ${customerError.message}`
-        );
-      }
-
-      if (!customer?.id) {
-        throw new Error(
-          "Customer was created but no customer ID was returned."
-        );
-      }
-
-      /* ======================================================
-         2. CREATE PAYMENT
-      ====================================================== */
-
-      if (amountPaid > 0) {
-        const {
-          error: paymentError,
-        } = await supabase
-          .from("payments")
-          .insert([
-            {
-              customer_id: customer.id,
-
-              amount: amountPaid,
-
-              payment_mode:
-                formData.payment_mode,
-
-              remarks:
-                formData.remarks,
-
-              payment_date:
-                formData.booking_date,
-
-              /*
-               * Save the same venture ID.
-               */
-              venture_id: ventureId,
-            },
-          ]);
-
-        if (paymentError) {
-          console.error(
-            "Payment insert error:",
-            paymentError
-          );
-
-          /*
-           * The customer has already been created.
-           * Stop here so we do not update the plot
-           * without its payment.
-           */
-          throw new Error(
-            `Payment: ${paymentError.message}`
-          );
-        }
-      }
-
-      /* ======================================================
-         3. UPDATE PLOT
-      ====================================================== */
-
-      const {
-        error: plotError,
-      } = await supabase
-        .from("plots")
-        .update({
-          status: "Booked",
-
-          customer_id: customer.id,
-
-          /*
-           * Keep venture_id unchanged.
-           * We use the existing plot venture.
-           */
-          venture_id: ventureId,
-        })
-        .eq("id", plot.id);
-
-      if (plotError) {
-        console.error(
-          "Plot update error:",
-          plotError
-        );
-
-        throw new Error(
-          `Plot: ${plotError.message}`
-        );
-      }
-
-      /* ======================================================
-         SUCCESS
-      ====================================================== */
-
-      toast.success(
-        "Plot Booked Successfully 🎉"
-      );
-
+      // Use the same atomic transaction as the primary booking modal.
+      // This older route retains its original plot-price-only total.
+      await bookPlotsWithReservation({
+        plots: [{
+          id: plot.id,
+          plot_size: Number(plot.plot_size ?? plot.size),
+          facing: plot.facing || "",
+          road_width: plot.road_width || "",
+          rate: Number(plot.rate || 0),
+          price: totalAmount
+        }],
+        venture_id: ventureId,
+        customer_id: null,
+        name: formData.name.trim(),
+        mobile,
+        address: null,
+        alternate_mobile: null,
+        email: null,
+        notes: formData.remarks,
+        booking_date: formData.booking_date,
+        status: "Booked",
+        registration_status: "Pending",
+        payment_mode: formData.payment_mode,
+        registration_amount: 0,
+        total_amount: totalAmount,
+        advance: amountPaid
+      });
+      toast.success("Plot Booked Successfully");
       navigate("/plots");
     } catch (error) {
       console.error(
@@ -455,6 +328,14 @@ function BookPlot() {
   /* ==========================================================
      CALCULATIONS
   ========================================================== */
+
+  if (plot.status !== "Available" || plot.customer_id != null) {
+    return <div className="booking-page"><div className="booking-card">
+      <h2>Plot #{plot.plot_no} is {plot.status || "unavailable"}</h2>
+      <p>Use the Plots page to manage this plot or its reservation.</p>
+      <button type="button" className="cancel-btn" onClick={() => navigate("/plots")}>Back to Plots</button>
+    </div></div>;
+  }
 
   const totalAmount = Number(
     plot.price || 0

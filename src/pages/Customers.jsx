@@ -21,6 +21,8 @@ import {
   CheckCircle2,
   Clock3,
   Bell,
+  Tag,
+  X,
 } from "lucide-react";
 
 import * as XLSX from "xlsx";
@@ -108,6 +110,23 @@ function getCanonicalCustomerFinancials(
    MAIN COMPONENT
 ========================================================== */
 
+// Use the same Indian calendar date for filtering, display and export.
+const rdDateFormatter = new Intl.DateTimeFormat("en-GB", {
+  timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit",
+});
+function rdBookingDay(value) {
+  if (!value) return "";
+  if (typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value)) return value;
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  const parts = Object.fromEntries(rdDateFormatter.formatToParts(date).map(p => [p.type, p.value]));
+  return `${parts.year}-${parts.month}-${parts.day}`;
+}
+function rdDisplayBookingDay(value) {
+  const day = rdBookingDay(value);
+  return day ? day.split("-").reverse().join("-") : "";
+}
+
 function formatPlotSize(value) {
   return String(value).split(",").map(part => {
     const size = part.trim();
@@ -115,10 +134,63 @@ function formatPlotSize(value) {
   }).join(", ");
 }
 
+/* Customer tags and possible duplicate detection */
+const RD_TAG_PRESETS = ["Priority", "Interested", "Payment Pending", "Repeat Customer", "Registration Pending", "Fully Paid"];
+const RD_TAG_COLORS = {
+  "priority":"red", "interested":"purple", "payment pending":"gold",
+  "repeat customer":"green", "registration pending":"gold", "fully paid":"green"
+};
+function rdTags(customer) {
+  if (!Array.isArray(customer?.rd_tags)) return [];
+  return [...new Map(customer.rd_tags.filter(v=>typeof v==="string"&&v.trim()).map(v=>[v.trim().toLowerCase(), v.trim()])).values()];
+}
+function rdMobile(value) {
+  const digits = String(value ?? "").replace(/\D/g, "");
+  if (digits.length === 10) return digits;
+  if (digits.length === 12 && digits.startsWith("91")) return digits.slice(2);
+  if (digits.length === 11 && digits.startsWith("0")) return digits.slice(1);
+  return "";
+}
+function rdEmail(value) {
+  const email = String(value ?? "").trim().toLowerCase();
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? email : "";
+}
+function rdDuplicateGroups(customers) {
+  const buckets = new Map();
+  for (const customer of customers) {
+    const keys = [
+      ["Mobile", rdMobile(customer.mobile)],
+      ["Mobile", rdMobile(customer.alternate_mobile)],
+      ["Email", rdEmail(customer.email)]
+    ];
+    for (const [type, value] of keys) {
+      if (!value) continue;
+      const key = type+":"+value;
+      if (!buckets.has(key)) buckets.set(key,{type,value,customers:new Map()});
+      buckets.get(key).customers.set(String(customer.id),customer);
+    }
+  }
+  return [...buckets.values()].map(g=>({...g,customers:[...g.customers.values()]}))
+    .filter(g=>g.customers.length>1).sort((a,b)=>b.customers.length-a.customers.length);
+}
+function CustomerTagChips({customer}) {
+  return <div className="rdctag-chips">{rdTags(customer).map(tag=><span key={tag.toLowerCase()} className={"rdctag-chip rdctag-"+(RD_TAG_COLORS[tag.toLowerCase()]||"neutral")}>{tag}</span>)}</div>;
+}
+
 function Customers() {
   const showSuccess = useSuccessPopup();
   const [deletingCustomer, setDeletingCustomer] = useState(false);
   const [fetchError, setFetchError] = useState(false);
+  const [tagFilter, setTagFilter] = useState("");
+  const [duplicateOnly, setDuplicateOnly] = useState(false);
+  const [duplicateModal, setDuplicateModal] = useState(false);
+  const [tagModal, setTagModal] = useState(null);
+  const [tagDraft, setTagDraft] = useState([]);
+  const [tagInput, setTagInput] = useState("");
+  const [tagSaving, setTagSaving] = useState(false);
+  const [tagError, setTagError] = useState("");
+  const [duplicateSearch, setDuplicateSearch] = useState("");
+
 
   const [
     customers,
@@ -303,6 +375,54 @@ function Customers() {
   }
 
 
+  const duplicateGroups = useMemo(()=>rdDuplicateGroups(customers),[customers]);
+  const duplicateIds = useMemo(()=>new Set(duplicateGroups.flatMap(group=>group.customers.map(c=>String(c.id)))),[duplicateGroups]);
+  const tagOptions = useMemo(()=>[...new Map([...RD_TAG_PRESETS,...customers.flatMap(rdTags)].map(tag=>[tag.toLowerCase(),tag])).values()].sort((a,b)=>a.localeCompare(b)),[customers]);
+  const tagColumnAvailable = customers.length === 0 || customers.some(c=>Object.prototype.hasOwnProperty.call(c,"rd_tags"));
+  const duplicateQuery = duplicateSearch.trim();
+  const duplicateMobile = rdMobile(duplicateQuery);
+  const duplicateEmail = rdEmail(duplicateQuery);
+  const duplicateMatches = duplicateMobile || duplicateEmail ? customers.filter(c=>
+    (duplicateMobile && [rdMobile(c.mobile),rdMobile(c.alternate_mobile)].includes(duplicateMobile)) ||
+    (duplicateEmail && rdEmail(c.email)===duplicateEmail)
+  ) : [];
+
+  function openTagDialog(customer) {
+    setTagModal(customer);
+    setTagDraft(rdTags(customer));
+    setTagInput("");
+    setTagError("");
+  }
+  function toggleTag(tag) {
+    setTagError("");
+    setTagDraft(previous => {
+      if (previous.some(t=>t.toLowerCase()===tag.toLowerCase())) return previous.filter(t=>t.toLowerCase()!==tag.toLowerCase());
+      if (previous.length >= 12) return previous;
+      return [...previous,tag];
+    });
+  }
+  function addCustomTag() {
+    const value=tagInput.trim();
+    if(!value || value.length>32) {setTagError("Enter a tag of 1–32 characters.");return;}
+    if(tagDraft.length >= 12) {setTagError("A customer can have up to 12 tags.");return;}
+    if(tagDraft.some(t=>t.toLowerCase()===value.toLowerCase())) {setTagInput("");return;}
+    setTagDraft(prev=>[...prev,value]);setTagInput("");setTagError("");
+  }
+  async function saveTags(e) {
+    e.preventDefault();
+    if(!tagModal||tagSaving) return;
+    if(!tagColumnAvailable) {setTagError("Run the Phase 1 Supabase SQL before saving tags.");return;}
+    setTagSaving(true);setTagError("");
+    try {
+      const {data,error}=await supabase.from("customers").update({rd_tags:tagDraft})
+        .eq("id",tagModal.id).select("id,rd_tags").single();
+      if(error)throw error;
+      setCustomers(prev=>prev.map(c=>String(c.id)===String(data.id)?{...c,rd_tags:data.rd_tags}:c));
+      setTagModal(null);showSuccess("Customer Tags Updated Successfully!", "update");
+    } catch(error) {setTagError(error.message||"Unable to save customer tags.");}
+    finally {setTagSaving(false);}
+  }
+
   /* ==========================================================
      SEARCH + FILTERS
   ========================================================== */
@@ -355,22 +475,15 @@ function Customers() {
               registrationFilter.toLowerCase();
 
 
-          const matchesDate =
-            !dateFilter ||
-
-            (
-              customer.booking_date &&
-
-              String(customer.booking_date).slice(0, 10) ===
-                dateFilter
-            );
-
+          const matchesDate = !dateFilter || rdBookingDay(customer.booking_date) === dateFilter;
 
           return (
             matchesSearch &&
             matchesStatus &&
             matchesRegistration &&
             matchesDate
+            && (!tagFilter || rdTags(customer).some(tag=>tag.toLowerCase()===tagFilter.toLowerCase()))
+            && (!duplicateOnly || duplicateIds.has(String(customer.id)))
           );
 
         }
@@ -382,6 +495,9 @@ function Customers() {
       statusFilter,
       registrationFilter,
       dateFilter,
+      tagFilter,
+      duplicateOnly,
+      duplicateIds,
     ]);
 
 
@@ -390,11 +506,11 @@ function Customers() {
   ========================================================== */
 
   const totalCustomers =
-    customers.length;
+    filteredCustomers.length;
 
 
   const bookedCustomers =
-    customers.filter(
+    filteredCustomers.filter(
       (customer) =>
         customer.status
           ?.toLowerCase() ===
@@ -403,7 +519,7 @@ function Customers() {
 
 
   const soldCustomers =
-    customers.filter(
+    filteredCustomers.filter(
       (customer) =>
         customer.status
           ?.toLowerCase() ===
@@ -412,7 +528,7 @@ function Customers() {
 
 
   const totalCollected =
-    customers.reduce(
+    filteredCustomers.reduce(
       (sum, customer) =>
         sum +
         Number(
@@ -423,7 +539,7 @@ function Customers() {
 
 
   const totalPending =
-    customers.reduce(
+    filteredCustomers.reduce(
       (sum, customer) =>
         sum +
         Number(
@@ -503,54 +619,7 @@ function Customers() {
               );
 
 
-            let bookingDate =
-              "";
-
-
-            if (
-              customer.booking_date
-            ) {
-
-              const date =
-                new Date(
-                  customer.booking_date
-                );
-
-
-              if (
-                !Number.isNaN(
-                  date.getTime()
-                )
-              ) {
-
-                const day =
-                  String(
-                    date.getDate()
-                  ).padStart(
-                    2,
-                    "0"
-                  );
-
-
-                const month =
-                  String(
-                    date.getMonth() + 1
-                  ).padStart(
-                    2,
-                    "0"
-                  );
-
-
-                const year =
-                  date.getFullYear();
-
-
-                bookingDate =
-                  `${day}-${month}-${year}`;
-
-              }
-            }
-
+            const bookingDate = rdDisplayBookingDay(customer.booking_date);
 
             return [
 
@@ -1589,18 +1658,7 @@ function Customers() {
         );
 
 
-      const fileName =
-        `R_Dream_Customers_${
-          new Date()
-            .toLocaleDateString(
-              "en-IN"
-            )
-            .replace(
-              /\//g,
-              "-"
-            )
-        }.xlsx`;
-
+      const fileName = `R_Dream_Customers_${dateFilter || rdBookingDay(new Date())}.xlsx`;
 
       saveAs(
         blob,
@@ -2374,8 +2432,7 @@ function Customers() {
                 </strong>
 
                 <small>
-                  All registered
-                  customers
+                  Customers matching filters
                 </small>
 
               </div>
@@ -2436,8 +2493,7 @@ function Customers() {
                 </strong>
 
                 <small>
-                  Total payments
-                  received
+                  All payments from matching customers
                 </small>
 
               </div>
@@ -2581,6 +2637,8 @@ function Customers() {
 
               <input
                 type="date"
+                aria-label="Filter by booking date (IST)"
+                title="Filter by booking date (IST)"
                 value={
                   dateFilter
                 }
@@ -2651,6 +2709,13 @@ function Customers() {
               DIRECTORY
           ================================================== */}
 
+          <section className="rdctag-toolbar" aria-label="Customer tags and duplicate checks">
+            <label><Tag size={16}/><select aria-label="Filter by customer tag" value={tagFilter} onChange={e=>setTagFilter(e.target.value)}><option value="">All Tags</option>{tagOptions.map(tag=><option key={tag.toLowerCase()} value={tag}>{tag}</option>)}</select></label>
+            <button type="button" className={duplicateOnly?"rdctag-filter active":"rdctag-filter"} aria-pressed={duplicateOnly} onClick={()=>setDuplicateOnly(v=>!v)}><AlertCircle size={16}/> Possible Duplicates <b>{duplicateIds.size}</b></button>
+            <button type="button" className="rdctag-filter" disabled={loading||fetchError} onClick={()=>{setDuplicateSearch("");setDuplicateModal(true);}}><Search size={16}/> Check Duplicates</button>
+            {(tagFilter||duplicateOnly)&&<button type="button" className="rdctag-filter" onClick={()=>{setTagFilter("");setDuplicateOnly(false);}}>Clear Tag / Duplicate Filters</button>}
+          </section>
+          {!tagColumnAvailable&&!loading&&!fetchError&&<p className="rdctag-warning">Customer tags are not configured. Run Phase 1 SQL in Supabase; the other customer functions remain available.</p>}
           <section className="premium-directory">
 
             <div className="premium-directory-head">
@@ -2774,7 +2839,7 @@ function Customers() {
                       "All Status" ||
                     registrationFilter !==
                       "All Registration" ||
-                    dateFilter
+                    dateFilter || tagFilter || duplicateOnly
 
                       ? "Change your search or filters and try again."
 
@@ -2940,28 +3005,13 @@ function Customers() {
 
 
                                       {
-                                        customer.booking_date
-
-                                          ? new Date(
-                                              customer.booking_date
-                                            ).toLocaleDateString(
-                                              "en-IN",
-                                              {
-                                                day:
-                                                  "2-digit",
-
-                                                month:
-                                                  "short",
-
-                                                year:
-                                                  "numeric",
-                                              }
-                                            )
-
-                                          : "No booking date"
+                                        rdDisplayBookingDay(customer.booking_date) || "No booking date"
                                       }
 
                                     </small>
+                                    <CustomerTagChips customer={customer}/>
+                                    {duplicateIds.has(String(customer.id))&&<span className="rdctag-duplicate">Possible duplicate</span>}
+
 
                                   </div>
 
@@ -3146,6 +3196,7 @@ function Customers() {
                               <td>
 
                                 <div className="premium-actions">
+                                  <button type="button" className="premium-action rdctag-action" title="Manage customer tags" aria-label={"Manage tags for "+(customer.name||"customer")} onClick={()=>openTagDialog(customer)}><Tag size={16}/></button>
 
                                   <Link
                                     to={`/customer/${customer.id}`}
@@ -3279,6 +3330,9 @@ function Customers() {
                                   }
 
                                 </small>
+                                <CustomerTagChips customer={customer}/>
+                                {duplicateIds.has(String(customer.id))&&<span className="rdctag-duplicate">Possible duplicate</span>}
+
 
                               </div>
 
@@ -3378,6 +3432,7 @@ function Customers() {
 
 
                           <div className="mobile-actions">
+                            <button type="button" className="rdctag-mobile-action" onClick={()=>openTagDialog(customer)}><Tag size={15}/> Tags</button>
 
                             <Link
                               to={`/customer/${customer.id}`}
@@ -3445,6 +3500,35 @@ function Customers() {
               ADD CUSTOMER MODAL
           ================================================== */}
 
+          {tagModal && <div className="rdctag-overlay" onClick={e=>{if(e.target===e.currentTarget&&!tagSaving)setTagModal(null);}}>
+            <form className="rdctag-dialog" role="dialog" aria-modal="true" aria-labelledby="rdctag-title" onSubmit={saveTags} onKeyDown={e=>{if(e.key==="Escape"&&!tagSaving)setTagModal(null);}}>
+              <header><h2 id="rdctag-title"><Tag size={22}/> Manage Customer Tags</h2><button type="button" className="rdctag-close" disabled={tagSaving} onClick={()=>setTagModal(null)} aria-label="Close"><X size={20}/></button></header>
+              <p className="rdctag-customer-label">{tagModal.name||"Customer"} · Customer #{tagModal.id}</p>
+              <div className="rdctag-tag-options">{[...new Map([...tagOptions,...tagDraft].map(tag=>[tag.toLowerCase(),tag])).values()].map(tag=><label key={tag.toLowerCase()}>
+                <input type="checkbox" checked={tagDraft.some(t=>t.toLowerCase()===tag.toLowerCase())} disabled={tagSaving||(tagDraft.length>=12&&!tagDraft.some(t=>t.toLowerCase()===tag.toLowerCase()))} onChange={()=>toggleTag(tag)}/>
+                <span className={"rdctag-chip rdctag-"+(RD_TAG_COLORS[tag.toLowerCase()]||"neutral")}>{tag}</span>
+              </label>)}</div>
+              <label className="rdctag-custom-label">New custom tag</label>
+              <div className="rdctag-custom"><input autoFocus type="text" aria-label="New custom tag" placeholder="Enter a tag" maxLength={32} value={tagInput} disabled={tagSaving} onChange={e=>setTagInput(e.target.value)} onKeyDown={e=>{if(e.key==="Enter"){e.preventDefault();addCustomTag();}}}/><button type="button" onClick={addCustomTag} disabled={tagSaving||tagDraft.length>=12}><Plus size={15}/> Add</button></div>
+              <p className="rdctag-muted">{tagDraft.length} / 12 tags selected</p>
+              {tagError&&<p className="rdctag-warning" role="alert">{tagError}</p>}
+              <footer><button type="button" disabled={tagSaving} onClick={()=>setTagModal(null)}>Cancel</button><button type="submit" className="rdctag-primary" disabled={tagSaving}>{tagSaving?"Saving…":"Apply Tags"}</button></footer>
+            </form>
+          </div>}
+          {duplicateModal && <div className="rdctag-overlay" onClick={e=>{if(e.target===e.currentTarget)setDuplicateModal(false);}}>
+            <section className="rdctag-dialog rdctag-duplicate-dialog" role="dialog" aria-modal="true" aria-labelledby="rdctag-duplicate-title" onKeyDown={e=>{if(e.key==="Escape")setDuplicateModal(false);}}>
+              <header><h2 id="rdctag-duplicate-title"><AlertCircle size={24}/> Duplicate Customer Check</h2><button type="button" className="rdctag-close" aria-label="Close" onClick={()=>setDuplicateModal(false)}><X size={20}/></button></header>
+              <p className="rdctag-muted">Search existing loaded records by Indian mobile number or email. Shared details may be legitimate; no records are merged or deleted automatically.</p>
+              <input className="rdctag-search" type="text" autoFocus aria-label="Search mobile or email" value={duplicateSearch} onChange={e=>setDuplicateSearch(e.target.value)} placeholder="Enter mobile number or email"/>
+              {duplicateQuery ? <div className="rdctag-groups">
+                {!duplicateMobile&&!duplicateEmail?<p className="rdctag-warning">Enter a complete 10-digit Indian mobile number or email address.</p>:duplicateMatches.length?<><h3>Existing Customer Found</h3>{duplicateMatches.map(c=><div className="rdctag-duplicate-record" key={c.id}><div><strong>{c.name||"Customer"}</strong><small>Customer #{c.id} · Plot {c.plot_no||"—"} · {c.mobile||"—"}</small></div><Link to={"/customer/"+c.id}><Eye size={15}/> View Customer</Link></div>)}</>:<p>No matching record found in the loaded customer directory.</p>}
+              </div> : <div className="rdctag-groups">
+                <h3>{duplicateIds.size} customer records with possible duplicate contact details</h3>
+                {duplicateGroups.length?duplicateGroups.map(group=><article key={group.type+group.value} className="rdctag-group"><strong>{group.type}: {group.value} · {group.customers.length} records</strong>{group.customers.map(c=><div className="rdctag-duplicate-record" key={c.id}><div><strong>{c.name||"Customer"}</strong><small>Customer #{c.id} · Plot {c.plot_no||"—"}</small></div><Link to={"/customer/"+c.id}><Eye size={15}/> View</Link></div>)}</article>):<p>No duplicate contacts detected in the loaded directory.</p>}
+              </div>}
+              <footer><button type="button" onClick={()=>setDuplicateModal(false)}>Close</button><button type="button" className="rdctag-primary" onClick={()=>{setDuplicateModal(false);setShowModal(true);}}>Continue to Add Customer</button></footer>
+            </section>
+          </div>}
           {showModal && (
 
             <AddCustomerModal

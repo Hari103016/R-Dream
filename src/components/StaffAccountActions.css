@@ -1,0 +1,156 @@
+/* ==========================================
+   R DREAM — EMPLOYEE ACCOUNT ACTIONS
+========================================== */
+
+.rd-account-container {
+  position: relative;
+}
+
+.rd-account-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.rd-account-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+
+  min-height: 32px;
+  padding: 6px 9px;
+
+  background: #102437;
+  color: #e2e8f0;
+
+  border: 1px solid #30485f;
+  border-radius: 6px;
+
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 600;
+
+  cursor: pointer;
+  white-space: nowrap;
+
+  transition: all 0.2s ease;
+}
+
+.rd-account-btn:hover {
+  background: #1c3850;
+  border-color: #d6b46b;
+  color: #ffce64;
+}
+
+.rd-account-btn.gold {
+  background: #302713;
+  border-color: #a47b27;
+  color: #ffce64;
+}
+
+.rd-account-btn.green {
+  background: #083a2b;
+  border-color: #168a60;
+  color: #6ee7b7;
+}
+
+.rd-account-btn.icon-only {
+  width: 30px;
+  padding: 5px;
+}
+
+.rd-account-btn:disabled,
+.rd-account-dropdown button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.rd-account-more {
+  position: relative;
+}
+
+.rd-account-dropdown {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 8px);
+
+  width: 205px;
+  z-index: 100;
+
+  padding: 6px;
+
+  background: #0d1e30;
+  border: 1px solid #34495e;
+  border-radius: 9px;
+
+  box-shadow: 0 12px 35px #0008;
+}
+
+.rd-account-dropdown button {
+  width: 100%;
+
+  display: flex;
+  align-items: center;
+  gap: 9px;
+
+  padding: 11px 10px;
+
+  border: none;
+  border-radius: 5px;
+
+  background: transparent;
+  color: #d7e0ef;
+
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+
+  text-align: left;
+  cursor: pointer;
+}
+
+.rd-account-dropdown button:hover {
+  background: #1a3249;
+}
+
+.rd-account-dropdown .danger {
+  color: #fb7185;
+}
+
+.rd-account-dropdown .success {
+  color: #34d399;
+}
+
+.rd-account-protected {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #ffce64;
+  font-size: 11px;
+}
+
+.rd-account-error {
+  display: block;
+  color: #fb7185;
+  margin-top: 6px;
+  font-size: 11px;
+  white-space: normal;
+}
+
+.rd-account-loading {
+  color: #ffce64;
+  font-size: 11px;
+}
+
+@media (max-width: 600px) {
+  .rd-account-actions {
+    gap: 4px;
+  }
+
+  .rd-account-btn {
+    padding: 5px 7px;
+    font-size: 10px;
+  }
+}

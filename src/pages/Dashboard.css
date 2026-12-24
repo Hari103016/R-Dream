@@ -1835,3 +1835,33 @@
     color: #a3b9cc;
   }
 }
+/* MOBILE DASHBOARD TOOLBAR FIX */
+
+@media (max-width: 600px) {
+
+  .rd-command-center .cc-toolbar {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .rd-command-center .cc-toolbar .rdvp-dashboard-link {
+    grid-column: 1 / -1;
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+    justify-content: center;
+    min-height: 40px;
+  }
+
+  .rd-command-center .cc-toolbar button {
+    width: 100%;
+    min-width: 0;
+    padding: 8px 6px;
+    box-sizing: border-box;
+    justify-content: center;
+  }
+
+}

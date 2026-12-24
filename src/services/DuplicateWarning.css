@@ -1,0 +1,18 @@
+.rddup-dialog{width:min(495px,calc(100% - 28px));max-height:88dvh;margin:auto;padding:25px;color:#eaf0f7;background:linear-gradient(140deg,#11293a,#091924);border:1px solid #b99b61;border-radius:19px;box-shadow:0 22px 80px #000b;font-family:inherit;overflow:auto;color-scheme:dark}
+.rddup-dialog::backdrop{background:rgba(1,8,14,.80);backdrop-filter:blur(6px)}
+.rddup-dialog *{box-sizing:border-box}
+.rddup-icon{display:grid;place-items:center;margin:0 auto 16px;width:64px;height:64px;background:#44361e;color:#f5ce7d;border:1px solid #b99b61;border-radius:18px;font:700 40px Georgia,serif;box-shadow:0 0 25px #d6ac392b}
+.rddup-dialog h2{color:#f1d48f;font-size:23px;line-height:1.35;margin:0;text-align:center}
+.rddup-description{color:#b7cadd;font-size:14px;line-height:1.55;text-align:center;margin:8px 0 17px}
+.rddup-list{display:grid;gap:8px;max-height:260px;overflow:auto}
+.rddup-item{background:#142d40;border:1px solid #345068;border-radius:10px;padding:12px;display:grid;gap:6px;overflow-wrap:anywhere}
+.rddup-item strong{font-size:14px;color:#edf4f8}
+.rddup-item small,.rddup-list>small{font-size:12px;color:#aebed0;line-height:1.5}
+.rddup-item a{font-size:12px;color:#f6d385;text-decoration:underline;width:fit-content}
+.rddup-actions{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap;padding-top:20px}
+.rddup-actions button{font:inherit;font-size:13px;font-weight:650;cursor:pointer;border:1px solid #8a784d;border-radius:9px;padding:10px 16px;line-height:1.4}
+.rddup-back{background:#112b3a;color:#f5d58d}.rddup-continue{background:linear-gradient(110deg,#ffe1a0,#d3a34e);color:#0c1b25}
+.rddup-actions button:focus-visible,.rddup-item a:focus-visible{outline:2px solid #fbdc95;outline-offset:3px}
+.rddup-badge{display:inline-flex;align-items:center;gap:5px;width:max-content;max-width:100%;margin:4px 0 0;font-size:11px;font-weight:650;line-height:1.45;padding:3px 7px;background:#49371d;border:1px solid #82663c;border-radius:6px;color:#f5ce80;white-space:normal}
+.rddup-detail{margin:10px 0 14px;padding:12px;border:1px solid #80683d;border-radius:9px;background:#342a1b;color:#f8d18a;font-size:13px;line-height:1.5}
+@media(max-width:500px){.rddup-dialog{padding:18px}.rddup-dialog h2{font-size:20px}.rddup-actions button{flex:1}}

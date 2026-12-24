@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Plus, Search, Download, Layers, CheckCircle, Calendar, ShieldCheck, CheckSquare, RefreshCw, FilterX } from "lucide-react";
+import { Plus, Search, Download, Layers, CheckCircle, Calendar, ShieldCheck, CheckSquare, RefreshCw, FilterX, CalendarClock } from "lucide-react";
 import * as XLSX from "xlsx";
 import { saveAs } from "file-saver";
 import Swal from "sweetalert2";
@@ -14,6 +14,8 @@ import PlotCard from "../components/PlotCard";
 import AddPlotModal from "../components/AddPlotModal";
 import EditPlotModal from "../components/EditPlotModal";
 import BookPlotModal from "../components/BookPlotModal";
+import PlotReservationModal from "../components/PlotReservationModal";
+import { listPlotReservations } from "../services/plotReservationService";
 
 import "./Plots.css";
 
@@ -94,6 +96,10 @@ function Plots() {
   const [customers, setCustomers] = useState([]);
   const [payments, setPayments] = useState([]);
   const [plots, setPlots] = useState([]);
+  const [reservations, setReservations] = useState([]);
+  const [reservationTarget, setReservationTarget] = useState(null);
+  const [bookingReservation, setBookingReservation] = useState(null);
+  const requestSequence = useRef(0);
   const [ventures, setVentures] = useState([]);
 
   const SELECTED_VENTURE_STORAGE_KEY =
@@ -162,6 +168,8 @@ function Plots() {
       fetchPlots(selectedVentureId);
     } else {
       setPlots([]);
+      setReservations([]);
+      requestSequence.current++;
       setLoading(false);
     }
 
@@ -262,8 +270,9 @@ function Plots() {
      FETCH PLOTS
   ========================================================== */
 
-  async function fetchPlots(ventureId) {
-    setLoading(true);
+  async function fetchPlots(ventureId, background = false) {
+    const requestId = ++requestSequence.current;
+    if (!background) setLoading(true);
 
     try {
       const [
@@ -281,6 +290,7 @@ function Plots() {
           data: paymentData,
           error: paymentError,
         },
+        reservationData,
       ] = await Promise.all([
         supabase
           .from("plots")
@@ -303,7 +313,9 @@ function Plots() {
             "customer_id, amount, venture_id"
           )
           .eq("venture_id", ventureId),
+        listPlotReservations(ventureId),
       ]);
+      if (requestId !== requestSequence.current) return;
 
       if (plotError) throw plotError;
 
@@ -407,10 +419,14 @@ function Plots() {
         paymentData || []
       );
 
-      setPlots(
-        normalizedPlots
-      );
+      setPlots(normalizedPlots);
+      setReservations(reservationData || []);
+      setSelectedPlots(previous => previous.filter(id =>
+        normalizedPlots.some(p => p.id === id && p.status === "Available" && !p.customer_id)
+      ));
     } catch (error) {
+      if (requestId !== requestSequence.current) return;
+      if (background) { console.warn("Reservation refresh failed", error); return; }
       console.error(
         "Unable to load plots:",
         error
@@ -421,8 +437,9 @@ function Plots() {
       );
 
       setPlots([]);
+      setReservations([]);
     } finally {
-      setLoading(false);
+      if (requestId === requestSequence.current) setLoading(false);
     }
   }
 
@@ -469,9 +486,32 @@ function Plots() {
   const currentPage = Math.min(page, pageCount);
   const visiblePlots = filteredPlots.slice((currentPage - 1) * pageSize, currentPage * pageSize);
   useEffect(() => { setPage(1); }, [search, statusFilter, facingFilter, sortBy, selectedVentureId]);
+  const reservationMap = useMemo(() => new Map(reservations.map(r => [String(r.plot_id), r])), [reservations]);
+  useEffect(() => {
+    if (!selectedVentureId || loading || reservationTarget || showBookingModal || showEditModal || showAddModal) return;
+    const interval = window.setInterval(() => fetchPlots(selectedVentureId, true), 30000);
+    return () => window.clearInterval(interval);
+  }, [selectedVentureId, loading, reservationTarget, showBookingModal, showEditModal, showAddModal]);
+  function reservationChanged(type, message) {
+    setReservationTarget(null);
+    showPopup(type, {
+      title: type === "delete" ? "Reservation Cancelled!" : type === "update" ? "Reservation Extended!" : "Plot Reserved!",
+      message
+    });
+    refreshCurrentVenture();
+  }
+  function convertReservation(plot, reservation) {
+    setReservationTarget(null);
+    setSelectionMode(false);
+    setSelectedPlots([]);
+    setSelectedPlot(plot);
+    setBookingReservation(reservation);
+    setShowBookingModal(true);
+  }
   const metrics = [
     { label: "Total Plots", count: plots.length, Icon: Layers, tone: "total" },
     { label: "Available", count: plots.filter(p => p.status === "Available").length, Icon: CheckCircle, tone: "available" },
+    { label: "Reserved", count: plots.filter(p => p.status === "Reserved").length, Icon: CalendarClock, tone: "reserved" },
     { label: "Booked", count: plots.filter(p => p.status === "Booked").length, Icon: Calendar, tone: "booked" },
     { label: "Sold", count: plots.filter(p => p.status === "Sold").length, Icon: ShieldCheck, tone: "sold" },
   ];
@@ -891,6 +931,7 @@ function Plots() {
                   Available
                 </option>
 
+                <option value="Reserved">Reserved</option>
                 <option>
                   Booked
                 </option>
@@ -961,6 +1002,7 @@ function Plots() {
                     0
                   }
                   onClick={() => {
+                    setBookingReservation(null);
                     setSelectedPlot(
                       null
                     );
@@ -1017,6 +1059,9 @@ function Plots() {
                       }
 
                       plot={plot}
+                      reservation={reservationMap.get(String(plot.id))}
+                      onReserve={p => setReservationTarget({plot:p,reservation:null})}
+                      onManageReservation={(p,r) => setReservationTarget({plot:p,reservation:r})}
 
                       selectionMode={
                         selectionMode
@@ -1048,6 +1093,7 @@ function Plots() {
                       onBook={(
                         plotToBook
                       ) => {
+                        setBookingReservation(null);
                         setSelectionMode(
                           false
                         );
@@ -1148,8 +1194,17 @@ function Plots() {
               BOOK PLOT MODAL
           ================================================== */}
 
+          {reservationTarget && <PlotReservationModal
+            key={reservationTarget.reservation?.id || reservationTarget.plot.id}
+            plot={reservationTarget.plot}
+            reservation={reservationTarget.reservation}
+            onClose={() => setReservationTarget(null)}
+            onChanged={reservationChanged}
+            onConvert={convertReservation}
+          />}
           {showBookingModal && (
             <BookPlotModal
+              reservation={bookingReservation}
               plot={
                 selectedPlot
               }
@@ -1159,6 +1214,7 @@ function Plots() {
               }
 
               onClose={() => {
+                setBookingReservation(null);
                 setShowBookingModal(
                   false
                 );

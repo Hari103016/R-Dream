@@ -4,6 +4,7 @@ import { UserPlus, X, Plus, Trash2, Check, LoaderCircle } from "lucide-react";
 import { supabase } from "../services/supabase";
 import { useSuccessPopup } from "../context/SuccessPopupContext";
 import "./AddCustomerModal.css";
+import { findDuplicateCustomers, confirmPossibleDuplicates } from "../services/duplicateService";
 
 const REGISTRATION_RATE = 210;
 
@@ -310,6 +311,16 @@ function AddCustomerModal({ onClose }) {
     ].filter(Boolean).join("\n\n");
 
     try {
+      const matches = await findDuplicateCustomers(form);
+      const proceed = await confirmPossibleDuplicates(matches, {
+        message: "This mobile number or email matches an existing customer. Use the existing customer when booking additional plots, or continue only if this is a different customer.",
+        customerLinks: true,
+      });
+      if (!proceed) {
+        busyRef.current = false;
+        setSaving(false);
+        return;
+      }
       // Same server-side booking operation used by BookPlotModal.
       // Do not insert the customer or advance payment separately.
       const { data, error: bookingError } = await supabase.rpc(

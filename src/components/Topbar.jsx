@@ -30,6 +30,7 @@ import { searchCustomers } from "../services/searchService";
 import { useSuccessPopup } from "../context/SuccessPopupContext";
 
 import "./Topbar.css";
+import { useAccess, homePath } from "../context/AccessContext";
 
 const NOTIFICATION_REFRESH_INTERVAL = 20000;
 let notificationChannelSequence = 0;
@@ -98,6 +99,8 @@ function DeleteNotificationDialog({ target, busy, onClose, onConfirm }) {
 }
 
 export default function Topbar() {
+  const access = useAccess();
+  const owner = access?.is_owner === true;
   const navigate = useNavigate();
   const showSuccess = useSuccessPopup();
   const topbarRef = useRef(null);
@@ -107,7 +110,7 @@ export default function Topbar() {
 
   const [admin, setAdmin] = useState({
     full_name: "",
-    role: "Administrator",
+    role: "",
     avatar_url: "",
   });
 
@@ -138,8 +141,8 @@ export default function Topbar() {
   /* INITIAL LOAD */
 
   useEffect(() => {
-    loadAdmin();
-  }, []);
+    if (owner) void loadAdmin();
+  }, [owner]);
 
   /* CLOSE DROPDOWNS */
 
@@ -274,6 +277,7 @@ export default function Topbar() {
   /* Keep the bell updated on every admin page, even if Realtime disconnects. */
 
   useEffect(() => {
+    if (!owner) return;
     let active = true;
     notificationMounted.current = true;
     let channel = null;
@@ -344,7 +348,7 @@ export default function Topbar() {
       document.removeEventListener("visibilitychange", onVisible);
       if (channel) void supabase.removeChannel(channel);
     };
-  }, [loadNotifications]);
+  }, [loadNotifications, owner]);
 
   /* MARK SINGLE / ALL NOTIFICATIONS */
 
@@ -562,7 +566,8 @@ export default function Topbar() {
 
   /* ADMIN INITIALS */
 
-  const initials = (admin.full_name || "Admin")
+  const profile = owner ? admin : { full_name: access?.full_name || "Employee", role: access?.role || "Employee", avatar_url: "" };
+  const initials = (profile.full_name || (owner ? "Admin" : "Employee"))
     .trim()
     .split(/\s+/)
     .slice(0, 2)
@@ -576,7 +581,7 @@ export default function Topbar() {
 
       <div className="topbar-left">
         <Link
-          to="/dashboard"
+          to={homePath(access)}
           className="rd-topbar-brand"
           aria-label="R Dream Infra Developers"
           onClick={closeDropdowns}
@@ -602,7 +607,7 @@ export default function Topbar() {
 
         {/* GLOBAL SEARCH */}
 
-        <div className="search-box">
+        {owner && <div className="search-box">
           <Search size={19} />
 
           <input
@@ -753,9 +758,10 @@ export default function Topbar() {
           )}
         </div>
 
+        }
         {/* NOTIFICATIONS */}
 
-        <div className="notification-wrapper">
+        {owner && <div className="notification-wrapper">
 
           <button
             type="button"
@@ -889,6 +895,7 @@ export default function Topbar() {
 
         </div>
 
+        }
         {/* ADMIN PROFILE */}
 
         <div className="admin-wrapper">
@@ -905,9 +912,9 @@ export default function Topbar() {
             }}
           >
 
-            {admin.avatar_url ? (
+            {profile.avatar_url ? (
               <img
-                src={admin.avatar_url}
+                src={profile.avatar_url}
                 alt="Admin"
                 className="admin-avatar"
               />
@@ -919,11 +926,11 @@ export default function Topbar() {
 
             <div className="admin-details">
               <h4>
-                {admin.full_name || "Administrator"}
+                {profile.full_name || (owner ? "Administrator" : "Employee")}
               </h4>
 
               <span>
-                {admin.role || "Administrator"}
+                {profile.role || (owner ? "Administrator" : "Employee")}
               </span>
             </div>
 
@@ -941,14 +948,15 @@ export default function Topbar() {
 
               <div className="admin-dropdown-heading">
                 <strong>
-                  {admin.full_name || "Administrator"}
+                  {profile.full_name || (owner ? "Administrator" : "Employee")}
                 </strong>
 
                 <span>
-                  {admin.role || "Administrator"}
+                  {profile.role || (owner ? "Administrator" : "Employee")}
                 </span>
               </div>
 
+              {owner && <>
               <button
                 type="button"
                 className="dropdown-item"
@@ -974,6 +982,7 @@ export default function Topbar() {
               </button>
 
               <div className="admin-dropdown-divider" />
+              </>}
 
               <button
                 type="button"
@@ -991,7 +1000,7 @@ export default function Topbar() {
 
       </div>
 
-      {deleteTarget && (
+      {owner && deleteTarget && (
         <DeleteNotificationDialog
           target={deleteTarget}
           busy={notificationBusy}

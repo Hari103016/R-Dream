@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { getDuplicateRecords, contactMatches, confirmPossibleDuplicates } from "../services/duplicateService";
 import {
   Download,
   RefreshCw,
@@ -193,6 +194,7 @@ function statusClass(status) {
 
 export default function LeadManagement() {
   const showSuccess = useSuccessPopup();
+  const duplicateLeadRef = useRef(false);
   const [view, setView] = useState("leads");
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [enquiries, setEnquiries] = useState([]);
@@ -837,6 +839,7 @@ export default function LeadManagement() {
     event
   ) {
     event.preventDefault();
+    if (duplicateLeadRef.current || saving) return;
 
     if (
       !form.name.trim() ||
@@ -849,6 +852,7 @@ export default function LeadManagement() {
       return;
     }
 
+    duplicateLeadRef.current = true;
     setSaving(true);
     setNotice("");
 
@@ -907,7 +911,19 @@ export default function LeadManagement() {
         form.status,
     };
 
-    const query =
+    let error;
+    try {
+      const fresh = await getDuplicateRecords("leads");
+      const matches = contactMatches(payload,fresh,editingLead?.id ?? null);
+      const proceed = await confirmPossibleDuplicates(matches,{
+        message:"Another lead uses this mobile number. Continue only if this should be a separate lead.",
+      });
+      if (!proceed) {
+        duplicateLeadRef.current = false;
+        setSaving(false);
+        return;
+      }
+      const query =
       editingLead
         ? supabase
             .from("leads")
@@ -924,9 +940,9 @@ export default function LeadManagement() {
               payload
             );
 
-    const { error } =
-      await query.select("id").single();
-
+      ({error} = await query.select("id").single());
+    } catch (err) { error=err; }
+    duplicateLeadRef.current = false;
     setSaving(false);
 
     if (error) {
@@ -1511,6 +1527,7 @@ export default function LeadManagement() {
                       <div className="lead-enquiry-title"><strong>{e.full_name}</strong><span className="lead-source">{e.status}</span></div>
                       <p>{e.mobile} {e.email && ` · ${e.email}`}</p><p>{e.venture || "Venture not specified"} · {formatDateTime(e.created_at)}</p>
                       <p className="lead-enquiry-message">{e.message}</p>
+                      {contactMatches(e,enquiries,e.id).length>0 && <span className="rddup-badge">Repeat Contact</span>}
                       <div className="lead-actions"><button title="Call" onClick={() => callLead(e)}><Phone size={15}/></button><button title="WhatsApp" onClick={() => whatsappLead(e)}><MessageCircle size={15}/></button>
                       <button className="lead-enquiry-add" onClick={() => { openAddModal(); setForm({...EMPTY_FORM,name:e.full_name || "",mobile:e.mobile || "",notes:[e.message,e.email && `Email: ${e.email}`,e.venture && `Requested venture: ${e.venture}`,`Website enquiry: ${e.id}`].filter(Boolean).join("\n")}); }}>Prepare Lead</button></div>
                     </article>
@@ -1802,7 +1819,7 @@ export default function LeadManagement() {
                   return <article className="lead-mobile-card" key={lead.id}>
                     <div className="lead-mobile-person">
                       <div className="lead-avatar">{getInitial(lead.name)}</div>
-                      <div className="lead-mobile-identity"><button type="button" className="lead-name-button" onClick={() => openLeadDetails(lead)}>{lead.name}</button><small>{lead.assigned_to || "Unassigned"} · {lead.source || "—"}</small></div>
+                      <div className="lead-mobile-identity"><button type="button" className="lead-name-button" onClick={() => openLeadDetails(lead)}>{lead.name}</button><small>{lead.assigned_to || "Unassigned"} · {lead.source || "—"}</small>{contactMatches(lead,leads,lead.id).length>0 && <span className="rddup-badge">Possible Duplicate</span>}</div>
                     </div>
                     <div className="lead-mobile-fields">
                       <div><small>Contact</small><span>{lead.mobile || "—"}</span>{lead.alternate_mobile && <span>{lead.alternate_mobile}</span>}</div>
@@ -1910,6 +1927,7 @@ export default function LeadManagement() {
                                       lead.name
                                     }
                                   </button>
+                                  {contactMatches(lead,leads,lead.id).length>0 && <span className="rddup-badge">Possible Duplicate</span>}
 
                                   <small>
                                     {lead.assigned_to

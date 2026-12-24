@@ -86,21 +86,16 @@ function Bookings() {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("All");
   const [paymentFilter, setPaymentFilter] = useState("All");
-  const [day, setDay] = useState(() => bookingDay());
-  const [dateMode, setDateMode] = useState("today");
-  const [customDate, setCustomDate] = useState("");
-  const dateFilter = dateMode === "today" ? day : dateMode === "yesterday" ? bookingDay(new Date(new Date(day + "T00:00:00+05:30").getTime() - 86400000)) : dateMode === "custom" ? customDate : "";
+  const [dateFilter, setDateFilter] = useState("");
   const ventureName = id => { const v = ventures.find(v => String(v.id) === String(id)); return v ? [v.village, v.phase_name].filter(Boolean).join(" – ") : "—"; };
   const dailyBookings = useMemo(() => bookings.filter(c => (!dateFilter || bookingDay(c.booking_date) === dateFilter) && (ventureFilter === "All" || String(c.venture_id) === ventureFilter)), [bookings, dateFilter, ventureFilter]);
 
   useEffect(() => {
     fetchBookings();
-    const tick = () => setDay(bookingDay());
-    const timer = setInterval(tick, 1000);
-    const refresh = () => { tick(); fetchBookings(false); };
+    const refresh = () => fetchBookings(false);
     const refreshTimer = setInterval(refresh, 60000);
     window.addEventListener("focus", refresh);
-    return () => { clearInterval(timer); clearInterval(refreshTimer); window.removeEventListener("focus", refresh); };
+    return () => { clearInterval(refreshTimer); window.removeEventListener("focus", refresh); };
   }, []);
 
   const filteredBookings = useMemo(() => {
@@ -201,25 +196,25 @@ function Bookings() {
   }
 
   const stats = useMemo(() => {
-    const totalBookings = dailyBookings.length;
+    const totalBookings = filteredBookings.length;
 
-    const totalCollection = dailyBookings.reduce(
+    const totalCollection = filteredBookings.reduce(
       (sum, customer) =>
         sum + Number(customer.amount_paid || 0),
       0
     );
 
-    const totalBalance = dailyBookings.reduce(
+    const totalBalance = filteredBookings.reduce(
       (sum, customer) =>
         sum + Number(customer.balance || 0),
       0
     );
 
-    const pendingPayments = dailyBookings.filter(
+    const pendingPayments = filteredBookings.filter(
       (customer) => Number(customer.balance || 0) > 0
     ).length;
 
-    const completedBookings = dailyBookings.filter(
+    const completedBookings = filteredBookings.filter(
       (customer) => Number(customer.balance || 0) === 0
     ).length;
 
@@ -230,7 +225,7 @@ function Bookings() {
       pendingPayments,
       completedBookings,
     };
-  }, [dailyBookings]);
+  }, [filteredBookings]);
 
   function exportExcel() {
     const rows = filteredBookings.map((customer) => ({
@@ -274,6 +269,7 @@ function Bookings() {
     setStatusFilter("All");
     setPaymentFilter("All");
     setVentureFilter("All");
+    setDateFilter("");
   }
 
   return (
@@ -284,19 +280,10 @@ function Bookings() {
         <div className="bookings-page bookings-unique-page">
 
       <section className="booking-day-panel">
-        <div className="booking-day-info"><div className="booking-day-icon"><Calendar size={32}/></div><div><span>BOOKING REGISTER</span><h1>{dateFilter ? formatDate(dateFilter) : "All Booking Records"}</h1><p>{dailyBookings.length} customer bookings for selected period</p></div></div>
-        <div className="booking-day-actions">
-          {[["today","Today"],["yesterday","Yesterday"],["all","All Records"]].map(([key,label]) => <button key={key} className={dateMode === key ? "active" : ""} onClick={() => setDateMode(key)}>{label}</button>)}
-          <input aria-label="Booking date" type="date" max={day} value={dateFilter} onChange={e => {setCustomDate(e.target.value); setDateMode(e.target.value ? "custom" : "all");}}/>
-          <button className="new-booking" onClick={() => navigate("/plots")}>+ New Booking</button>
-        </div>
+        <div className="booking-day-info"><div><span>BOOKING MANAGEMENT</span><h1>Bookings</h1><p>Manage customer bookings and payments in one place.</p></div></div>
       </section>
       {errorMessage && <div role="alert" className="booking-error">{errorMessage} <button onClick={() => fetchBookings()}>Retry</button></div>}
       <section className="booking-overview">
-        <div className="section-caption">
-          <span>BOOKING OVERVIEW</span>
-          <i />
-        </div>
 
         <div className="booking-stat-grid">
           <article className="booking-stat-card blue">
@@ -306,54 +293,42 @@ function Bookings() {
             <div>
               <span>Total Bookings</span>
               <strong>{stats.totalBookings}</strong>
-              <small>Selected period</small>
             </div>
-            <b className="stat-corner">01</b>
           </article>
 
-          <article className="booking-stat-card green">
+          <article className="booking-stat-card gold">
             <div className="booking-stat-icon">
               <IndianRupee size={21} />
             </div>
             <div>
               <span>Amount Collected</span>
               <strong>₹{formatMoney(stats.totalCollection)}</strong>
-              <small>Paid by selected customers</small>
             </div>
-            <b className="stat-corner">02</b>
           </article>
 
-          <article className="booking-stat-card gold">
+          <article className="booking-stat-card red">
             <div className="booking-stat-icon">
               <Clock3 size={21} />
             </div>
             <div>
               <span>Pending Payments</span>
               <strong>{stats.pendingPayments}</strong>
-              <small>Customers with balance</small>
             </div>
-            <b className="stat-corner">03</b>
           </article>
 
-          <article className="booking-stat-card purple">
+          <article className="booking-stat-card green">
             <div className="booking-stat-icon">
               <BadgeCheck size={21} />
             </div>
             <div>
               <span>Completed</span>
               <strong>{stats.completedBookings}</strong>
-              <small>Fully paid bookings</small>
             </div>
-            <b className="stat-corner">04</b>
           </article>
         </div>
       </section>
 
       <section className="booking-filter-panel">
-        <div className="section-caption">
-          <span>SEARCH & FILTER BOOKINGS</span>
-          <i />
-        </div>
 
         <div className="booking-filter-grid">
           <label className="booking-search">
@@ -402,6 +377,7 @@ function Bookings() {
           </label>
 
           <label className="booking-select-wrap"><span>Venture</span><select value={ventureFilter} onChange={e => setVentureFilter(e.target.value)}><option value="All">All Ventures</option>{ventures.map(v => <option key={v.id} value={String(v.id)}>{ventureName(v.id)}</option>)}</select></label>
+          <label className="booking-date-wrap"><input aria-label="Booking date" type="date" value={dateFilter} onChange={e => setDateFilter(e.target.value)} /></label>
           <button
             type="button"
             className="booking-refresh-btn"
@@ -418,7 +394,7 @@ function Bookings() {
             onClick={exportExcel}
           >
             <Download size={16} />
-            Export
+            Export Excel
           </button>
 
           <button
@@ -430,6 +406,7 @@ function Bookings() {
             <SlidersHorizontal size={16} />
             Clear
           </button>
+          <button type="button" className="booking-new-btn" onClick={() => navigate("/plots")}>+ New Booking</button>
         </div>
       </section>
 

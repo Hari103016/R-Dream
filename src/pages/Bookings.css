@@ -1015,3 +1015,57 @@
 .booking-error {padding:12px;margin-bottom:12px;background:#491f2b;border-radius:8px;color:#ffd5d5;}
 @media(max-width:1200px){.booking-day-panel{flex-wrap:wrap}.booking-filter-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.booking-search{grid-column:1/-1}}
 @media(max-width:760px){.bookings-unique-page{padding:12px 10px}.booking-day-panel{padding:12px;gap:12px}.booking-day-info h1{font-size:21px}.booking-day-icon{width:45px;height:45px}.booking-day-icon svg{width:24px}.booking-day-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%}.booking-day-actions button,.booking-day-actions input{min-width:0;padding:0 6px;font-size:11px}.booking-day-actions input{grid-column:span 2;width:100%}.booking-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.booking-stat-card{min-height:85px;padding:9px;gap:7px}.booking-stat-card strong{font-size:18px}.booking-stat-card span{font-size:11px}.booking-stat-icon{width:32px;height:32px;flex:0 0 32px}.booking-filter-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.booking-search{grid-column:1/-1}.booking-daily-summary{display:grid;grid-template-columns:1fr;gap:9px}.booking-record-header{padding:10px}.booking-table-scroll{overflow-x:auto}}
+
+
+/* Customer directory visual alignment */
+.bookings-unique-page { padding: 20px 24px 32px; font-family: Inter, system-ui, sans-serif; color: #edf2fa; background: linear-gradient(110deg,#06121e,#0a1b2e); }
+.bookings-unique-page .booking-day-panel { min-height: 180px; padding: 20px 15px; margin-bottom: 12px; border: 1px solid #192b3b; border-radius: 3px; background: linear-gradient(105deg,#040e17,#0a2039 75%,#040e17); box-shadow:none; }
+.bookings-unique-page .booking-day-info h1 { font-family: Poppins, Inter, sans-serif; font-size: clamp(30px,4vw,48px); font-weight:800; letter-spacing:-.045em; line-height:1.1; color:#fff; margin:6px 0; }
+.bookings-unique-page .booking-day-info span { color:#ffc75b; font-size:11px; font-weight:800; letter-spacing:.16em; }
+.bookings-unique-page .booking-day-info p { color:#dce6f3; font-size:16px; font-weight:400; }
+.bookings-unique-page .booking-stat-card { min-height:82px; padding:14px; gap:12px; border-radius:10px; box-shadow:none; }
+.bookings-unique-page .booking-stat-icon { width:43px;height:43px;flex:0 0 43px;border-radius:9px; }
+.bookings-unique-page .booking-stat-card span { font-size:13px; font-weight:500;color:#e2eaf4; }
+.bookings-unique-page .booking-stat-card strong { font-family:Inter,system-ui,sans-serif;font-size:25px;font-weight:800;color:#fff;line-height:1.1;margin:5px 0 0; }
+.bookings-unique-page .booking-table th { background:#0d1d2c;color:#b8cce1;font-size:12px;font-weight:700;letter-spacing:.035em;text-transform:uppercase;padding:12px 10px;height:auto; }
+.bookings-unique-page .booking-table td { font-size:13px;color:#e0eaf5;padding:12px 10px;height:auto; }
+@media(max-width:760px) { .bookings-unique-page {padding:12px 10px;} .bookings-unique-page .booking-day-panel {min-height:130px;} .bookings-unique-page .booking-stat-card {padding:9px;gap:8px;} .bookings-unique-page .booking-stat-card strong {font-size:19px;} .bookings-unique-page .booking-stat-icon {width:34px;height:34px;flex-basis:34px;} }
+
+.bookings-unique-page .booking-stat-card.blue {background:linear-gradient(125deg,#123b83,#0c2b61);border-color:#354cff80;}
+.bookings-unique-page .booking-stat-card.blue .booking-stat-icon {background:#354cff;color:#fff;}
+
+.bookings-unique-page .booking-stat-card.green {background:linear-gradient(125deg,#07523f,#063b31);border-color:#0da97880;}
+.bookings-unique-page .booking-stat-card.green .booking-stat-icon {background:#0da978;color:#fff;}
+
+.bookings-unique-page .booking-stat-card.gold {background:linear-gradient(125deg,#4b3b0b,#322808);border-color:#79571b80;}
+.bookings-unique-page .booking-stat-card.gold .booking-stat-icon {background:#79571b;color:#fff;}
+
+.bookings-unique-page .booking-stat-card.red {background:linear-gradient(125deg,#521623,#34101c);border-color:#df405480;}
+.bookings-unique-page .booking-stat-card.red .booking-stat-icon {background:#df4054;color:#fff;}
+
+.bookings-unique-page .booking-filter-grid {grid-template-columns:minmax(190px,2fr) repeat(4,minmax(110px,1fr)) repeat(4,auto);align-items:center;}
+.bookings-unique-page .booking-select-wrap,.bookings-unique-page .booking-date-wrap {padding:0 10px;}
+.bookings-unique-page .booking-select-wrap span {display:none;}
+.bookings-unique-page .booking-select-wrap select,.bookings-unique-page .booking-date-wrap input {margin:0;height:100%;min-width:0;}
+.bookings-unique-page .booking-export-btn {background:#0b1a2c;border-color:#263b50;color:#edf2fa;}
+.bookings-unique-page .booking-new-btn {height:48px;padding:0 14px;border:1px solid #e9b749;border-radius:10px;background:linear-gradient(120deg,#ffda79,#f5b52e);color:#101923;font:700 13px Inter,sans-serif;white-space:nowrap;cursor:pointer;}
+.bookings-unique-page .booking-record-header h2 {color:#fff;}
+.bookings-unique-page .record-eyebrow {display:none;}
+@media(max-width:1450px){.bookings-unique-page .booking-filter-grid{grid-template-columns:repeat(4,minmax(0,1fr));}.bookings-unique-page .booking-search{grid-column:1/-1;}}
+@media(max-width:760px){.bookings-unique-page .booking-filter-grid{grid-template-columns:repeat(2,minmax(0,1fr));}}
+
+/* Final compact spacing — page scoped; existing colors and typography retained */
+.bookings-unique-page {padding-top:12px;}
+.bookings-unique-page .booking-day-panel {min-height:130px;height:auto;padding:12px 15px;margin-bottom:12px;}
+.bookings-unique-page .booking-stat-card {min-height:76px;padding:10px 12px;}
+.bookings-unique-page .booking-overview {margin-bottom:12px;}
+.bookings-unique-page .booking-filter-panel {margin-top:0;margin-bottom:12px;}
+.bookings-unique-page .booking-search, .bookings-unique-page .booking-select-wrap, .bookings-unique-page .booking-date-wrap, .bookings-unique-page .booking-refresh-btn, .bookings-unique-page .booking-export-btn, .bookings-unique-page .booking-clear-btn, .bookings-unique-page .booking-new-btn {height:44px;min-height:44px;}
+.bookings-unique-page .booking-record-header {min-height:60px;padding:10px 16px;}
+.bookings-unique-page .booking-table thead th {height:auto;padding-top:10px;padding-bottom:10px;}
+.bookings-unique-page .booking-table tbody td {height:auto;padding-top:9px;padding-bottom:9px;}
+.bookings-unique-page .booking-filter-panel {padding:0;}
+@media(max-width:760px) {
+.bookings-unique-page .booking-day-panel {min-height:0;padding:14px 12px;}
+.bookings-unique-page .booking-stat-card {padding:9px;min-height:76px;}
+}

@@ -26,6 +26,7 @@ import {
 import { supabase } from "../services/supabase";
 import { getPendingBookingRequestCount } from "../services/bookingRequestService";
 import "./Sidebar.css";
+import { useAccess, canOpen } from "../context/AccessContext";
 
 /* MAIN NAVIGATION */
 
@@ -118,6 +119,11 @@ const moreItems = [
 
 const systemItems = [
   {
+    name: "Staff Management",
+    icon: Users,
+    path: "/staff-management",
+  },
+  {
     name: "Backup & Export",
     icon: Download,
     path: "/backup-export",
@@ -130,6 +136,12 @@ const systemItems = [
 ];
 
 export default function Sidebar() {
+  const access = useAccess();
+  const owner = access?.is_owner === true;
+  const visibleBookingItems = bookingItems.filter(item => canOpen(access, item.path));
+  const visibleMenuItems = menuItems.filter(item => item.dropdown ? visibleBookingItems.length > 0 : canOpen(access, item.path));
+  const visibleMoreItems = moreItems.filter(item => canOpen(access, item.path));
+  const visibleSystemItems = systemItems.filter(item => canOpen(access, item.path));
   const location = useLocation();
   const navigationRef = useRef(null);
 
@@ -141,6 +153,7 @@ export default function Sidebar() {
 
   /* PENDING SITE VISIT REQUEST COUNT */
   useEffect(() => {
+    if (!owner) return;
     let disposed = false;
     let sequence = 0;
 
@@ -196,10 +209,11 @@ export default function Sidebar() {
       document.removeEventListener("visibilitychange", refreshIfVisible);
       void supabase.removeChannel(channel);
     };
-  }, []);
+  }, [owner]);
 
   /* PENDING BOOKING REQUEST COUNT */
   useEffect(() => {
+    if (!owner) return;
     let disposed = false;
     let sequence = 0;
 
@@ -246,7 +260,7 @@ export default function Sidebar() {
       document.removeEventListener("visibilitychange", refreshIfVisible);
       void supabase.removeChannel(channel);
     };
-  }, []);
+  }, [owner]);
 
   /* CLOSE ALL MENUS */
 
@@ -330,18 +344,18 @@ export default function Sidebar() {
     );
   }
 
-  const bookingActive = bookingItems.some(
+  const bookingActive = visibleBookingItems.some(
     (item) => isActive(item.path)
   );
 
   const dropdownItems = [
-    ...moreItems,
-    ...systemItems,
+    ...visibleMoreItems,
+    ...visibleSystemItems,
   ];
 
   const allItems = [
-    ...bookingItems,
-    ...menuItems.filter(
+    ...visibleBookingItems,
+    ...visibleMenuItems.filter(
       (item) => !item.dropdown
     ),
     ...dropdownItems,
@@ -362,7 +376,7 @@ export default function Sidebar() {
     );
 
   function renderBookingBadge() {
-    if (!(pendingBookings > 0)) return null;
+    if (!owner || !(pendingBookings > 0)) return null;
     return (
       <span
         aria-label={`${pendingBookings} pending booking requests`}
@@ -410,7 +424,7 @@ export default function Sidebar() {
 
         <span>{item.name}</span>
         {item.path === "/booking-requests" && renderBookingBadge()}
-        {item.path === "/site-visits" && pendingSiteVisits > 0 && (
+        {item.path === "/site-visits" && owner && pendingSiteVisits > 0 && (
           <span
             aria-label={`${pendingSiteVisits} pending site visit requests`}
             title={`${pendingSiteVisits} pending site visit requests`}
@@ -489,7 +503,7 @@ export default function Sidebar() {
               BOOKING MANAGEMENT
             </div>
 
-            {bookingItems.map(renderLink)}
+            {visibleBookingItems.map(renderLink)}
           </div>
         )}
       </div>
@@ -509,7 +523,7 @@ export default function Sidebar() {
           className="rd-admin-desktop-nav"
           aria-label="Main navigation"
         >
-          {menuItems.map((item) =>
+          {visibleMenuItems.map((item) =>
             item.dropdown
               ? renderBookingDropdown()
               : renderLink(item)
@@ -517,7 +531,7 @@ export default function Sidebar() {
 
           {/* MORE MENU */}
 
-          <div className="rd-admin-more-wrapper">
+          {dropdownItems.length > 0 && <div className="rd-admin-more-wrapper">
             <button
               type="button"
               className={`rd-admin-nav-link rd-admin-more-btn ${
@@ -556,7 +570,7 @@ export default function Sidebar() {
                   MANAGEMENT
                 </div>
 
-                {moreItems.map(renderLink)}
+                {visibleMoreItems.map(renderLink)}
 
                 <div className="rd-admin-dropdown-divider" />
 
@@ -564,10 +578,10 @@ export default function Sidebar() {
                   SYSTEM MANAGEMENT
                 </div>
 
-                {systemItems.map(renderLink)}
+                {visibleSystemItems.map(renderLink)}
               </div>
             )}
-          </div>
+          </div>}
         </nav>
 
         {/* MOBILE CURRENT PAGE */}
@@ -621,7 +635,7 @@ export default function Sidebar() {
             MAIN NAVIGATION
           </div>
 
-          {menuItems
+          {visibleMenuItems
             .filter((item) => !item.dropdown)
             .map(renderLink)}
 
@@ -629,19 +643,19 @@ export default function Sidebar() {
             BOOKING MANAGEMENT
           </div>
 
-          {bookingItems.map(renderLink)}
+          {visibleBookingItems.map(renderLink)}
 
           <div className="rd-admin-mobile-section">
             MANAGEMENT
           </div>
 
-          {moreItems.map(renderLink)}
+          {visibleMoreItems.map(renderLink)}
 
           <div className="rd-admin-mobile-section">
             SYSTEM MANAGEMENT
           </div>
 
-          {systemItems.map(renderLink)}
+          {visibleSystemItems.map(renderLink)}
         </nav>
       )}
     </header>

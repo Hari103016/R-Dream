@@ -1,0 +1,833 @@
+/* ==========================================
+   R DREAM INFRA DEVELOPERS
+   STAFF MANAGEMENT — CUSTOMER PAGE THEME
+========================================== */
+
+.rd-staff-page {
+  --navy: #081522;
+  --gold: #ffce64;
+  --border: rgba(148, 163, 184, 0.16);
+  --text: #f1f5f9;
+  --muted: #91a6bd;
+
+  width: 100%;
+  min-height: calc(100vh - 150px);
+  padding: 20px 22px;
+
+  background: radial-gradient(
+    ellipse at top right,
+    #0b203b,
+    #06111c 65%
+  );
+
+  color: var(--text);
+  font-family: inherit;
+}
+
+.rd-staff-page * {
+  box-sizing: border-box;
+}
+
+/* ==========================================
+   PAGE HEADER
+========================================== */
+
+.rd-staff-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+
+  min-height: 165px;
+  padding: 20px;
+  margin-bottom: 12px;
+
+  background: linear-gradient(
+    105deg,
+    #030d14 25%,
+    #0a1d35 75%,
+    #030c14
+  );
+
+  border: 1px solid rgba(148, 163, 184, 0.1);
+  border-radius: 4px;
+}
+
+.rd-staff-header h1 {
+  margin: 0 0 5px;
+
+  color: #ffffff;
+  font-size: 44px;
+  font-weight: 800;
+  letter-spacing: -1.5px;
+  line-height: 1.2;
+}
+
+.rd-staff-header p {
+  margin: 0;
+  color: #cbd5e1;
+  font-size: 15px;
+}
+
+/* ==========================================
+   GOLD PRIMARY BUTTON
+========================================== */
+
+.rd-staff-page button {
+  font-family: inherit;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.rd-staff-page button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.rd-staff-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  min-height: 44px;
+  padding: 12px 20px;
+
+  background: linear-gradient(
+    135deg,
+    #ffda79,
+    #f5b52e
+  );
+
+  color: #151515;
+
+  border: 1px solid #ffce64;
+  border-radius: 8px;
+
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.rd-staff-primary:hover:not(:disabled) {
+  background: #ffda79;
+  box-shadow: 0 4px 18px #ffce6425;
+  transform: translateY(-1px);
+}
+
+/* ==========================================
+   COMPACT STATISTICS CARDS
+========================================== */
+
+.rd-staff-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 13px;
+}
+
+.rd-staff-card {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+
+  min-height: 76px;
+  padding: 14px;
+
+  border: 1px solid rgba(59, 130, 246, 0.5);
+  border-radius: 10px;
+
+  background: linear-gradient(
+    110deg,
+    #101c49,
+    #0b3c8c
+  );
+}
+
+.rd-staff-card::after {
+  content: "";
+
+  position: absolute;
+  z-index: -1;
+  top: -15px;
+  right: -20px;
+
+  width: 110px;
+  height: 110px;
+
+  border: 1px solid #ffffff08;
+  border-radius: 50%;
+
+  background: #ffffff02;
+}
+
+.rd-staff-card:nth-child(2) {
+  background: linear-gradient(
+    110deg,
+    #07382e,
+    #075541
+  );
+
+  border-color: #10b98155;
+}
+
+.rd-staff-card:nth-child(3) {
+  background: linear-gradient(
+    110deg,
+    #43101a,
+    #55131e
+  );
+
+  border-color: #ef444455;
+}
+
+.rd-staff-card:nth-child(4) {
+  background: linear-gradient(
+    110deg,
+    #42300b,
+    #30270e
+  );
+
+  border-color: #eab30855;
+}
+
+.rd-staff-card p {
+  margin: 0 0 3px;
+
+  color: #dce5ef;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.rd-staff-card h2,
+.rd-staff-card .rd-staff-green,
+.rd-staff-card .rd-staff-red {
+  margin: 0;
+
+  color: #ffffff;
+  font-size: 25px;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+/* ==========================================
+   EMPLOYEE DIRECTORY
+========================================== */
+
+.rd-staff-panel {
+  padding: 0;
+  background: transparent;
+  border: none;
+  border-radius: 12px;
+}
+
+/* SEARCH AND FILTERS */
+
+.rd-staff-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+
+  gap: 9px;
+  margin-bottom: 13px;
+}
+
+.rd-staff-page input,
+.rd-staff-page select {
+  min-height: 44px;
+  padding: 11px 14px;
+
+  background: #0a1927;
+  color: #e2e8f0;
+
+  border: 1px solid #26394b;
+  border-radius: 8px;
+
+  font-family: inherit;
+  font-size: 12px;
+
+  outline: none;
+  color-scheme: dark;
+}
+
+.rd-staff-page input::placeholder {
+  color: #7c94ad;
+}
+
+.rd-staff-page input:focus,
+.rd-staff-page select:focus {
+  border-color: #e7b94f;
+  box-shadow: 0 0 0 2px #ffce6410;
+}
+
+.rd-staff-page select option {
+  background: #0a1927;
+  color: #ffffff;
+}
+
+.rd-staff-filters input {
+  flex: 1;
+  min-width: 200px;
+  padding-left: 40px;
+
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%238ca0b6' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-4-4'/%3E%3C/svg%3E");
+
+  background-repeat: no-repeat;
+  background-position: 13px center;
+}
+
+.rd-staff-filters select {
+  min-width: 150px;
+}
+
+/* ==========================================
+   DIRECTORY HEADER
+========================================== */
+
+.rd-staff-directory-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+
+  padding: 13px;
+
+  background: #0a1825;
+
+  border: 1px solid var(--border);
+  border-bottom: none;
+  border-radius: 12px 12px 0 0;
+}
+
+.rd-staff-directory-title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.rd-staff-directory-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  width: 38px;
+  height: 38px;
+
+  background: linear-gradient(
+    135deg,
+    #ffda79,
+    #efb52f
+  );
+
+  color: #18202a;
+  border-radius: 8px;
+}
+
+.rd-staff-directory-title h2 {
+  margin: 0 0 3px;
+
+  color: #ffffff;
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.rd-staff-directory-title p {
+  margin: 0;
+  color: #8fa6bf;
+  font-size: 11px;
+}
+
+/* DATABASE STATUS */
+
+.rd-staff-db-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+
+  padding: 7px 10px;
+
+  background: #0a2827;
+  border-radius: 7px;
+
+  color: #34d399;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.rd-staff-db-status::before {
+  content: "";
+
+  width: 9px;
+  height: 9px;
+
+  background: #10dba0;
+  border-radius: 50%;
+
+  box-shadow: 0 0 10px #10dba080;
+}
+
+/* ==========================================
+   EMPLOYEE TABLE
+========================================== */
+
+.rd-staff-table-wrapper {
+  width: 100%;
+  overflow-x: auto;
+
+  background: #060f19;
+
+  border: 1px solid var(--border);
+  border-radius: 0 0 12px 12px;
+}
+
+.rd-staff-table {
+  width: 100%;
+  border-collapse: collapse;
+
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.rd-staff-table th {
+  padding: 12px 15px;
+
+  background: #0b1b29;
+  color: #b2c7dc;
+
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  text-align: left;
+
+  border-bottom: 1px solid var(--border);
+}
+
+.rd-staff-table td {
+  padding: 13px 15px;
+
+  color: #e2e8f0;
+  border-bottom: 1px solid #ffffff09;
+}
+
+.rd-staff-table tbody tr {
+  background: #060f19;
+}
+
+.rd-staff-table tbody tr:nth-child(even) {
+  background: #091521;
+}
+
+.rd-staff-table tbody tr:hover {
+  background: #102336;
+}
+
+.rd-staff-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.rd-staff-table td[colspan] {
+  padding: 40px 15px;
+
+  text-align: center;
+  color: #91a6bd;
+}
+
+/* EMPLOYEE AVATAR */
+
+.rd-staff-person {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.rd-staff-person strong {
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.rd-staff-avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  flex-shrink: 0;
+
+  width: 35px;
+  height: 35px;
+
+  background: linear-gradient(
+    135deg,
+    #164ba6,
+    #2675db
+  );
+
+  color: #ffffff;
+  border-radius: 50%;
+
+  font-size: 13px;
+  font-weight: 700;
+}
+
+/* ==========================================
+   STATUS BADGES
+========================================== */
+
+.rd-staff-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+
+  padding: 5px 9px;
+  border-radius: 5px;
+
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.rd-staff-badge::before {
+  content: "";
+
+  width: 6px;
+  height: 6px;
+
+  background: currentColor;
+  border-radius: 50%;
+}
+
+.rd-staff-badge.active {
+  background: #073b2d;
+  color: #34d399;
+}
+
+.rd-staff-badge.inactive {
+  background: #451b28;
+  color: #fb7185;
+}
+
+/* ==========================================
+   EMPLOYEE ACTION BUTTONS
+========================================== */
+
+.rd-staff-actions {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.rd-staff-edit,
+.rd-staff-deactivate {
+  min-height: 30px;
+  padding: 7px 11px;
+
+  border-radius: 5px;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.rd-staff-edit {
+  background: #1764d9;
+  color: #ffffff;
+  border: 1px solid #3984f7;
+}
+
+.rd-staff-edit:hover {
+  background: #347ff0;
+}
+
+.rd-staff-deactivate {
+  background: #d92e47;
+  color: #ffffff;
+  border: 1px solid #ef5267;
+}
+
+.rd-staff-deactivate:hover {
+  background: #ef4058;
+}
+
+/* ==========================================
+   ADD / EDIT EMPLOYEE MODAL
+========================================== */
+
+.rd-staff-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  padding: 20px;
+
+  background: rgba(0, 5, 12, 0.8);
+  backdrop-filter: blur(5px);
+}
+
+.rd-staff-modal {
+  width: 100%;
+  max-width: 500px;
+  max-height: 90vh;
+  overflow-y: auto;
+
+  padding: 24px;
+
+  background: #0b1928;
+
+  border: 1px solid #344355;
+  border-top: 3px solid #ffce64;
+  border-radius: 12px;
+
+  box-shadow: 0 25px 70px #00000080;
+
+  animation: rd-staff-modal-in 0.2s ease;
+}
+
+@keyframes rd-staff-modal-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.rd-staff-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  margin-bottom: 20px;
+  padding-bottom: 15px;
+
+  border-bottom: 1px solid var(--border);
+}
+
+.rd-staff-modal-header h2 {
+  margin: 0;
+  color: #ffffff;
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.rd-staff-modal-header button {
+  background: transparent;
+  color: #94a3b8;
+  border: none;
+  font-size: 28px;
+}
+
+.rd-staff-modal-header button:hover {
+  color: #ffffff;
+}
+
+.rd-staff-modal form {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.rd-staff-modal label {
+  color: #cbd5e1;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.rd-staff-modal input,
+.rd-staff-modal select {
+  width: 100%;
+  margin-bottom: 9px;
+}
+
+.rd-staff-modal input:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.rd-staff-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+
+  padding-top: 18px;
+  margin-top: 8px;
+
+  border-top: 1px solid var(--border);
+}
+
+.rd-staff-cancel {
+  padding: 12px 20px;
+
+  background: #122437;
+  color: #e2e8f0;
+
+  border: 1px solid #344355;
+  border-radius: 8px;
+
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.rd-staff-cancel:hover {
+  background: #1c3249;
+}
+
+/* ==========================================
+   ALERT MESSAGES
+========================================== */
+
+.rd-staff-success,
+.rd-staff-error {
+  padding: 12px 15px;
+  margin-bottom: 14px;
+
+  border-radius: 8px;
+  font-size: 12px;
+}
+
+.rd-staff-success {
+  background: #07382e;
+  color: #6ee7b7;
+  border: 1px solid #10b98150;
+}
+
+.rd-staff-error {
+  background: #401822;
+  color: #fda4af;
+  border: 1px solid #ef444450;
+}
+
+/* ==========================================
+   SCROLLBAR
+========================================== */
+
+.rd-staff-table-wrapper::-webkit-scrollbar,
+.rd-staff-modal::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.rd-staff-table-wrapper::-webkit-scrollbar-thumb,
+.rd-staff-modal::-webkit-scrollbar-thumb {
+  background: #33485d;
+  border-radius: 10px;
+}
+
+/* ==========================================
+   RESPONSIVE DESIGN
+========================================== */
+
+@media (max-width: 1050px) {
+  .rd-staff-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .rd-staff-header h1 {
+    font-size: 36px;
+  }
+}
+
+@media (max-width: 600px) {
+  .rd-staff-page {
+    padding: 12px;
+  }
+
+  .rd-staff-header {
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 18px;
+  }
+
+  .rd-staff-header h1 {
+    font-size: 29px;
+  }
+
+  .rd-staff-header p {
+    font-size: 12px;
+  }
+
+  .rd-staff-header .rd-staff-primary {
+    width: 100%;
+  }
+
+  .rd-staff-stats {
+    gap: 8px;
+  }
+
+  .rd-staff-card {
+    min-height: 85px;
+    padding: 10px;
+  }
+
+.rd-staff-card p {
+    font-size: 10px;
+  }
+
+  .rd-staff-card h2 {
+    font-size: 23px;
+  }
+
+  .rd-staff-filters {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .rd-staff-filters input,
+  .rd-staff-filters select {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .rd-staff-directory-title h2 {
+    font-size: 16px;
+  }
+
+  .rd-staff-db-status {
+    display: none;
+  }
+
+  .rd-staff-modal {
+    padding: 18px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rd-staff-page * {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+/* Keep JSX icons compact on small screens */
+@media (max-width: 600px) {
+  .rd-staff-card > div { gap: 8px !important; }
+  .rd-staff-card > div > div:first-child {
+    width: 32px !important;
+    height: 32px !important;
+  }
+  .rd-staff-card > div > div:first-child svg {
+    width: 18px;
+    height: 18px;
+  }
+}
+
+/* Account management controls */
+.rd-account-actions { flex-wrap: wrap; min-width: 250px; }
+.rd-account-actions button { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.rd-account-gold, .rd-account-secondary { min-height: 30px; padding: 7px 10px; border-radius: 5px; font-size: 11px; font-weight: 600; }
+.rd-account-gold { background: #493710; color: #ffce64; border: 1px solid #8a6929; }
+.rd-account-secondary { background: #122437; color: #dbeafe; border: 1px solid #344355; }
+.rd-account-secondary:hover:not(:disabled) { background: #1c3249; }
+.rd-activity-modal { max-width: 620px; }
+.rd-activity-modal p { color: #91a6bd; font-size: 13px; margin: 7px 0; }
+.rd-activity-list { display: grid; gap: 10px; }
+.rd-activity-list article { padding: 12px; border: 1px solid #344355; border-radius: 8px; background: #0a1825; overflow-wrap: anywhere; }
+.rd-activity-list strong { color: #ffce64; }
+.rd-activity-list time { color: #91a6bd; font-size: 11px; }

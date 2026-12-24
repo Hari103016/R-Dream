@@ -10,7 +10,6 @@ import {
   IndianRupee,
   BadgeCheck,
   Clock3,
-  ArrowLeft,
   RefreshCw,
   AlertCircle,
 } from "lucide-react";
@@ -23,6 +22,7 @@ import { supabase } from "../services/supabase";
 import Topbar from "../components/Topbar";
 import Sidebar from "../components/Sidebar";
 import "./Payments.css";
+import InstallmentManagement from "../components/InstallmentManagement";
 
 function paymentDay(value = new Date()) {
   if (!value) return "";
@@ -42,6 +42,7 @@ function paymentDay(value = new Date()) {
 function Payments() {
   const navigate = useNavigate();
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [activeTab, setActiveTab] = useState("payments");
   const [today, setToday] = useState(() => paymentDay());
   useEffect(() => { const timer = setInterval(() => setToday(paymentDay()), 1000); return () => clearInterval(timer); }, []);
 
@@ -52,7 +53,7 @@ function Payments() {
 
   const [payments, setPayments] = useState([]);
 
-  const [filteredPayments, setFilteredPayments] = useState([]);
+
 
   const [loading, setLoading] = useState(true);
 
@@ -224,9 +225,7 @@ function Payments() {
 
       setPayments(mergedPayments);
 
-      setFilteredPayments(
-        mergedPayments
-      );
+
 
 
       
@@ -240,7 +239,7 @@ function Payments() {
 
       setPayments([]);
 
-      setFilteredPayments([]);
+
 
 
       setErrorMessage(
@@ -292,7 +291,7 @@ function Payments() {
      FILTER PAYMENTS
   ======================================================= */
 
-  useEffect(() => {
+  const filteredPayments = useMemo(() => {
     let data = [...payments];
 
 
@@ -398,7 +397,7 @@ function Payments() {
     }
 
 
-    setFilteredPayments(data);
+    return data;
 
   }, [
     payments,
@@ -413,61 +412,14 @@ function Payments() {
   ======================================================= */
 
   const stats = useMemo(() => {
-    const totalPayments =
-      payments.length;
-
-
-    const totalCollection =
-      payments.reduce(
-        (total, payment) =>
-          total +
-          Number(
-            payment.amount || 0
-          ),
-        0
-      );
-
-
-
-
-
-    const todayCollection =
-      payments
-        .filter(
-          (payment) =>
-            paymentDay(payment.payment_date) ===
-            today
-        )
-        .reduce(
-          (total, payment) =>
-            total +
-            Number(
-              payment.amount || 0
-            ),
-          0
-        );
-
-
-    const cashPayments =
-      payments.filter(
-        (payment) =>
-          String(
-            payment.payment_mode ||
-              ""
-          ).toLowerCase() ===
-          "cash"
-      ).reduce((sum, payment) => sum + Number(payment.amount || 0), 0);
-
-
+    const sum = rows => rows.reduce((total, payment) => total + Number(payment.amount || 0), 0);
     return {
-      totalPayments,
-      totalCollection,
-      todayCollection,
-      cashPayments,
+      totalPayments: filteredPayments.length,
+      totalCollection: sum(filteredPayments),
+      todayCollection: sum(filteredPayments.filter(payment => paymentDay(payment.payment_date) === (dateFilter || today))),
+      cashPayments: sum(filteredPayments.filter(payment => String(payment.payment_mode || "").toLowerCase() === "cash")),
     };
-
-  }, [payments, today]);
-
+  }, [filteredPayments, dateFilter, today]);
 
   /* =======================================================
      EXPORT EXCEL
@@ -554,7 +506,7 @@ function Payments() {
 
     saveAs(
       file,
-      `Payments_${dateFilter || today}.xlsx`
+      `Payments_${dateFilter || "All_Dates"}.xlsx`
     );
   }
 
@@ -627,10 +579,18 @@ function Payments() {
       ================================================= */}
 
       <section className="payments-hero">
-        <div className="rd-pay-heading-icon"><CreditCard size={30} /></div>
-        <div className="payments-title-row"><div><h1>Payments</h1><p>Manage customer payments and collections</p></div></div>
+        <div className="payments-hero-content">
+          <div className="payments-kicker">PAYMENT MANAGEMENT</div>
+          <div className="payments-title-row"><div><h1>Payments</h1><p>Manage customer payments and collections in one place.</p></div></div>
+        </div>
       </section>
 
+      <nav className="rdim-tabs" aria-label="Payment sections">
+        <button type="button" aria-pressed={activeTab === "payments"} onClick={() => { setActiveTab("payments"); fetchPayments(); }}><CreditCard size={18} /> Payment History</button>
+        <button type="button" aria-pressed={activeTab === "installments"} onClick={() => setActiveTab("installments")}><Clock3 size={18} /> Installments</button>
+      </nav>
+
+      {activeTab === "installments" ? <InstallmentManagement /> : <>
 
       {/* =================================================
           STATISTICS
@@ -653,7 +613,42 @@ function Payments() {
 
           {/* TOTAL COLLECTION */}
 
-          <article className="payment-stat-card green">
+          <article className="payment-stat-card blue">
+
+            <div className="payment-stat-icon">
+
+              <CreditCard
+                size={22}
+              />
+
+            </div>
+
+
+            <div className="payment-stat-content">
+
+              <span>
+                Total Payments
+              </span>
+
+              <strong>
+                {stats.totalPayments}
+              </strong>
+
+              <small>
+                Recorded
+                transactions
+              </small>
+
+            </div>
+
+
+            <b>
+              03
+            </b>
+
+          </article>
+
+<article className="payment-stat-card green">
 
             <div className="payment-stat-icon">
 
@@ -691,88 +686,7 @@ function Payments() {
 
           </article>
 
-
-          {/* TODAY */}
-
-          <article className="payment-stat-card blue">
-
-            <div className="payment-stat-icon">
-
-              <Clock3
-                size={22}
-              />
-
-            </div>
-
-
-            <div className="payment-stat-content">
-
-              <span>
-                Today's Collection
-              </span>
-
-              <strong>
-                ₹
-                {stats.todayCollection.toLocaleString(
-                  "en-IN"
-                )}
-              </strong>
-
-              <small>
-                Collected today
-              </small>
-
-            </div>
-
-
-            <b>
-              02
-            </b>
-
-          </article>
-
-
-          {/* TOTAL PAYMENTS */}
-
-          <article className="payment-stat-card purple">
-
-            <div className="payment-stat-icon">
-
-              <CreditCard
-                size={22}
-              />
-
-            </div>
-
-
-            <div className="payment-stat-content">
-
-              <span>
-                Total Payments
-              </span>
-
-              <strong>
-                {stats.totalPayments}
-              </strong>
-
-              <small>
-                Recorded
-                transactions
-              </small>
-
-            </div>
-
-
-            <b>
-              03
-            </b>
-
-          </article>
-
-
-          {/* CASH */}
-
-          <article className="payment-stat-card gold">
+<article className="payment-stat-card gold">
 
             <div className="payment-stat-icon">
 
@@ -802,6 +716,43 @@ function Payments() {
 
             <b>
               04
+            </b>
+
+          </article>
+
+<article className="payment-stat-card red">
+
+            <div className="payment-stat-icon">
+
+              <Clock3
+                size={22}
+              />
+
+            </div>
+
+
+            <div className="payment-stat-content">
+
+              <span>
+                {dateFilter ? "Selected Date Collection" : "Today’s Collection"}
+              </span>
+
+              <strong>
+                ₹
+                {stats.todayCollection.toLocaleString(
+                  "en-IN"
+                )}
+              </strong>
+
+              <small>
+                Collected today
+              </small>
+
+            </div>
+
+
+            <b>
+              02
             </b>
 
           </article>
@@ -922,6 +873,7 @@ function Payments() {
 
             <input
               type="date"
+              aria-label="Payment date"
               value={dateFilter}
               onChange={(e) =>
                 setDateFilter(
@@ -936,6 +888,24 @@ function Payments() {
           {/* EXPORT */}
 
           <button
+            type="button"
+            className="payment-clear-btn payment-refresh-btn"
+            disabled={loading}
+            onClick={
+              fetchPayments
+            }
+            title="Refresh payments"
+          >
+
+            <RefreshCw
+              size={16}
+            />
+
+            Refresh
+
+          </button>
+
+<button
             type="button"
             className="payment-export-btn"
             onClick={
@@ -955,10 +925,7 @@ function Payments() {
 
           </button>
 
-
-          {/* CLEAR */}
-
-          <button
+<button
             type="button"
             className="payment-clear-btn"
             onClick={
@@ -966,27 +933,6 @@ function Payments() {
             }
           >
             Clear
-          </button>
-
-
-          {/* REFRESH */}
-
-          <button
-            type="button"
-            className="payment-clear-btn payment-refresh-btn"
-            disabled={loading}
-            onClick={
-              fetchPayments
-            }
-            title="Refresh payments"
-          >
-
-            <RefreshCw
-              size={16}
-            />
-
-            Refresh
-
           </button>
 
         </div>
@@ -1010,7 +956,7 @@ function Payments() {
 
 
             <h2>
-              Payment Transactions
+              Payment Records
             </h2>
 
 
@@ -1426,7 +1372,7 @@ function Payments() {
         )}
 
       </section>
-
+      </>}
     </div>
     </div>
     </>

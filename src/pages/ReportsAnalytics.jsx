@@ -9,6 +9,7 @@ import {
   MapPin,
   Download,
   ArrowUpRight,
+  PieChart,
 } from "lucide-react";
 
 import Topbar from "../components/Topbar";
@@ -18,38 +19,53 @@ import "./ReportsAnalytics.css";
 
 const reportItems = [
   {
+    title: "Venture Performance",
+    description:
+      "Compare venture-wise plot inventory, payment collections, pending balances and registration status.",
+    icon: PieChart,
+    path: "/reports?view=ventures",
+    action: "View Performance",
+    featured: true,
+  },
+  {
     title: "Sales & Booking Reports",
-    description: "Review plot bookings and sales records.",
+    description:
+      "Review plot bookings and sales records.",
     icon: CalendarDays,
     path: "/bookings",
   },
   {
     title: "Revenue & Payment Reports",
-    description: "Review collections and pending payments.",
+    description:
+      "Review collections and pending payments.",
     icon: CreditCard,
     path: "/payments",
   },
   {
     title: "Plot Inventory Reports",
-    description: "Review available, booked and sold plots.",
+    description:
+      "Review available, booked and sold plots.",
     icon: MapPinned,
     path: "/plots",
   },
   {
     title: "Customer Reports",
-    description: "Review customer records and purchase details.",
+    description:
+      "Review customer records and purchase details.",
     icon: Users,
     path: "/customers",
   },
   {
     title: "Site Visit Reports",
-    description: "Review scheduled and completed visits.",
+    description:
+      "Review scheduled and completed visits.",
     icon: MapPin,
     path: "/site-visits",
   },
   {
     title: "Export & Backup",
-    description: "Access your existing data export tools.",
+    description:
+      "Access your existing data export tools.",
     icon: Download,
     path: "/backup-export",
   },
@@ -64,7 +80,10 @@ export default function ReportsAnalytics() {
 
       <main className="rd-reports-body">
 
+        {/* PAGE HEADING */}
+
         <section className="rd-reports-heading">
+
           <div className="rd-reports-heading-icon">
             <BarChart3 size={28} />
           </div>
@@ -72,23 +91,22 @@ export default function ReportsAnalytics() {
           <div>
             <span>BUSINESS INTELLIGENCE</span>
 
-            <h1>Reports & Analytics</h1>
+            <h1>Reports &amp; Analytics</h1>
 
             <p>
-              Access your real estate business records
-              and reporting modules.
+              Access your real estate business
+              records and reporting modules.
             </p>
           </div>
+
         </section>
 
-        <div className="rd-reports-notice">
-          Dedicated analytical reports will be
-          available after database integration.
-          You can currently access the existing
-          management records below.
-        </div>
+        {/* REPORT CARDS */}
 
-        <section className="rd-reports-grid">
+        <section
+          className="rd-reports-grid"
+          aria-label="Reporting modules"
+        >
 
           {reportItems.map((item) => {
             const Icon = item.icon;
@@ -97,8 +115,14 @@ export default function ReportsAnalytics() {
               <Link
                 key={item.path}
                 to={item.path}
-                className="rd-report-card"
+                className={
+                  "rd-report-card" +
+                  (item.featured
+                    ? " rd-report-featured"
+                    : "")
+                }
               >
+
                 <div className="rd-report-card-top">
 
                   <div className="rd-report-icon">
@@ -108,16 +132,21 @@ export default function ReportsAnalytics() {
                   <ArrowUpRight
                     size={19}
                     className="rd-report-arrow"
+                    aria-hidden="true"
                   />
 
                 </div>
 
-                <h3>{item.title}</h3>
+                <div className="rd-report-copy">
 
-                <p>{item.description}</p>
+                  <h3>{item.title}</h3>
+
+                  <p>{item.description}</p>
+
+                </div>
 
                 <span className="rd-report-link">
-                  View Records
+                  {item.action || "View Records"}
                 </span>
 
               </Link>
@@ -127,6 +156,7 @@ export default function ReportsAnalytics() {
         </section>
 
       </main>
+
     </div>
   );
 }

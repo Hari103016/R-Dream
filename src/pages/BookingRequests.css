@@ -1125,3 +1125,54 @@
 @media (max-width: 360px) {
   .br-delete-dialog-actions { flex-direction: column; }
 }
+
+
+/* Customer directory visual alignment */
+.br-page { padding: 20px 24px 32px; font-family: Inter, system-ui, sans-serif; color: #edf2fa; background: linear-gradient(110deg,#06121e,#0a1b2e); }
+.br-page .br-page-header { min-height: 180px; padding: 20px 15px; margin-bottom: 12px; border: 1px solid #192b3b; border-radius: 3px; background: linear-gradient(105deg,#040e17,#0a2039 75%,#040e17); box-shadow:none; }
+.br-page .br-page-header h1 { font-family: Poppins, Inter, sans-serif; font-size: clamp(30px,4vw,48px); font-weight:800; letter-spacing:-.045em; line-height:1.1; color:#fff; margin:6px 0; }
+.br-page .br-eyebrow { color:#ffc75b; font-size:11px; font-weight:800; letter-spacing:.16em; }
+.br-page .br-page-header p { color:#dce6f3; font-size:16px; font-weight:400; }
+.br-page .br-summary-card { min-height:82px; padding:14px; gap:12px; border-radius:10px; box-shadow:none; }
+.br-page .br-summary-icon { width:43px;height:43px;flex:0 0 43px;border-radius:9px; }
+.br-page .br-summary-card span { font-size:13px; font-weight:500;color:#e2eaf4; }
+.br-page .br-summary-card h2 { font-family:Inter,system-ui,sans-serif;font-size:25px;font-weight:800;color:#fff;line-height:1.1;margin:5px 0 0; }
+.br-page .br-table th { background:#0d1d2c;color:#b8cce1;font-size:12px;font-weight:700;letter-spacing:.035em;text-transform:uppercase;padding:12px 10px;height:auto; }
+.br-page .br-table td { font-size:13px;color:#e0eaf5;padding:12px 10px;height:auto; }
+@media(max-width:760px) { .br-page {padding:12px 10px;} .br-page .br-page-header {min-height:130px;} .br-page .br-summary-card {padding:9px;gap:8px;} .br-page .br-summary-card h2 {font-size:19px;} .br-page .br-summary-icon {width:34px;height:34px;flex-basis:34px;} }
+
+.br-page .br-summary-card.br-blue {background:linear-gradient(125deg,#123b83,#0c2b61);border-color:#354cff80;}
+.br-page .br-summary-card.br-blue .br-summary-icon {background:#354cff;color:#fff;}
+
+.br-page .br-summary-card.br-green {background:linear-gradient(125deg,#07523f,#063b31);border-color:#0da97880;}
+.br-page .br-summary-card.br-green .br-summary-icon {background:#0da978;color:#fff;}
+
+.br-page .br-summary-card.br-gold {background:linear-gradient(125deg,#4b3b0b,#322808);border-color:#79571b80;}
+.br-page .br-summary-card.br-gold .br-summary-icon {background:#79571b;color:#fff;}
+
+.br-page .br-summary-card.br-red {background:linear-gradient(125deg,#521623,#34101c);border-color:#df405480;}
+.br-page .br-summary-card.br-red .br-summary-icon {background:#df4054;color:#fff;}
+
+.br-page .br-toolbar {grid-template-columns:minmax(180px,2fr) repeat(3,minmax(120px,1fr)) auto auto;gap:9px;}
+.br-page .br-date,.br-page .br-toolbar select,.br-page .br-search,.br-page .br-toolbar button.br-refresh,.br-page .br-reset {height:48px;min-height:48px;border:1px solid #263b50;border-radius:10px;background:#0b1a2c;color:#edf2fa;font-size:13px;}
+.br-page .br-date {width:100%;min-width:0;padding:0 10px;color-scheme:dark;}
+.br-page .br-table-panel {background:#081624;}
+.br-page .br-table-heading h3 {font-family:Poppins,Inter,sans-serif;font-size:20px;color:#fff;}
+.br-page .br-avatar {background:#1854a0;color:#fff;border:0;}
+@media(max-width:1100px){.br-page .br-toolbar{grid-template-columns:repeat(3,minmax(0,1fr));}.br-page .br-search{grid-column:1/-1;}}
+@media(max-width:700px){.br-page .br-toolbar{grid-template-columns:repeat(2,minmax(0,1fr));}}
+
+/* Final compact spacing — page scoped; existing colors and typography retained */
+.br-page {padding-top:12px;}
+.br-page .br-page-header {min-height:130px;height:auto;padding:12px 15px;margin-bottom:12px;}
+.br-page .br-summary-card {min-height:76px;padding:10px 12px;}
+.br-page .br-summary-grid {margin-bottom:12px;}
+.br-page .br-toolbar {margin-top:0;margin-bottom:12px;}
+.br-page .br-date, .br-page .br-toolbar select, .br-page .br-search, .br-page .br-toolbar button.br-refresh, .br-page .br-reset {height:44px;min-height:44px;}
+.br-page .br-table-heading {min-height:60px;padding:10px 16px;}
+.br-page .br-table thead th {height:auto;padding-top:10px;padding-bottom:10px;}
+.br-page .br-table tbody td {height:auto;padding-top:9px;padding-bottom:9px;}
+@media(max-width:760px) {
+.br-page .br-page-header {min-height:0;padding:14px 12px;}
+.br-page .br-summary-card {padding:9px;min-height:76px;}
+}

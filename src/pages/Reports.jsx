@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 
 import {
   IndianRupee,
@@ -17,6 +17,7 @@ import { saveAs } from "file-saver";
 import { supabase } from "../services/supabase";
 
 import "./Reports.css";
+import VenturePerformance from "./VenturePerformance";
 
 function getCanonicalCustomerFinancials(customer, totalPaidOverride) {
   const total = Number(customer?.total_amount || 0);
@@ -49,6 +50,14 @@ function getCanonicalCustomerFinancials(customer, totalPaidOverride) {
 
 function Reports() {
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const performanceTab = searchParams.get("view") === "ventures";
+  function changeReportTab(showVentures) {
+    const next = new URLSearchParams(searchParams);
+    if (showVentures) next.set("view", "ventures");
+    else next.delete("view");
+    setSearchParams(next, { replace: true });
+  }
 
   /* ===========================================
      STATE
@@ -66,8 +75,8 @@ function Reports() {
   =========================================== */
 
   useEffect(() => {
-    fetchReports();
-  }, []);
+    if (!performanceTab) fetchReports();
+  }, [performanceTab]);
 
   /* ===========================================
      FETCH REPORT DATA
@@ -351,16 +360,23 @@ function Reports() {
 
         {/* EXPORT */}
 
-        <button
+        {!performanceTab && <button
           type="button"
           className="export-btn"
           onClick={exportExcel}
         >
           <Download size={18} />
           Export Excel
-        </button>
+        </button>}
 
       </div>
+
+      <nav className="rdvp-tabs" aria-label="Report type">
+        <button type="button" aria-pressed={!performanceTab} onClick={() => changeReportTab(false)}><Users size={17}/> Customer Reports</button>
+        <button type="button" aria-pressed={performanceTab} onClick={() => changeReportTab(true)}><MapPinned size={17}/> Venture Performance</button>
+      </nav>
+
+      {performanceTab ? <VenturePerformance /> : <>
 
       {/* ===========================================
           DASHBOARD CARDS
@@ -748,6 +764,7 @@ function Reports() {
 
       )}
 
+      </>}
     </div>
   );
 }

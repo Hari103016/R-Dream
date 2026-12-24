@@ -17,7 +17,8 @@ import Sidebar from "./components/Sidebar";
 import PublishPopup from "./components/PublishPopup";
 
 // Main pages
-import Login from "./pages/Login";
+import Login, { ResetPassword } from "./pages/Login";
+import { AccessContext, canOpen, homePath } from "./context/AccessContext";
 import Dashboard from "./pages/Dashboard";
 import LeadManagement from "./pages/LeadManagement";
 import Customers from "./pages/Customers";
@@ -36,10 +37,12 @@ import RegistrationCompleted from "./pages/RegistrationCompleted";
 import FollowUps from "./pages/FollowUps";
 import Documents from "./pages/Documents";
 import ReportsAnalytics from "./pages/ReportsAnalytics";
+import Reports from "./pages/Reports";
 import BackupExport from "./pages/BackupExport";
 import RecycleBin from "./pages/RecycleBin";
 import AdminProfile from "./pages/AdminProfile";
 import Settings from "./pages/Settings";
+import StaffManagement from "./pages/StaffManagement";
 
 // Website Management pages
 import WebsiteManagement from "./pages/website/WebsiteManagement";
@@ -72,7 +75,6 @@ function WebsiteLayout() {
   return (
     <>
       <Topbar />
-
       <Sidebar />
 
       <div className="main-content">
@@ -86,9 +88,63 @@ function WebsiteLayout() {
 // MAIN APPLICATION
 // =============================================
 
+function StaffLayout() {
+  const [allowed, setAllowed] = useState(null);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    let mounted = true;
+    supabase.rpc("rd_get_user_role").then(({ data, error }) => {
+      if (!mounted) return;
+      setAllowed(!error && data === "Administrator");
+      if (error) setError(error.message);
+    }).catch((error) => {
+      if (!mounted) return;
+      setAllowed(false);
+      setError(error.message);
+    });
+    return () => { mounted = false; };
+  }, []);
+
+  if (allowed === null) return <div style={{ padding: 24, color: "#f5d58b" }}>Checking permissions...</div>;
+  if (!allowed) return <div style={{ padding: 24, color: "#f5d58b" }}>{error || "Administrator access required."} <a href="/dashboard">Back to dashboard</a></div>;
+
+  return (
+    <>
+      <Topbar />
+      <Sidebar />
+      <div className="main-content">
+        <StaffManagement />
+      </div>
+    </>
+  );
+}
+
 function App() {
   const [loading, setLoading] = useState(true);
   const [session, setSession] = useState(null);
+  const [verified, setVerified] = useState(null);
+  const token = session?.access_token;
+  const access = verified?.token === token ? verified?.access : null;
+  useEffect(() => {
+    if (!token) return;
+    let disposed = false;
+    let running = false;
+    async function verify() {
+      if (running) return;
+      running = true;
+      try {
+        const { data, error } = await supabase.rpc("rd_get_my_access");
+        if (!disposed) setVerified({ token, access: error ? null : data });
+      } catch {
+        if (!disposed) setVerified({ token, access: null });
+      } finally { running = false; }
+    }
+    void verify();
+    const timer = window.setInterval(verify, 15000);
+    window.addEventListener("focus", verify);
+    return () => { disposed = true; clearInterval(timer); window.removeEventListener("focus", verify); };
+  }, [token]);
 
   const location = useLocation();
   const navigate = useNavigate();
@@ -123,14 +179,19 @@ function App() {
       let target;
 
       // Custom R Dream notification click
-      if (message.type === "RD_NOTIFICATION_CLICK") {
+
+      if (
+        message.type === "RD_NOTIFICATION_CLICK"
+      ) {
         target = message.path;
       }
 
-      // Default Firebase notification click fallback
+      // Firebase notification click fallback
+
       else if (
         message.isFirebaseMessaging &&
-        message.messageType === "notification-clicked"
+        message.messageType ===
+          "notification-clicked"
       ) {
         target =
           message.fcmOptions?.link ||
@@ -148,23 +209,25 @@ function App() {
         );
 
         // Prevent external redirects
+
         if (
           url.origin !== window.location.origin
         ) {
           return;
         }
 
-        // Allow only valid notification destinations
+        // Allow only valid destinations
+
         if (
-          !notificationRoutes.includes(url.pathname)
+          !notificationRoutes.includes(
+            url.pathname
+          )
         ) {
           return;
         }
 
-        // Navigate inside the existing admin tab
         navigate(url.pathname);
 
-        // Confirm navigation request to service worker
         event.ports?.[0]?.postMessage("ok");
 
       } catch (error) {
@@ -202,6 +265,7 @@ function App() {
       (_event, s) => {
         if (mounted) {
           changed = true;
+
           setSession(s);
           setLoading(false);
         }
@@ -232,6 +296,7 @@ function App() {
 
     return () => {
       mounted = false;
+
       subscription.unsubscribe();
     };
   }, []);
@@ -242,11 +307,13 @@ function App() {
 
   const protectedPage = (page) => {
     if (session) {
-      return page;
+      return canOpen(access, location.pathname) ? page : <Navigate to="/access-denied" replace />;
     }
 
     if (
-      notificationRoutes.includes(location.pathname)
+      notificationRoutes.includes(
+        location.pathname
+      )
     ) {
       return (
         <Navigate
@@ -265,7 +332,7 @@ function App() {
   // AUTHENTICATION LOADING
   // =============================================
 
-  if (loading) {
+  if (loading || (token && verified?.token !== token && location.pathname !== "/reset-password")) {
     return (
       <div
         style={{
@@ -284,20 +351,30 @@ function App() {
   // APPLICATION ROUTES
   // =============================================
 
+  const allowed = canOpen(access, homePath(access));
+  const denied = <div style={{padding: 32, color: "#f5d58b"}}>
+    <h2>Access unavailable</h2><p>This account or page is not authorized.</p>
+    {allowed && <button onClick={() => navigate(homePath(access), {replace:true})}>Back to workspace</button>}{" "}
+    <button onClick={async () => { const {error} = await supabase.auth.signOut({scope:"local"}); if (!error) navigate("/", {replace:true}); else window.alert("Unable to sign out."); }}>Sign out</button>
+  </div>;
   return (
-    <>
+    <AccessContext.Provider value={access}>
       {/* Global animated publish success popup */}
-      {session && <PublishPopup />}
+
+      {access?.is_owner === true && allowed && <PublishPopup />}
 
       <Routes>
+        <Route path="/reset-password" element={<ResetPassword />} />
+        <Route path="/access-denied" element={session ? denied : <Navigate to="/" replace />} />
 
-        {/* Login */}
+        {/* LOGIN */}
+
         <Route
           path="/"
           element={
             session ? (
               <Navigate
-                to={redirectPath}
+                to={canOpen(access, redirectPath) ? redirectPath : homePath(access)}
                 replace
               />
             ) : (
@@ -306,84 +383,130 @@ function App() {
           }
         />
 
-        {/* Dashboard */}
+        {/* DASHBOARD */}
+
         <Route
           path="/dashboard"
-          element={protectedPage(<Dashboard />)}
+          element={protectedPage(
+            <Dashboard />
+          )}
         />
 
-        {/* Leads */}
+        {/* LEADS */}
+
         <Route
           path="/leads"
-          element={protectedPage(<LeadManagement />)}
+          element={protectedPage(
+            <LeadManagement />
+          )}
         />
 
-        {/* Customers */}
+        {/* CUSTOMERS */}
+
         <Route
           path="/customers"
-          element={protectedPage(<Customers />)}
+          element={protectedPage(
+            <Customers />
+          )}
         />
 
         <Route
           path="/customer/:id"
-          element={protectedPage(<CustomerDetails />)}
+          element={protectedPage(
+            <CustomerDetails />
+          )}
         />
 
         <Route
           path="/edit-customer/:id"
-          element={protectedPage(<EditCustomer />)}
+          element={protectedPage(
+            <EditCustomer />
+          )}
         />
 
-        {/* Payments */}
+        {/* ADD PAYMENT */}
+
         <Route
           path="/add-payment/:id"
-          element={protectedPage(<AddPayment />)}
+          element={protectedPage(
+            <AddPayment />
+          )}
         />
+
+        {/* PAYMENT RECEIPT */}
 
         <Route
           path="/receipt"
-          element={protectedPage(<ReceiptPage />)}
+          element={protectedPage(
+            <ReceiptPage />
+          )}
         />
 
-        {/* Plots */}
+        {/* PLOTS */}
+
         <Route
           path="/plots"
-          element={protectedPage(<Plots />)}
+          element={protectedPage(
+            <Plots />
+          )}
         />
+
+        {/* LAYOUT MAP */}
 
         <Route
           path="/layout-map"
-          element={protectedPage(<LayoutMap />)}
+          element={protectedPage(
+            <LayoutMap />
+          )}
         />
+
+        {/* BOOK PLOT */}
 
         <Route
           path="/book/:id"
-          element={protectedPage(<BookPlot />)}
+          element={protectedPage(
+            <BookPlot />
+          )}
         />
 
-        {/* Bookings */}
+        {/* BOOKINGS */}
+
         <Route
           path="/bookings"
-          element={protectedPage(<Bookings />)}
+          element={protectedPage(
+            <Bookings />
+          )}
         />
+
+        {/* BOOKING REQUESTS */}
 
         <Route
           path="/booking-requests"
-          element={protectedPage(<BookingRequests />)}
+          element={protectedPage(
+            <BookingRequests />
+          )}
         />
+
+        {/* PAYMENTS */}
 
         <Route
           path="/payments"
-          element={protectedPage(<Payments />)}
+          element={protectedPage(
+            <Payments />
+          )}
         />
 
-        {/* Site Visits */}
+        {/* SITE VISITS */}
+
         <Route
           path="/site-visits"
-          element={protectedPage(<SiteVisits />)}
+          element={protectedPage(
+            <SiteVisits />
+          )}
         />
 
-        {/* Registration */}
+        {/* REGISTRATION COMPLETED */}
+
         <Route
           path="/registration-completed"
           element={protectedPage(
@@ -391,53 +514,93 @@ function App() {
           )}
         />
 
-        {/* Follow Ups */}
+        {/* FOLLOW UPS */}
+
         <Route
           path="/follow-ups"
-          element={protectedPage(<FollowUps />)}
+          element={protectedPage(
+            <FollowUps />
+          )}
         />
 
-        {/* Documents */}
+        {/* DOCUMENTS */}
+
         <Route
           path="/documents"
-          element={protectedPage(<Documents />)}
+          element={protectedPage(
+            <Documents />
+          )}
         />
 
-        {/* Reports */}
+        {/* ==================================
+            REPORTS & VENTURE PERFORMANCE
+        ================================== */}
+
         <Route
           path="/reports"
-          element={protectedPage(<ReportsAnalytics />)}
+          element={protectedPage(
+            new URLSearchParams(
+              location.search
+            ).get("view") === "ventures"
+              ? <Reports />
+              : <ReportsAnalytics />
+          )}
         />
 
-        {/* Backup and Export */}
+        {/* BACKUP AND EXPORT */}
+
         <Route
           path="/backup-export"
-          element={protectedPage(<BackupExport />)}
+          element={protectedPage(
+            <BackupExport />
+          )}
         />
 
-        {/* Recycle Bin */}
+        {/* RECYCLE BIN */}
+
         <Route
           path="/recycle-bin"
-          element={protectedPage(<RecycleBin />)}
+          element={protectedPage(
+            <RecycleBin />
+          )}
         />
 
-        {/* Admin Profile */}
+        {/* ADMIN PROFILE */}
+
         <Route
           path="/admin-profile"
-          element={protectedPage(<AdminProfile />)}
+          element={protectedPage(
+            <AdminProfile />
+          )}
         />
 
-        {/* Settings */}
+        {/* STAFF MANAGEMENT */}
+
+        <Route
+          path="/staff-management"
+          element={protectedPage(<StaffLayout key={session?.user?.id} />)}
+        />
+
+        {/* SETTINGS */}
+
         <Route
           path="/settings"
-          element={protectedPage(<Settings />)}
+          element={protectedPage(
+            <Settings />
+          )}
         />
 
-        {/* Website Management */}
+        {/* ==================================
+            WEBSITE MANAGEMENT
+        ================================== */}
+
         <Route
           path="/website-management"
-          element={protectedPage(<WebsiteLayout />)}
+          element={protectedPage(
+            <WebsiteLayout />
+          )}
         >
+
           <Route
             index
             element={<WebsiteManagement />}
@@ -490,19 +653,24 @@ function App() {
 
         </Route>
 
-        {/* Invalid URL redirect */}
+        {/* INVALID URL REDIRECT */}
+
         <Route
           path="*"
           element={
             <Navigate
-              to={session ? "/dashboard" : "/"}
+              to={
+                session
+                  ? homePath(access)
+                  : "/"
+              }
               replace
             />
           }
         />
 
       </Routes>
-    </>
+    </AccessContext.Provider>
   );
 }
 

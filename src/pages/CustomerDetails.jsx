@@ -558,6 +558,12 @@ Thank you for choosing R Dream Infra Developers.
     total > 0 &&
     paid >= total;
 
+  const timelineEvents = getCustomerTimeline(customer, sortedPayments, related, linkedPlots);
+  const timelinePending = ["Documents", "Site Visits", "Follow-ups"].some(label => !related[label]);
+  const timelineWarnings = ["Documents", "Site Visits", "Follow-ups"].filter(label => related[label]?.error);
+  if (paymentError) timelineWarnings.push("Payments");
+  if (propertyError) timelineWarnings.push("Property details");
+
   /* ========================================================
      RETURN
   ======================================================== */
@@ -579,18 +585,19 @@ Thank you for choosing R Dream Infra Developers.
           <main className="rd360-main">
             <div className="finance-grid"><FinanceCard icon={<Building2 size={22}/>} label="Property Value" value={money(total)} type="total"/><FinanceCard icon={<WalletCards size={22}/>} label="Amount Paid" value={money(paid)} type="paid"/><FinanceCard icon={<IndianRupee size={22}/>} label="Balance Amount" value={money(balance)} type="balance"/><FinanceCard icon={<FileText size={22}/>} label="Registration" value={registrationStatus} type={registrationCompleted?"registration registration-done":"registration"}/></div>
             {paymentError&&<p role="alert">Payment history unavailable. Financial figures may be incomplete.</p>}
-            <nav className="c360-tabs" aria-label="Customer sections">{[["Overview",UserRound],["Properties",Map],["Payments",CreditCard],["Documents",FileText],["Site Visits",MapPin],["Follow-ups",CalendarClock],["Registration",ShieldCheck],["Activities",Clock3]].map(([item,Icon])=><button key={item} type="button" aria-pressed={tab===item} onClick={()=>setTab(item)}><Icon size={16}/>{item}</button>)}</nav>
+            <nav className="c360-tabs" aria-label="Customer sections">{[["Overview",UserRound],["Properties",Map],["Payments",CreditCard],["Documents",FileText],["Site Visits",MapPin],["Follow-ups",CalendarClock],["Registration",ShieldCheck],["Timeline",Clock3]].map(([item,Icon])=><button key={item} type="button" aria-pressed={tab===item} onClick={()=>setTab(item)}><Icon size={16}/>{item}</button>)}</nav>
             {tab==="Overview"&&<>
               <div className="rd360-topgrid"><section className="rd360-panel"><h3><WalletCards size={19}/> Payment Progress</h3><div className="rd360-progress"><div className="rd360-ring" style={{"--paid":`${Math.max(0,percent)}%`}}><div><strong>{Math.max(0,percent).toFixed(2)}%</strong><small>Paid</small></div></div><div className="rd360-meta"><span>Paid amount <b className="rd360-green">{money(paid)}</b></span><span>Outstanding <b className="rd360-red">{money(balance)}</b></span><span>Total value <b>{money(total)}</b></span></div></div></section>
               <section className="rd360-panel"><h3><Map size={19}/> Property / Plot Details <button onClick={()=>openEdit("Property Details")}>Edit</button></h3>{propertyError&&<p role="alert">Property details unavailable.</p>}<div className="rd360-property">{[["Plot No.",customer.plot_no],["Facing",customer.facing],["Venture",ventureDisplay],["Phase",phaseDisplay],["Plot Size",formatPlotSize(customer.plot_size)],["Rate / Sq.Yd",rateDisplay],["Status",status],["Booking Date",safeDate(customer.booking_date)]].map(([k,v])=><div key={k}><small>{k}</small><b>{v||"—"}</b></div>)}</div></section></div>
               <div className="rd360-lower"><section className="rd360-panel rd360-journey-panel"><h3><Landmark size={19}/> Customer Journey</h3><div className="rd360-journey">{[["Customer created",customer.created_at?safeDate(customer.created_at):"Date not recorded",true],["Plot booked",safeDate(customer.booking_date),!!customer.booking_date],["Payment received",money(paid),paid>0],["Payment completed",paymentCompleted?"All dues cleared":"Pending",paymentCompleted],["Registration",registrationStatus,registrationCompleted],["Completed",paymentCompleted&&registrationCompleted?"Complete":"Pending",paymentCompleted&&registrationCompleted]].map(([k,v,done])=><div key={k}><i className={done?"done":""}>{done?<Check size={13}/>:<Clock3 size={13}/>}</i><span>{k}<small>{v}</small></span></div>)}</div></section>
-              <section className="rd360-panel rd360-recent-payments"><h3><CreditCard size={18}/> Recent Payments <button onClick={()=>setTab("Payments")}>View all</button></h3>{paymentError?<p>Unable to load payments.</p>:sortedPayments.length?<><div className="rd360-payment-mini rd360-payment-head"><span>Date</span><span>Mode</span><b>Amount</b><span>Receipt</span></div>{sortedPayments.slice(0,3).map(x=><div className="rd360-payment-mini" key={x.id}><span>{safeDate(x.payment_date)}</span><span className="rd360-mode">{x.payment_mode||"—"}</span><b>{money(x.amount)}</b><button title="View customer receipt" aria-label="View customer receipt" onClick={printReceipt}><Eye size={14}/></button></div>)}</>:<p>No payments recorded.</p>}</section><section className="rd360-panel rd360-activity"><h3><Clock3 size={18}/> Recent Activities <button onClick={()=>setTab("Activities")}>View all</button></h3>{sortedPayments.slice(0,2).map(x=><div className="rd360-row" key={x.id}><WalletCards size={16}/><span>Payment received · {money(x.amount)}</span><small>{safeDate(x.payment_date)}</small></div>)}{customer.booking_date&&<div className="rd360-row"><MapPin size={16}/><span>Plot booked</span><small>{safeDate(customer.booking_date)}</small></div>}{!sortedPayments.length&&!customer.booking_date&&<p>No recorded activity.</p>}</section>
+              <section className="rd360-panel rd360-recent-payments"><h3><CreditCard size={18}/> Recent Payments <button onClick={()=>setTab("Payments")}>View all</button></h3>{paymentError?<p>Unable to load payments.</p>:sortedPayments.length?<><div className="rd360-payment-mini rd360-payment-head"><span>Date</span><span>Mode</span><b>Amount</b><span>Receipt</span></div>{sortedPayments.slice(0,3).map(x=><div className="rd360-payment-mini" key={x.id}><span>{safeDate(x.payment_date)}</span><span className="rd360-mode">{x.payment_mode||"—"}</span><b>{money(x.amount)}</b><button title="View customer receipt" aria-label="View customer receipt" onClick={printReceipt}><Eye size={14}/></button></div>)}</>:<p>No payments recorded.</p>}</section><CustomerActivityTimeline compact events={timelineEvents} pending={timelinePending} warnings={timelineWarnings} onViewAll={()=>setTab("Timeline")}/>
               <section className="rd360-panel"><h3><FileText size={18}/> Documents <button onClick={()=>openQuick("document")}>Upload</button><button onClick={()=>setTab("Documents")}>View all</button></h3>{!related.Documents?<p>Loading…</p>:related.Documents.error?<p>Unable to load documents.</p>:related.Documents.rows.length?related.Documents.rows.slice(0,3).map(x=><div className="rd360-row" key={x.id}><span>{x.file_name}</span><button aria-label="View document" onClick={()=>openDocument(x)}><Eye size={15}/></button></div>):<div className="rd360-empty"><FileText size={22}/><span>No linked documents</span></div>}</section><section className="rd360-panel"><h3><CalendarClock size={18}/> Next Follow-up <button onClick={()=>openQuick("followup")}>Schedule</button><button onClick={()=>setTab("Follow-ups")}>View all</button></h3>{!related["Follow-ups"]?<p>Loading…</p>:related["Follow-ups"].error?<p>Unable to load follow-ups.</p>:(()=>{const next=related["Follow-ups"].rows.find(x=>x.status==="Pending"&&x.follow_up_date>=todayIST());return next?<div className="rd360-row">{safeDate(next.follow_up_date)} · {next.follow_up_time||""}</div>:<div className="rd360-empty"><CalendarClock size={22}/><span>No upcoming follow-up</span></div>;})()}</section></div>
             </>}
             {tab==="Properties"&&<InfoCard tone="green" icon={<MapPin size={19}/>} title="Property Details" onEdit={()=>openEdit("Property Details")} rows={[["Venture",ventureDisplay],["Phase",phaseDisplay],["Plot Number",customer.plot_no||"—"],["Plot Size",formatPlotSize(customer.plot_size)],["Facing",customer.facing||"—"],["Rate",rateDisplay],["Total",money(total)]]}/>}
             {tab==="Registration"&&<section className="rd360-panel"><h3><ShieldCheck size={19}/> Registration <button onClick={()=>openEdit("Registration")}>Edit registration</button></h3><div className="rd360-meta"><span>Status <b>{registrationStatus}</b></span><span>Date <b>{safeDate(customer.registration_date)}</b></span><span>Number <b>{customer.registration_number||"—"}</b></span></div></section>}
             {["Documents","Site Visits","Follow-ups"].includes(tab)&&<section className="rd360-panel"><h3>{tab}{tab==="Documents"&&<button onClick={()=>openQuick("document")}>Upload Document</button>}{tab==="Follow-ups"&&<button onClick={()=>openQuick("followup")}>Schedule Follow-up</button>}</h3>{!related[tab]?<p>Loading…</p>:related[tab].error?<p role="alert">Unable to load {tab}: {related[tab].error}</p>:related[tab].rows.length?related[tab].rows.map(x=><div className="rd360-row" key={x.id}><span>{x.file_name||x.type||x.visitor_name||tab}<small>{safeDate(x.created_at||x.visit_date||x.follow_up_date)} · {x.status||x.document_type||""}</small></span>{tab==="Documents"&&<><button onClick={()=>openDocument(x)}>View</button><button onClick={()=>openDocument(x,true)}>Download</button></>}</div>):<p>No linked records.</p>}</section>}
-            {["Overview","Activities"].includes(tab)&&<section className="rd360-panel rd360-notes"><h3><FileText size={18}/> Customer Notes {hasField("notes")&&<button onClick={()=>{setNoteDraft(customer.notes||"");setEditingNotes(true);}}>Edit notes</button>}</h3>{editingNotes?<div className="c360-note-form"><textarea value={noteDraft} onChange={e=>setNoteDraft(e.target.value)} maxLength={4000}/><div><button disabled={savingNotes} onClick={saveNotes}>Save</button><button disabled={savingNotes} onClick={()=>setEditingNotes(false)}>Cancel</button></div></div>:<p>{customer.notes||"No customer notes recorded."}</p>}{tab==="Activities"&&sortedPayments.map(x=><div className="rd360-row" key={x.id}>{safeDate(x.payment_date)} · Payment received {money(x.amount)} · {x.remarks||""}</div>)}</section>}
+            {tab==="Timeline"&&<CustomerActivityTimeline events={timelineEvents} pending={timelinePending} warnings={timelineWarnings} onRefresh={()=>{setRelatedVersion(v=>v+1);fetchCustomer();}}/>}
+            {tab==="Overview"&&<section className="rd360-panel rd360-notes"><h3><FileText size={18}/> Customer Notes {hasField("notes")&&<button onClick={()=>{setNoteDraft(customer.notes||"");setEditingNotes(true);}}>Edit notes</button>}</h3>{editingNotes?<div className="c360-note-form"><textarea value={noteDraft} onChange={e=>setNoteDraft(e.target.value)} maxLength={4000}/><div><button disabled={savingNotes} onClick={saveNotes}>Save</button><button disabled={savingNotes} onClick={()=>setEditingNotes(false)}>Cancel</button></div></div>:<p>{customer.notes||"No customer notes recorded."}</p>}</section>}
         <section className="data-section payment-history" hidden={tab !== "Payments"}>
           {paymentError && <p role="alert">Payment history could not be loaded. Financial figures may be incomplete.</p>}
 
@@ -1209,6 +1216,125 @@ function EditMoneyField({
 
       </div>
     </label>
+  );
+}
+
+/* ==========================================================
+   CUSTOMER ACTIVITY TIMELINE
+   Existing source records only: no invented history.
+========================================================== */
+const RD_TIMELINE_TYPES = {
+  Customer: { Icon: UserRound, color: "blue" },
+  Booking: { Icon: MapPin, color: "gold" },
+  Payment: { Icon: WalletCards, color: "green" },
+  "Follow-up": { Icon: Phone, color: "purple" },
+  "Site Visit": { Icon: CalendarDays, color: "cyan" },
+  Registration: { Icon: BadgeCheck, color: "green" },
+  Document: { Icon: FileText, color: "blue" },
+};
+
+function rdTimelineDate(value) {
+  if (!value) return null;
+  const raw = String(value).trim();
+  const dateOnly = /^\d{4}-\d{2}-\d{2}$/.test(raw);
+  const ts = new Date(dateOnly ? raw + "T00:00:00+05:30" : raw);
+  if (!Number.isFinite(ts.getTime())) return null;
+  const day = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Kolkata" }).format(ts);
+  const label = new Intl.DateTimeFormat("en-IN", {
+    day: "2-digit", month: "short", year: "numeric", timeZone: "Asia/Kolkata"
+  }).format(ts);
+  const time = dateOnly ? "" : new Intl.DateTimeFormat("en-IN", {
+    hour: "2-digit", minute: "2-digit", hour12: true, timeZone: "Asia/Kolkata"
+  }).format(ts);
+  return { ts: ts.getTime(), day, label, time };
+}
+
+function getCustomerTimeline(customer, payments, related, linkedPlots) {
+  if (!customer) return [];
+  const result = [];
+  function add(id, type, title, description, when, status = "") {
+    const date = rdTimelineDate(when);
+    if (!date) return;
+    result.push({ id: String(id), type, title, description, status, ...date });
+  }
+  add("customer-created", "Customer", "Customer Added", "Customer record created.", customer.created_at);
+  if (customer.updated_at && customer.created_at &&
+      Number(new Date(customer.updated_at)) > Number(new Date(customer.created_at))) {
+    add("customer-updated", "Customer", "Latest Customer Update",
+      "Latest recorded modification to this customer.", customer.updated_at);
+  }
+  if (customer.booking_date) {
+    add("booking", "Booking", "Plot Booking", customer.plot_no ? "Plot #" + customer.plot_no : "Booking date recorded.", customer.booking_date);
+  }
+  (linkedPlots || []).forEach((plot, i) => {
+    // Plot.updated_at alone does not prove an assignment occurred on that date.
+    const when = plot.assigned_at || plot.booked_at;
+    if (when) add("plot-" + (plot.id ?? i), "Booking", "Plot Assignment",
+      "Plot #" + (plot.plot_no || "—"), when);
+  });
+  (payments || []).forEach((payment, i) => {
+    add("payment-" + (payment.id ?? i), "Payment", "Payment Received — " + money(payment.amount),
+      [payment.payment_mode, payment.receipt_no ? "Receipt #" + payment.receipt_no : "", payment.remarks].filter(Boolean).join(" · ") || "Payment recorded.",
+      payment.payment_date || payment.created_at);
+  });
+  (related["Follow-ups"]?.rows || []).forEach((row, i) => {
+    const done = String(row.status || "").toLowerCase() === "completed";
+    const date = done && row.completed_at ? row.completed_at : row.follow_up_date || row.created_at;
+    const detail = [row.type, row.follow_up_time ? "Scheduled time: " + row.follow_up_time : "", row.notes].filter(Boolean).join(" · ");
+    add("followup-" + (row.id ?? i), "Follow-up", done && row.completed_at ? "Follow-up Completed" : "Follow-up", detail || "Follow-up record.", date, row.status || "");
+  });
+  (related["Site Visits"]?.rows || []).forEach((row, i) => {
+    add("visit-" + (row.id ?? i), "Site Visit", "Site Visit",
+      [row.visit_time || row.time, row.venture_name, row.notes].filter(Boolean).join(" · ") || "Site visit recorded.",
+      row.visit_date || row.created_at, row.status || "");
+  });
+  (related.Documents?.rows || []).forEach((row, i) => {
+    add("document-" + (row.id ?? i), "Document", "Document Uploaded",
+      [row.document_type, row.file_name].filter(Boolean).join(" · ") || "Document record.", row.created_at);
+  });
+  if (String(customer.registration_status || "").toLowerCase() === "completed" && customer.registration_date) {
+    add("registration", "Registration", "Registration Completed",
+      customer.registration_number ? "Registration #" + customer.registration_number : "Registration completed.", customer.registration_date);
+  }
+  return result.sort((a,b) => b.ts-a.ts || a.id.localeCompare(b.id));
+}
+
+function CustomerActivityTimeline({ events, pending, warnings, onRefresh, onViewAll, compact = false }) {
+  const [kind, setKind] = useState("All");
+  const [from, setFrom] = useState("");
+  const [to, setTo] = useState("");
+  const [limit, setLimit] = useState(30);
+  const visible = events.filter(e => (kind === "All" || e.type === kind) && (!from || e.day >= from) && (!to || e.day <= to));
+  const shown = compact ? events.slice(0, 4) : visible.slice(0, limit);
+  return (
+    <section className={compact ? "rd360-panel rd360-activity rdct-panel" : "rd360-panel rdct-panel"}>
+      <header className="rdct-heading">
+        <h3><Clock3 size={19}/> {compact ? "Recent Activities" : "Customer Timeline"}</h3>
+        {compact ? <button type="button" onClick={onViewAll}>View all</button> : <button type="button" onClick={onRefresh}><RotateCcw size={15}/> Refresh</button>}
+      </header>
+      {!compact && <div className="rdct-controls">
+        <label>Activity type<select value={kind} onChange={e=>{setKind(e.target.value);setLimit(30);}}><option value="All">All Activities</option>{Object.keys(RD_TIMELINE_TYPES).map(k=><option key={k}>{k}</option>)}</select></label>
+        <label>From<input type="date" value={from} max={to || undefined} onChange={e=>{setFrom(e.target.value);setLimit(30);}}/></label>
+        <label>To<input type="date" value={to} min={from || undefined} onChange={e=>{setTo(e.target.value);setLimit(30);}}/></label>
+        <button type="button" onClick={()=>{setKind("All");setFrom("");setTo("");setLimit(30);}}>Reset</button>
+      </div>}
+      {pending && <p className="rdct-message" role="status">Loading related activities…</p>}
+      {warnings.length > 0 && <p className="rdct-warning" role="alert">Some history is unavailable: {warnings.join(", ")}.</p>}
+      {!shown.length && !pending && <div className="rdct-empty"><Clock3 size={26}/><span>No recorded activities match these filters.</span></div>}
+      <ol className="rdct-list">
+        {shown.map(event => {
+          const {Icon, color} = RD_TIMELINE_TYPES[event.type];
+          return <li className="rdct-event" key={event.id}>
+            <div className="rdct-date"><strong>{event.label}</strong>{event.time && <small>{event.time}</small>}</div>
+            <span className={"rdct-icon rdct-"+color}><Icon size={17}/></span>
+            <div className="rdct-description"><strong>{event.title}</strong><p>{event.description}</p>{event.status && <small>{event.status}</small>}</div>
+            {!compact && <span className={"rdct-badge rdct-"+color}>{event.type}</span>}
+          </li>;
+        })}
+      </ol>
+      {!compact && visible.length > shown.length && <button type="button" className="rdct-more" onClick={()=>setLimit(v=>v+30)}>Load more activities</button>}
+      {!compact && <p className="rdct-source">History uses available customer, booking, payment and related records. Older changes without a recorded date are not reconstructed.</p>}
+    </section>
   );
 }
 

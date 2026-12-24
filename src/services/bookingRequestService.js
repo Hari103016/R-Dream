@@ -1,6 +1,8 @@
 import { supabase } from "./supabase";
 
-/* VERIFY ADMIN ACCESS */
+/* =========================================
+   VERIFY ADMIN ACCESS
+========================================= */
 
 export async function verifyBookingAdmin() {
   const { data, error } = await supabase.rpc(
@@ -20,72 +22,139 @@ export async function verifyBookingAdmin() {
   return true;
 }
 
-/* FETCH BOOKING REQUESTS */
+/* =========================================
+   LOAD ALL BOOKING REQUEST ROWS
+========================================= */
+
+async function loadRequestRows() {
+  let lastId = null;
+
+  const rows = [];
+
+  while (true) {
+    let query = supabase
+      .from("booking_requests")
+      .select("*")
+      .order("id", {
+        ascending: true,
+      })
+      .limit(200);
+
+    if (lastId !== null) {
+      query = query.gt("id", lastId);
+    }
+
+    const { data, error } = await query;
+
+    if (error) {
+      throw new Error(error.message);
+    }
+
+    if (!data?.length) {
+      break;
+    }
+
+    rows.push(...data);
+
+    const next = data[data.length - 1].id;
+
+    if (
+      next == null ||
+      String(next) === String(lastId)
+    ) {
+      throw new Error(
+        "Unable to complete request loading."
+      );
+    }
+
+    lastId = next;
+  }
+
+  return rows.sort(
+    (a, b) =>
+      (Date.parse(b.created_at) || 0) -
+      (Date.parse(a.created_at) || 0)
+  );
+}
+
+/* =========================================
+   FETCH RELATED TABLE ROWS
+========================================= */
+
+async function getRelatedRows(
+  table,
+  fields,
+  ids
+) {
+  const rows = [];
+
+  for (let i = 0; i < ids.length; i += 100) {
+    const { data, error } = await supabase
+      .from(table)
+      .select(fields)
+      .in("id", ids.slice(i, i + 100));
+
+    if (error) {
+      throw new Error(error.message);
+    }
+
+    rows.push(...(data || []));
+  }
+
+  return rows;
+}
+
+/* =========================================
+   FETCH BOOKING REQUESTS
+========================================= */
 
 export async function getBookingRequests() {
   await verifyBookingAdmin();
 
-  const { data: requests, error } = await supabase
-    .from("booking_requests")
-    .select("*")
-    .order("created_at", {
-      ascending: false,
-    });
+  const requests = await loadRequestRows();
 
-  if (error) {
-    throw new Error(error.message);
-  }
-
-  if (!requests?.length) {
+  if (!requests.length) {
     return [];
   }
 
-  const plotIds = [
+  const unique = (key) => [
     ...new Set(
-      requests.map((item) => item.plot_id)
+      requests
+        .map((item) => item[key])
+        .filter(
+          (value) =>
+            value != null && value !== ""
+        )
     ),
   ];
 
-  const ventureIds = [
-    ...new Set(
-      requests.map((item) => item.venture_id)
+  const plotIds = unique("plot_id");
+
+  const ventureIds = unique("venture_id");
+
+  const [plots, ventures] = await Promise.all([
+    getRelatedRows(
+      "plots",
+      "id, plot_no, plot_size, facing, rate, price, status",
+      plotIds
     ),
-  ];
 
-  const [plotsResult, venturesResult] =
-    await Promise.all([
-      supabase
-        .from("plots")
-        .select(
-          "id, plot_no, plot_size, facing, rate, price, status"
-        )
-        .in("id", plotIds),
-
-      supabase
-        .from("ventures")
-        .select(
-          "id, venture_name, phase_name, village"
-        )
-        .in("id", ventureIds),
-    ]);
-
-  if (plotsResult.error) {
-    throw new Error(plotsResult.error.message);
-  }
-
-  if (venturesResult.error) {
-    throw new Error(venturesResult.error.message);
-  }
+    getRelatedRows(
+      "ventures",
+      "id, venture_name, phase_name, village",
+      ventureIds
+    ),
+  ]);
 
   const plotMap = new Map(
-    (plotsResult.data || []).map((plot) => [
+    plots.map((plot) => [
       String(plot.id),
       plot,
     ])
   );
 
   const ventureMap = new Map(
-    (venturesResult.data || []).map((venture) => [
+    ventures.map((venture) => [
       String(venture.id),
       venture,
     ])
@@ -105,7 +174,9 @@ export async function getBookingRequests() {
   }));
 }
 
-/* GET PENDING BOOKING REQUEST COUNT */
+/* =========================================
+   GET PENDING BOOKING REQUEST COUNT
+========================================= */
 
 export async function getPendingBookingRequestCount() {
   await verifyBookingAdmin();
@@ -125,7 +196,9 @@ export async function getPendingBookingRequestCount() {
   return count ?? 0;
 }
 
-/* APPROVE REQUEST */
+/* =========================================
+   APPROVE REQUEST
+========================================= */
 
 export async function approveBookingRequest(
   requestId,
@@ -138,7 +211,9 @@ export async function approveBookingRequest(
   );
 }
 
-/* REJECT REQUEST */
+/* =========================================
+   REJECT REQUEST
+========================================= */
 
 export async function rejectBookingRequest(
   requestId,
@@ -157,7 +232,9 @@ export async function rejectBookingRequest(
   );
 }
 
-/* REVIEW REQUEST */
+/* =========================================
+   REVIEW REQUEST
+========================================= */
 
 async function reviewBookingRequest(
   requestId,
@@ -168,7 +245,9 @@ async function reviewBookingRequest(
     "review_booking_request",
     {
       p_request_id: requestId,
+
       p_action: action,
+
       p_remarks: remarks.trim() || null,
     }
   );
@@ -186,14 +265,18 @@ async function reviewBookingRequest(
   return true;
 }
 
-/* DELETE BOOKING REQUEST */
+/* =========================================
+   DELETE BOOKING REQUEST
+========================================= */
 
 export async function deleteBookingRequest(
   requestId
 ) {
   await verifyBookingAdmin();
 
-  const id = String(requestId ?? "").trim();
+  const id = String(
+    requestId ?? ""
+  ).trim();
 
   if (!id) {
     throw new Error(

@@ -25,8 +25,10 @@ import Sidebar from "../components/Sidebar";
 import DashboardCards from "../components/DashboardCards";
 import RevenueChart from "../components/RevenueChart";
 import RecentActivity from "../components/RecentActivity";
+import DailyBusinessSummary from "../components/DailyBusinessSummary";
 
 import "./Dashboard.css";
+import "./VenturePerformance.css";
 
 const money = (n) =>
   Number(n || 0).toLocaleString("en-IN", {
@@ -670,6 +672,10 @@ export default function Dashboard() {
 
       <div className="cc-toolbar">
 
+        <Link to="/reports?view=ventures" className="rdvp-dashboard-link">
+          <PieChart size={16}/> Venture Performance
+        </Link>
+
         <button onClick={() => setRefresh(x => x + 1)}>
           <RefreshCw size={15} />
           Refresh
@@ -857,6 +863,8 @@ export default function Dashboard() {
                       Overview uses the last available totals.
                     </p>
                   )}
+
+                  <DailyBusinessSummary />
 
                   <div className="cc-grid">
 

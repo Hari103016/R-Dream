@@ -408,3 +408,9 @@ button[aria-pressed="true"] {
     gap: 8px !important;
   }
 }
+/* Reservation counter */
+.plots-page .rd-plot-metrics{grid-template-columns:repeat(5,minmax(0,1fr))}
+.plots-page .rd-plot-metric.reserved{background:linear-gradient(135deg,#18375b,#10263d);border-color:#3e6f9c}
+.plots-page .rd-plot-metric.reserved .rd-metric-icon{background:#22598a;color:#adcefa}
+@media(max-width:1050px){.plots-page .rd-plot-metrics{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:650px){.plots-page .rd-plot-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}

@@ -32,6 +32,7 @@ import { supabase } from "../services/supabase";
 import Topbar from "../components/Topbar";
 import Sidebar from "../components/Sidebar";
 
+import { bookingMatches, findDuplicateCustomers, confirmPossibleDuplicates } from "../services/duplicateService";
 import "./BookingRequests.css";
 import "./BookingRequestsPopup.css";
 
@@ -42,14 +43,28 @@ const formatMoney = (value) =>
     maximumFractionDigits: 2,
   });
 
-const formatDate = (value) =>
-  value
-    ? new Date(value).toLocaleDateString("en-IN", {
-        day: "2-digit",
-        month: "short",
-        year: "numeric",
-      })
-    : "—";
+function bookingDay(value = new Date()) {
+  if (!value) return "";
+  if (typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value)) return value;
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  const parts = new Intl.DateTimeFormat("en-GB", {timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit"}).formatToParts(date);
+  const get = type => parts.find(p => p.type === type)?.value;
+  return `${get("year")}-${get("month")}-${get("day")}`;
+}
+function formatDate(value) {
+  if (!value) return "—";
+
+  const date = new Date(bookingDay(value) + "T00:00:00+05:30");
+  if (Number.isNaN(date.getTime())) return value;
+
+  return date.toLocaleDateString("en-IN", {
+    timeZone: "Asia/Kolkata",
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+  });
+}
 
 function ventureName(request) {
   const village = request.venture?.village?.trim();
@@ -151,6 +166,8 @@ export default function BookingRequests() {
   const [search, setSearch] = useState("");
   const [ventureFilter, setVentureFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState("all");
+  const [dateFilter, setDateFilter] = useState("");
+  const datedRequests = useMemo(() => requests.filter(request => !dateFilter || bookingDay(request.created_at) === dateFilter), [requests, dateFilter]);
 
   const [selected, setSelected] = useState(null);
   const [remarks, setRemarks] = useState("");
@@ -158,6 +175,7 @@ export default function BookingRequests() {
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [deleteBusy, setDeleteBusy] = useState(false);
   const deleteBusyRef = useRef(false);
+  const reviewBusyRef = useRef(false);
   const mounted = useRef(false);
   const loadSequence = useRef(0);
 
@@ -280,18 +298,18 @@ export default function BookingRequests() {
 
   const stats = useMemo(
     () => ({
-      total: requests.length,
-      pending: requests.filter(
+      total: datedRequests.length,
+      pending: datedRequests.filter(
         (item) => item.status === "Pending"
       ).length,
-      approved: requests.filter(
+      approved: datedRequests.filter(
         (item) => item.status === "Approved"
       ).length,
-      rejected: requests.filter(
+      rejected: datedRequests.filter(
         (item) => item.status === "Rejected"
       ).length,
     }),
-    [requests]
+    [datedRequests]
   );
 
   /* VENTURE OPTIONS */
@@ -316,7 +334,7 @@ export default function BookingRequests() {
   const filteredRequests = useMemo(() => {
     const keyword = search.trim().toLowerCase();
 
-    return requests.filter((request) => {
+    return datedRequests.filter((request) => {
       const matchesSearch = [
         request.customer_name,
         request.mobile,
@@ -345,7 +363,7 @@ export default function BookingRequests() {
         matchesStatus
       );
     });
-  }, [requests, search, ventureFilter, statusFilter]);
+  }, [datedRequests, search, ventureFilter, statusFilter]);
 
   /* OPEN REQUEST DETAILS */
 
@@ -357,7 +375,7 @@ export default function BookingRequests() {
   /* APPROVE OR REJECT REQUEST */
 
   async function handleReview(action) {
-    if (!selected || processing) return;
+    if (!selected || processing || reviewBusyRef.current) return;
 
     if (
       action === "Rejected" &&
@@ -367,7 +385,25 @@ export default function BookingRequests() {
       return;
     }
 
-    const result = await Swal.fire({
+    reviewBusyRef.current = true;
+    setProcessing(true);
+    try {
+      if (action === "Approved") {
+        const fresh = await getBookingRequests();
+        const current = fresh.find(r => String(r.id) === String(selected.id));
+        if (!current || current.status !== "Pending") {
+          throw new Error("Request status changed. Refresh the booking requests.");
+        }
+        const matches = bookingMatches(current, fresh).map(r => ({...r,_duplicateSource:"Pending booking request",plot_no:r.plot?.plot_no}));
+        const customers = (await findDuplicateCustomers(current)).map(r => ({...r,_duplicateSource:"Customer"}));
+        const proceed = await confirmPossibleDuplicates([...matches,...customers], {
+          message:"Similar pending requests or existing customer records were found. Approval may create another customer record. Check before continuing.",
+          customerLinks:true,
+          continueLabel:"Continue to Approval",
+        });
+        if (!proceed) return;
+      }
+      const result = await Swal.fire({
       title:
         action === "Approved"
           ? "Approve Booking?"
@@ -401,9 +437,6 @@ export default function BookingRequests() {
 
     if (!result.isConfirmed) return;
 
-    try {
-      setProcessing(true);
-
       if (action === "Approved") {
         await approveBookingRequest(
           selected.id,
@@ -430,6 +463,7 @@ export default function BookingRequests() {
     } catch (error) {
       toast.error(error.message);
     } finally {
+      reviewBusyRef.current = false;
       setProcessing(false);
     }
   }
@@ -445,18 +479,18 @@ export default function BookingRequests() {
       filter: "all",
     },
     {
-      label: "Pending Requests",
-      value: stats.pending,
-      icon: Clock3,
-      color: "orange",
-      filter: "Pending",
-    },
-    {
       label: "Approved Requests",
       value: stats.approved,
       icon: CheckCircle2,
       color: "green",
       filter: "Approved",
+    },
+    {
+      label: "Pending Requests",
+      value: stats.pending,
+      icon: Clock3,
+      color: "gold",
+      filter: "Pending",
     },
     {
       label: "Rejected Requests",
@@ -489,11 +523,11 @@ export default function BookingRequests() {
       <div className="br-page-header">
         <div>
           <div className="br-eyebrow">
-            CUSTOMER PANEL MANAGEMENT
+            BOOKING REQUEST MANAGEMENT
           </div>
 
           <h1>
-            Booking <span>Requests</span>
+            Booking Requests
           </h1>
 
           <p>
@@ -501,17 +535,6 @@ export default function BookingRequests() {
           </p>
         </div>
 
-        <button
-          className="br-refresh"
-          onClick={() => loadRequests()}
-          disabled={loading}
-        >
-          <RefreshCw
-            size={16}
-            className={loading ? "br-spin" : ""}
-          />
-          Refresh
-        </button>
       </div>
 
       {/* SUMMARY CARDS */}
@@ -600,12 +623,25 @@ export default function BookingRequests() {
             <option value="Rejected">Rejected</option>
           </select>
 
+          <input className="br-date" aria-label="Request date" type="date" value={dateFilter} onChange={event => setDateFilter(event.target.value)} />
+        <button
+          className="br-refresh"
+          onClick={() => loadRequests()}
+          disabled={loading}
+        >
+          <RefreshCw
+            size={16}
+            className={loading ? "br-spin" : ""}
+          />
+          Refresh
+        </button>
           <button
             className="br-reset"
             onClick={() => {
               setSearch("");
               setVentureFilter("all");
               setStatusFilter("all");
+              setDateFilter("");
             }}
           >
             Reset Filters
@@ -615,11 +651,11 @@ export default function BookingRequests() {
         <div className="br-table-heading">
           <h3>
             <ClipboardList size={18} />
-            All Booking Requests
+            Booking Requests
           </h3>
 
           <span>
-            {filteredRequests.length} Records
+            Showing {filteredRequests.length} of {datedRequests.length} records
           </span>
         </div>
 
@@ -649,7 +685,7 @@ export default function BookingRequests() {
             <ClipboardList size={38} />
             <h3>No Booking Requests Found</h3>
             <p>
-              Customer website requests will appear here.
+              No matching website requests for the selected filters.
             </p>
           </div>
         ) : (
@@ -710,6 +746,7 @@ export default function BookingRequests() {
 
                     <td>
                       <Status value={request.status} />
+                      {bookingMatches(request, requests).length > 0 && <div><span className="rddup-badge" title="Same contact and plot in another pending request">Possible Duplicate</span></div>}
                     </td>
 
                     <td>
@@ -798,6 +835,7 @@ export default function BookingRequests() {
             </div>
 
             <div className="br-modal-body">
+              {bookingMatches(selected, requests).length > 0 && <div className="rddup-detail" role="status">Possible duplicate: {bookingMatches(selected, requests).map(r=>"#BR-"+r.id).join(", ")}. Review before approval.</div>}
 
               {/* CUSTOMER INFORMATION */}
 
